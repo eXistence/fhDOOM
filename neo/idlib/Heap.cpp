@@ -43,9 +43,9 @@ If you have questions concerning this license or the applicable additional terms
 //
 //===============================================================
 
-#define SMALL_HEADER_SIZE		( (int) ( sizeof( byte ) + sizeof( byte ) ) )
-#define MEDIUM_HEADER_SIZE		( (int) ( sizeof( mediumHeapEntry_s ) + sizeof( byte ) ) )
-#define LARGE_HEADER_SIZE		( (int) ( sizeof( dword * ) + sizeof( byte ) ) )
+#define SMALL_HEADER_SIZE		( (intptr_t) ( sizeof( byte ) + sizeof( byte ) ) )
+#define MEDIUM_HEADER_SIZE		( (intptr_t) ( sizeof( mediumHeapEntry_s ) + sizeof( byte ) ) )
+#define LARGE_HEADER_SIZE		( (intptr_t) ( sizeof( dword * ) + sizeof( byte ) ) )
 
 #define ALIGN_SIZE( bytes )		( ( (bytes) + ALIGN - 1 ) & ~(ALIGN - 1) )
 #define SMALL_ALIGN( bytes )	( ALIGN_SIZE( (bytes) + SMALL_HEADER_SIZE ) - SMALL_HEADER_SIZE )
@@ -320,7 +320,7 @@ idHeap::Allocate16
 void *idHeap::Allocate16( const dword bytes ) {
 	byte *ptr, *alignedPtr;
 
-	ptr = (byte *) malloc( bytes + 16 + 4 );
+	ptr = (byte *) malloc( bytes + 16 + sizeof(void*) );
 	if ( !ptr ) {
 		if ( defragBlock ) {
 			idLib::common->Printf( "Freeing defragBlock on alloc of %i.\n", bytes );
@@ -334,7 +334,7 @@ void *idHeap::Allocate16( const dword bytes ) {
 		}
 	}
 	alignedPtr = (byte *) ( ( (intptr_t) ptr ) + 15 & ~15 );
-	if ( alignedPtr - ptr < 4 ) {
+	if ( alignedPtr - ptr < sizeof(void*) ) {
 		alignedPtr += 16;
 	}
 	*((intptr_t *)(alignedPtr - sizeof(intptr_t))) = (intptr_t) ptr;
@@ -592,7 +592,7 @@ void idHeap::SmallFree( void *ptr ) {
 	byte *d = ( (byte *)ptr ) - SMALL_HEADER_SIZE;
 	intptr_t *link = (intptr_t *)ptr;
 	// index into the table with free small memory blocks
-	dword ix = *d;
+	intptr_t ix = *d;
 
 	// check if the index is correct
 	if ( ix > (256 / ALIGN) ) {
