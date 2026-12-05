@@ -97,7 +97,7 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 void Conbuf_AppendText( const char *msg );
 
-typedef struct {
+typedef struct idWin32Vars {
 	HWND			hWnd;
 	HINSTANCE		hInstance;
 
