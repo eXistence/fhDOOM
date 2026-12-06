@@ -343,8 +343,13 @@ bool idRenderSystemLocal::RegisterFont( const char *fontName, fontInfoEx_t &font
 
 		idStr::Copynz( outFont->name, name, sizeof( outFont->name ) );
 
+		// the .dat files contain a fontInfo_t as written by 32bit code (with a 4 byte glyph material pointer),
+		// so the file size only matches sizeof( fontInfo_t ) on 32bit builds
+		const int fontInfoFileSize = GLYPHS_PER_FONT * ( 7 * 4 + 4 * 4 + 4 + 32 ) + 4 + 64;
+		static_assert( sizeof( void * ) != 4 || sizeof( fontInfo_t ) == fontInfoFileSize, "font file layout mismatch" );
+
 		len = fileSystem->ReadFile( name, NULL, &ftime );
-		if ( len != sizeof( fontInfo_t ) ) {
+		if ( len != fontInfoFileSize ) {
 			common->Warning( "RegisterFont: couldn't find font: '%s'", name );
 			return false;
 		}

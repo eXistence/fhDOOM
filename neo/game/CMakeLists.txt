@@ -153,11 +153,7 @@ source_group(game\\GameSys gamesys/.*)
 source_group(game\\Physics physics/.*)  
 source_group(game\\Script script/.*)  
 
-IF(CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT ID_ENFORCE32BIT)
-  set(TARGET_NAME "fhGame-x64")
-ELSE()
-  set(TARGET_NAME "fhGame-x86")
-ENDIF()
+set(TARGET_NAME "fhGame-${ID_ARCH}")
 
 add_definitions(-D__DOOM__ -DGAME_DLL)
 add_library(${TARGET_NAME} SHARED ${SOURCES})

@@ -31,6 +31,12 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "win_local.h"
 
+#ifndef _M_IX86
+// no inline assembly on x64, use intrinsics instead
+#include <intrin.h>
+#include <immintrin.h>
+#endif
+
 
 /*
 ==============================================================
@@ -54,6 +60,12 @@ double Sys_GetClockTicks( void ) {
 
 	return static_cast<double>(li.QuadPart);
 	//return (double ) li.LowPart + (double) 0xFFFFFFFF * li.HighPart;
+
+#elif !defined(_M_IX86)
+
+	int regs[4];
+	__cpuid( regs, 0 );
+	return static_cast<double>( __rdtsc() );
 
 #else
 
@@ -92,7 +104,7 @@ double Sys_ClockTicksPerSecond( void ) {
 
 	if ( !ticks ) {
 		HKEY hKey;
-		LPBYTE ProcSpeed;
+		DWORD ProcSpeed;
 		DWORD buflen, ret;
 
 		if ( !RegOpenKeyExA( HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", 0, KEY_READ, &hKey ) ) {
@@ -108,7 +120,7 @@ double Sys_ClockTicksPerSecond( void ) {
 			}
 			RegCloseKey( hKey );
 			if ( ret == ERROR_SUCCESS ) {
-				ticks = (double) ((unsigned long)ProcSpeed) * 1000000;
+				ticks = (double) ProcSpeed * 1000000;
 			}
 		}
 	}
@@ -132,6 +144,9 @@ HasCPUID
 ================
 */
 static bool HasCPUID( void ) {
+#ifndef _M_IX86
+	return true;	// every x64 CPU supports CPUID
+#else
 	__asm
 	{
 		pushfd						// save eflags
@@ -161,6 +176,7 @@ err:
 	return false;
 good:
 	return true;
+#endif
 }
 
 #define _REG_EAX		0
@@ -174,6 +190,9 @@ CPUID
 ================
 */
 static void CPUID( int func, unsigned regs[4] ) {
+#ifndef _M_IX86
+	__cpuid( (int *)regs, func );
+#else
 	unsigned regEAX, regEBX, regECX, regEDX;
 
 	__asm pusha
@@ -190,6 +209,7 @@ static void CPUID( int func, unsigned regs[4] ) {
 	regs[_REG_EBX] = regEBX;
 	regs[_REG_ECX] = regECX;
 	regs[_REG_EDX] = regEDX;
+#endif
 }
 
 
@@ -347,11 +367,17 @@ LogicalProcPerPhysicalProc
                                           // eax set to 1
 static unsigned char LogicalProcPerPhysicalProc( void ) {
 	unsigned int regebx = 0;
+#ifndef _M_IX86
+	unsigned regs[4];
+	CPUID( 1, regs );
+	regebx = regs[_REG_EBX];
+#else
 	__asm {
 		mov eax, 1
 		cpuid
 		mov regebx, ebx
 	}
+#endif
 	return (unsigned char) ((regebx & NUM_LOGICAL_BITS) >> 16);
 }
 
@@ -365,11 +391,17 @@ GetAPIC_ID
                                           // Default value = 0xff if HT is not supported
 static unsigned char GetAPIC_ID( void ) {
 	unsigned int regebx = 0;
+#ifndef _M_IX86
+	unsigned regs[4];
+	CPUID( 1, regs );
+	regebx = regs[_REG_EBX];
+#else
 	__asm {
 		mov eax, 1
 		cpuid
 		mov regebx, ebx
 	}
+#endif
 	return (unsigned char) ((regebx & INITIAL_APIC_ID_BITS) >> 24);
 }
 
@@ -409,9 +441,9 @@ int CPUCount( int &logicalNum, int &physicalNum ) {
 
 	if ( logicalNum >= 1 ) {	// > 1 doesn't mean HT is enabled in the BIOS
 		HANDLE hCurrentProcessHandle;
-		DWORD  dwProcessAffinity;
-		DWORD  dwSystemAffinity;
-		DWORD  dwAffinityMask;
+		DWORD_PTR dwProcessAffinity;
+		DWORD_PTR dwSystemAffinity;
+		DWORD_PTR dwAffinityMask;
 
 		// Calculate the appropriate  shifts and mask based on the
 		// number of logical processors.
@@ -519,10 +551,14 @@ static bool HasDAZ( void ) {
 
 	memset( FXArea, 0, sizeof( FXSaveArea ) );
 
+#ifndef _M_IX86
+	_fxsave( FXArea );
+#else
 	__asm {
 		mov		eax, FXArea
 		FXSAVE	[eax]
 	}
+#endif
 
 	dwMask = *(DWORD *)&FXArea[28];						// Read the MXCSR Mask
 	return ( ( dwMask & ( 1 << 6 ) ) == ( 1 << 6 ) );	// Return if the DAZ bit is set
@@ -683,6 +719,9 @@ Sys_FPU_StackIsEmpty
 ===============
 */
 bool Sys_FPU_StackIsEmpty( void ) {
+#ifndef _M_IX86
+	return true;	// x64 doesn't use the x87 FPU
+#else
 	__asm {
 		mov			eax, statePtr
 		fnstenv		[eax]
@@ -694,6 +733,7 @@ bool Sys_FPU_StackIsEmpty( void ) {
 	return false;
 empty:
 	return true;
+#endif
 }
 
 /*
@@ -702,6 +742,7 @@ Sys_FPU_ClearStack
 ===============
 */
 void Sys_FPU_ClearStack( void ) {
+#ifdef _M_IX86
 	__asm {
 		mov			eax, statePtr
 		fnstenv		[eax]
@@ -717,6 +758,7 @@ void Sys_FPU_ClearStack( void ) {
 		jmp			emptyStack
 	done:
 	}
+#endif
 }
 
 /*
@@ -727,6 +769,11 @@ Sys_FPU_GetState
 ===============
 */
 const char *Sys_FPU_GetState( void ) {
+#ifndef _M_IX86
+	// x64 doesn't use the x87 FPU, print the SSE control/status register instead
+	sprintf( fpuString, "SSE State:\nMXCSR = %08x\n", _mm_getcsr() );
+	return fpuString;
+#else
 	double fpuStack[8] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 	double *fpuStackPtr = fpuStack;
 	int i, numValues;
@@ -823,6 +870,7 @@ const char *Sys_FPU_GetState( void ) {
 	Sys_FPU_PrintStateFlags( ptr, ctrl, stat, tags, inof, inse, opof, opse );
 
 	return fpuString;
+#endif
 }
 
 /*
@@ -831,6 +879,10 @@ Sys_FPU_EnableExceptions
 ===============
 */
 void Sys_FPU_EnableExceptions( int exceptions ) {
+#ifndef _M_IX86
+	// SSE exception mask bits (7-12) have the same order as the x87 ones (0-5)
+	_mm_setcsr( ( _mm_getcsr() | ( 63 << 7 ) ) & ~( ( exceptions & 63 ) << 7 ) );
+#else
 	__asm {
 		mov			eax, statePtr
 		mov			ecx, exceptions
@@ -843,6 +895,7 @@ void Sys_FPU_EnableExceptions( int exceptions ) {
 		mov			word ptr [eax], bx
 		fldcw		word ptr [eax]
 	}
+#endif
 }
 
 /*
@@ -851,6 +904,7 @@ Sys_FPU_SetPrecision
 ===============
 */
 void Sys_FPU_SetPrecision( int precision ) {
+#ifdef _M_IX86	// SSE (x64) has no precision control
 	short precisionBitTable[4] = { 0, 1, 3, 0 };
 	short precisionBits = precisionBitTable[precision & 3] << 8;
 	short precisionMask = ~( ( 1 << 9 ) | ( 1 << 8 ) );
@@ -865,6 +919,7 @@ void Sys_FPU_SetPrecision( int precision ) {
 		mov			word ptr [eax], bx
 		fldcw		word ptr [eax]
 	}
+#endif
 }
 
 /*
@@ -873,6 +928,10 @@ Sys_FPU_SetRounding
 ================
 */
 void Sys_FPU_SetRounding( int rounding ) {
+#ifndef _M_IX86
+	// SSE rounding control (bits 13-14) uses the same encoding as the x87 one (bits 10-11)
+	_mm_setcsr( ( _mm_getcsr() & ~( 3 << 13 ) ) | ( ( rounding & 3 ) << 13 ) );
+#else
 	short roundingBitTable[4] = { 0, 1, 2, 3 };
 	short roundingBits = roundingBitTable[rounding & 3] << 10;
 	short roundingMask = ~( ( 1 << 11 ) | ( 1 << 10 ) );
@@ -887,6 +946,7 @@ void Sys_FPU_SetRounding( int rounding ) {
 		mov			word ptr [eax], bx
 		fldcw		word ptr [eax]
 	}
+#endif
 }
 
 /*
@@ -895,6 +955,9 @@ Sys_FPU_SetDAZ
 ================
 */
 void Sys_FPU_SetDAZ( bool enable ) {
+#ifndef _M_IX86
+	_mm_setcsr( ( _mm_getcsr() & ~( 1 << 6 ) ) | ( ( enable ? 1 : 0 ) << 6 ) );
+#else
 	DWORD dwData;
 
 	_asm {
@@ -908,6 +971,7 @@ void Sys_FPU_SetDAZ( bool enable ) {
 		mov		dwData, eax
 		LDMXCSR	dword ptr dwData
 	}
+#endif
 }
 
 /*
@@ -916,6 +980,9 @@ Sys_FPU_SetFTZ
 ================
 */
 void Sys_FPU_SetFTZ( bool enable ) {
+#ifndef _M_IX86
+	_mm_setcsr( ( _mm_getcsr() & ~( 1 << 15 ) ) | ( ( enable ? 1 : 0 ) << 15 ) );
+#else
 	DWORD dwData;
 
 	_asm {
@@ -929,4 +996,5 @@ void Sys_FPU_SetFTZ( bool enable ) {
 		mov		dwData, eax
 		LDMXCSR	dword ptr dwData
 	}
+#endif
 }

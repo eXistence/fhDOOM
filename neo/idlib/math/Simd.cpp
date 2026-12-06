@@ -141,7 +141,24 @@ idSIMDProcessor *p_simd;
 idSIMDProcessor *p_generic;
 long baseClocks = 0;
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(_M_IX86)
+
+#include <intrin.h>
+
+#define TIME_TYPE int
+
+// no inline assembly on x64, same as below but with intrinsics
+#define StartRecordTime( start )			\
+	{ int regs_[4]; __cpuid( regs_, 0 );	\
+	start = (TIME_TYPE)__rdtsc();			\
+	__cpuid( regs_, 0 ); }
+
+#define StopRecordTime( end )				\
+	{ int regs_[4]; __cpuid( regs_, 0 );	\
+	end = (TIME_TYPE)__rdtsc();				\
+	__cpuid( regs_, 0 ); }
+
+#elif defined(_WIN32)
 
 #define TIME_TYPE int
 

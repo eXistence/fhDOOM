@@ -828,7 +828,7 @@ idClass::ProcessEventArgs
 bool idClass::ProcessEventArgs( const idEventDef *ev, int numargs, ... ) {
 	idTypeInfo	*c;
 	int			num;
-	int			data[ D_EVENT_MAXARGS ];
+	intptr_t	data[ D_EVENT_MAXARGS ];
 	va_list		args;
 
 	assert( ev );
@@ -933,10 +933,47 @@ bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg ar
 
 /*
 ================
+idEventCall
+
+Calls an event callback through a function pointer type whose parameter list matches the
+types of the event's arguments: float arguments are passed as float, all others (integers,
+entities, strings, vectors and traces) as intptr_t.
+
+Calling every callback with int parameters only works on x86, where all arguments are passed
+the same way on the stack. Other architectures like x64 pass float arguments in separate
+registers, so a float passed as an integer would arrive as garbage.
+
+Each step picks the type of the next argument from the float bits of the event's formatspec
+index and appends it to the parameter list, so every possible parameter list (up to
+D_EVENT_MAXARGS arguments) is instantiated at compile time.
+================
+*/
+template< int argsLeft, typename... Params >
+struct idEventCall {
+	static void Call( idClass *obj, eventCallback_t callback, unsigned int floatBits, const intptr_t *data, Params... args ) {
+		const int i = sizeof...( Params );
+		if ( floatBits & ( 1 << i ) ) {
+			idEventCall< argsLeft - 1, Params..., float >::Call( obj, callback, floatBits, data, args..., *reinterpret_cast<const float *>( &data[ i ] ) );
+		} else {
+			idEventCall< argsLeft - 1, Params..., intptr_t >::Call( obj, callback, floatBits, data, args..., data[ i ] );
+		}
+	}
+};
+
+template< typename... Params >
+struct idEventCall< 0, Params... > {
+	static void Call( idClass *obj, eventCallback_t callback, unsigned int, const intptr_t *, Params... args ) {
+		typedef void ( idClass::*typedCallback_t )( Params... );
+		( obj->*reinterpret_cast<typedCallback_t>( callback ) )( args... );
+	}
+};
+
+/*
+================
 idClass::ProcessEventArgPtr
 ================
 */
-bool idClass::ProcessEventArgPtr( const idEventDef *ev, int *data ) {
+bool idClass::ProcessEventArgPtr( const idEventDef *ev, intptr_t *data ) {
 	idTypeInfo	*c;
 	int			num;
 	eventCallback_t	callback;
@@ -967,51 +1004,46 @@ bool idClass::ProcessEventArgPtr( const idEventDef *ev, int *data ) {
 
 	callback = c->eventMap[ num ];
 
-	assert( D_EVENT_MAXARGS == 8 );
+	// the low D_EVENT_MAXARGS bits of the formatspec index mark the float arguments
+	const unsigned int floatBits = ev->GetFormatspecIndex() & ( ( 1 << D_EVENT_MAXARGS ) - 1 );
+
+	static_assert( D_EVENT_MAXARGS == 8, "add cases for the new number of event args" );
 
 	switch( ev->GetNumArgs() ) {
 	case 0 :
-		( this->*callback )();
+		idEventCall< 0 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 1 :
-		typedef void ( idClass::*eventCallback_1_t )( const int );
-		( this->*( eventCallback_1_t )callback )( data[ 0 ] );
+		idEventCall< 1 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 2 :
-		typedef void ( idClass::*eventCallback_2_t )( const int, const int );
-		( this->*( eventCallback_2_t )callback )( data[ 0 ], data[ 1 ] );
+		idEventCall< 2 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 3 :
-		typedef void ( idClass::*eventCallback_3_t )( const int, const int, const int );
-		( this->*( eventCallback_3_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ] );
+		idEventCall< 3 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 4 :
-		typedef void ( idClass::*eventCallback_4_t )( const int, const int, const int, const int );
-		( this->*( eventCallback_4_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ], data[ 3 ] );
+		idEventCall< 4 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 5 :
-		typedef void ( idClass::*eventCallback_5_t )( const int, const int, const int, const int, const int );
-		( this->*( eventCallback_5_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ], data[ 3 ], data[ 4 ] );
+		idEventCall< 5 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 6 :
-		typedef void ( idClass::*eventCallback_6_t )( const int, const int, const int, const int, const int, const int );
-		( this->*( eventCallback_6_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ], data[ 3 ], data[ 4 ], data[ 5 ] );
+		idEventCall< 6 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 7 :
-		typedef void ( idClass::*eventCallback_7_t )( const int, const int, const int, const int, const int, const int, const int );
-		( this->*( eventCallback_7_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ], data[ 3 ], data[ 4 ], data[ 5 ], data[ 6 ] );
+		idEventCall< 7 >::Call( this, callback, floatBits, data );
 		break;
 
 	case 8 :
-		typedef void ( idClass::*eventCallback_8_t )( const int, const int, const int, const int, const int, const int, const int, const int );
-		( this->*( eventCallback_8_t )callback )( data[ 0 ], data[ 1 ], data[ 2 ], data[ 3 ], data[ 4 ], data[ 5 ], data[ 6 ], data[ 7 ] );
+		idEventCall< 8 >::Call( this, callback, floatBits, data );
 		break;
 
 	default:

@@ -41,15 +41,22 @@ If you have questions concerning this license or the applicable additional terms
 // Win32
 #if defined(WIN32) || defined(_WIN32)
 
+#ifdef _WIN64
+static_assert(sizeof(void*) == 8, "need 64bit pointers");
+#define	BUILD_STRING					"win-x64"
+#define BUILD_OS_ID						0
+#define	CPUSTRING						"x64"
+#else
 static_assert(sizeof(void*) == 4, "need 32bit pointers");
 #define	BUILD_STRING					"win-x86"
 #define BUILD_OS_ID						0
 #define	CPUSTRING						"x86"
+#endif
 
 #define ALIGN16( x )					__declspec(align(16)) x
 #define PACKED
 
-#define _alloca16( x )					((void *)((((int)_alloca( (x)+15 )) + 15) & ~15))
+#define _alloca16( x )					((void *)((((intptr_t)_alloca( (x)+15 )) + 15) & ~15))
 
 #define PATHSEPERATOR_STR				"\\"
 #define PATHSEPERATOR_CHAR				'\\'
@@ -202,7 +209,7 @@ struct display_t {
 	char name[64];
 };
 
-typedef unsigned long address_t;
+typedef uintptr_t address_t;
 typedef unsigned long long uint64;
 
 template<class type> class idList;		// for Sys_ListFiles, Sys_ListDisplays
@@ -466,7 +473,7 @@ typedef enum {
 
 typedef struct {
 	const char *	name;
-	int				threadHandle;
+	intptr_t		threadHandle;	// HANDLE on windows, pthread_t on posix
 	unsigned long	threadId;
 } xthreadInfo;
 

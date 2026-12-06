@@ -290,13 +290,13 @@ const int UNDECORATE_FLAGS =	UNDNAME_NO_MS_KEYWORDS |
 #if defined(_DEBUG) && 1
 
 typedef struct symbol_s {
-	int					address;
+	address_t			address;
 	char *				name;
 	struct symbol_s *	next;
 } symbol_t;
 
 typedef struct module_s {
-	int					address;
+	address_t			address;
 	char *				name;
 	symbol_t *			symbols;
 	struct module_s *	next;
@@ -334,8 +334,8 @@ void SkipWhiteSpace( const char **ptr ) {
 ParseHexNumber
 ==================
 */
-int ParseHexNumber( const char **ptr ) {
-	int n = 0;
+address_t ParseHexNumber( const char **ptr ) {
+	address_t n = 0;
 	while( (**ptr) >= '0' && (**ptr) <= '9' || (**ptr) >= 'a' && (**ptr) <= 'f' ) {
 		n <<= 4;
 		if ( **ptr >= '0' && **ptr <= '9' ) {
@@ -353,7 +353,7 @@ int ParseHexNumber( const char **ptr ) {
 Sym_Init
 ==================
 */
-void Sym_Init( long addr ) {
+void Sym_Init( address_t addr ) {
 	char moduleName[MAX_STRING_CHARS];
 	MEMORY_BASIC_INFORMATION mbi;
 
@@ -374,7 +374,7 @@ void Sym_Init( long addr ) {
 	module_t *module = (module_t *) malloc( sizeof( module_t ) );
 	module->name = (char *) malloc( strlen( moduleName ) + 1 );
 	strcpy( module->name, moduleName );
-	module->address = (int)mbi.AllocationBase;
+	module->address = (address_t)mbi.AllocationBase;
 	module->symbols = NULL;
 	module->next = modules;
 	modules = module;
@@ -406,7 +406,7 @@ void Sym_Init( long addr ) {
 		SkipRestOfLine( &ptr );
 	}
 
-	int symbolAddress;
+	address_t symbolAddress;
 	int symbolLength;
 	char symbolName[MAX_STRING_CHARS];
 	symbol_t *symbol;
@@ -481,7 +481,7 @@ void Sym_Shutdown( void ) {
 Sym_GetFuncInfo
 ==================
 */
-void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
+void Sym_GetFuncInfo( address_t addr, idStr &module, idStr &funcName ) {
 	MEMORY_BASIC_INFORMATION mbi;
 	module_t *m;
 	symbol_t *s;
@@ -489,7 +489,7 @@ void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
 	VirtualQuery( (void*)addr, &mbi, sizeof(mbi) );
 
 	for ( m = modules; m != NULL; m = m->next ) {
-		if ( m->address == (int) mbi.AllocationBase ) {
+		if ( m->address == (address_t) mbi.AllocationBase ) {
 			break;
 		}
 	}
@@ -518,7 +518,7 @@ void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
 		}
 	}
 
-	sprintf( funcName, "0x%08x", addr );
+	sprintf( funcName, "0x%p", (void *)addr );
 	module = "";
 }
 
@@ -533,7 +533,7 @@ idStr lastModule;
 Sym_Init
 ==================
 */
-void Sym_Init( long addr ) {
+void Sym_Init( address_t addr ) {
 	TCHAR moduleName[MAX_STRING_CHARS];
 	TCHAR modShortNameBuf[MAX_STRING_CHARS];
 	MEMORY_BASIC_INFORMATION mbi;
@@ -578,7 +578,7 @@ void Sym_Shutdown( void ) {
 Sym_GetFuncInfo
 ==================
 */
-void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
+void Sym_GetFuncInfo( address_t addr, idStr &module, idStr &funcName ) {
 	MEMORY_BASIC_INFORMATION mbi;
 
 	VirtualQuery( (void*)addr, &mbi, sizeof(mbi) );
@@ -619,7 +619,7 @@ void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
 		LocalFree( lpMsgBuf );
 
 		// Couldn't retrieve symbol (no debug info?, can't load dbghelp.dll?)
-		sprintf( funcName, "0x%08x", addr );
+		sprintf( funcName, "0x%p", (void *)addr );
 		module = "";
     }
 }
@@ -631,7 +631,7 @@ void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
 Sym_Init
 ==================
 */
-void Sym_Init( long addr ) {
+void Sym_Init( address_t addr ) {
 }
 
 /*
@@ -647,13 +647,17 @@ void Sym_Shutdown( void ) {
 Sym_GetFuncInfo
 ==================
 */
-void Sym_GetFuncInfo( long addr, idStr &module, idStr &funcName ) {
+void Sym_GetFuncInfo( address_t addr, idStr &module, idStr &funcName ) {
 	module = "";
-	sprintf( funcName, "0x%08x", addr );
+	sprintf( funcName, "0x%p", (void *)addr );
 }
 
 #endif
 
+#ifndef _M_IX86
+// winnt.h only declares this for _WIN32_WINNT > 0x0501, but every x64 Windows has it
+extern "C" NTSYSAPI WORD NTAPI RtlCaptureStackBackTrace( DWORD FramesToSkip, DWORD FramesToCapture, PVOID *BackTrace, PDWORD BackTraceHash );
+#else
 /*
 ==================
 GetFuncAddr
@@ -695,6 +699,7 @@ address_t GetCallerAddr( long _ebp ) {
 label:
 	return res;
 }
+#endif
 
 /*
 ==================
@@ -704,7 +709,19 @@ Sys_GetCallStack
 ==================
 */
 void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
-#if 1 //def _DEBUG
+#if !defined(_M_IX86)
+	// no frame pointer to walk on x64, capture the return addresses and map them
+	// to the start of their functions (like GetFuncAddr does on x86)
+	int i = 0;
+	void *frames[64];
+	// skip this function and the last two functions (same as on x86)
+	const int numFrames = RtlCaptureStackBackTrace( 3, Min( callStackSize, 64 ), frames, NULL );
+	for ( ; i < numFrames; i++ ) {
+		DWORD64 imageBase = 0;
+		PRUNTIME_FUNCTION func = RtlLookupFunctionEntry( (DWORD64)frames[i], &imageBase, NULL );
+		callStack[i] = func ? (address_t)( imageBase + func->BeginAddress ) : (address_t)frames[i];
+	}
+#elif 1 //def _DEBUG
 	int i;
 	long m_ebp;
 
@@ -777,7 +794,7 @@ const char *Sys_GetCallStackCurAddressStr( int depth ) {
 
 	index = 0;
 	for ( i = depth-1; i >= 0; i-- ) {
-		index += sprintf( string+index, " -> 0x%08x", callStack[i] );
+		index += sprintf( string+index, " -> 0x%p", (void *)callStack[i] );
 	}
 	return string;
 }

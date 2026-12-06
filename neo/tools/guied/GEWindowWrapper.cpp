@@ -39,6 +39,22 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "GEApp.h"
 
+/*
+================
+rvGEWrapperVar
+
+Defined variable that attaches a wrapper to its window. The wrapper's pointer used to
+be stuffed into the integer of an idWinInt, which truncates it on 64bit.
+================
+*/
+class rvGEWrapperVar : public idWinInt {
+public:
+	explicit rvGEWrapperVar( rvGEWindowWrapper *wrapper ) : mWrapper( wrapper ) {}
+	using idWinInt::operator=;
+
+	rvGEWindowWrapper *	mWrapper;
+};
+
 rvGEWindowWrapper::rvGEWindowWrapper( idWindow *window,EWindowType type ) {
 	assert(window);
 
@@ -68,10 +84,9 @@ rvGEWindowWrapper::rvGEWindowWrapper( idWindow *window,EWindowType type ) {
 	}
 
 	// Attach the wrapper to the window by adding a defined variable
-	// with the wrappers pointer stuffed into an integer
-	idWinInt *var = new idWinInt();
-	int x = (int)this;
-	*var = x;
+	// that holds the wrappers pointer
+	rvGEWrapperVar *var = new rvGEWrapperVar( this );
+	*var = 0;
 	var->SetEval(false);
 	var->SetName("guied_wrapper");
 	mWindow->AddDefinedVar(var);
@@ -87,9 +102,9 @@ Static method that returns the window wrapper for the given window class
 ================
 */
 rvGEWindowWrapper * rvGEWindowWrapper::GetWrapper( idWindow *window ) {
-	idWinInt *var;
-	var = dynamic_cast< idWinInt*>(window->GetWinVarByName("guied_wrapper"));
-	return var ? ((rvGEWindowWrapper *) (int) (*var)) : NULL;
+	rvGEWrapperVar *var;
+	var = dynamic_cast< rvGEWrapperVar*>(window->GetWinVarByName("guied_wrapper"));
+	return var ? var->mWrapper : NULL;
 }
 
 /*

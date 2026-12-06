@@ -127,7 +127,7 @@ const void *idVertexCache::Position( const vertCache_t *buffer ) {
 	}
 
 	assert(buffer->offset >= 0);
-	return reinterpret_cast<const void *>(buffer->offset);
+	return reinterpret_cast<const void *>(static_cast<intptr_t>(buffer->offset));
 }
 
 /*

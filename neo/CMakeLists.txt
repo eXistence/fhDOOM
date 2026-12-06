@@ -976,31 +976,29 @@ IF(MSVC)
   source_group(Tools\\Sound tools/sound/.*)
   source_group(Ui ui/.*)
 
-  #C:\Program Files (x86)\Windows Kits\10\Lib\10.0.22621.0\um\x86
-  SET(WINSDK_LIB_DIR "$ENV{ProgramFiles}/Windows Kits/10/Lib/10.0.22621.0/um/x86")
-  IF(NOT IS_DIRECTORY ${WINSDK_LIB_DIR})
-	message("Windows 8.1 SDK not found: ${WINSDK_LIB_DIR}")
-  SET(PROGRAM_FILES_X86 "ProgramFiles(x86)")
-	SET(WINSDK_LIB_DIR "$ENV{${PROGRAM_FILES_X86}}/Windows Kits/10/Lib/10.0.22621.0/um/x86")
-
-	IF(NOT IS_DIRECTORY ${WINSDK_LIB_DIR})
-		message("Windows 8.1 SDK not found either: ${WINSDK_LIB_DIR}")
-		message( FATAL_ERROR "Please install Windows 8.1 SDK" )
-	ENDIF()
+  # prebuilt OpenAL Soft binaries (x64 binaries live in openal-soft/x64)
+  IF(ID_ARCH STREQUAL "x64")
+    SET(OPENAL_BIN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/openal-soft/x64")
+  ELSE()
+    SET(OPENAL_BIN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/openal-soft")
   ENDIF()
 
-
+  # dinput8/dsound/dxguid are part of the Windows SDK, the linker finds them
+  # in the SDK lib directory that matches the target architecture
   SET(EXTERNAL_LIBS
     opengl32.lib
     Glu32.lib
     Dbghelp.lib
     wsock32.lib
     iphlpapi.lib
-    "${CMAKE_CURRENT_SOURCE_DIR}/openal-soft/common.lib"
-    "${CMAKE_CURRENT_SOURCE_DIR}/openal-soft/openal32.lib"
-    "${WINSDK_LIB_DIR}/dinput8.lib"
-    "${WINSDK_LIB_DIR}/dsound.lib"
-    "${WINSDK_LIB_DIR}/dxguid.lib")
+    "${OPENAL_BIN_DIR}/openal32.lib"
+    dinput8.lib
+    dsound.lib
+    dxguid.lib)
+
+  IF(EXISTS "${OPENAL_BIN_DIR}/common.lib")
+    SET(EXTERNAL_LIBS ${EXTERNAL_LIBS} "${OPENAL_BIN_DIR}/common.lib")
+  ENDIF()
 ENDIF()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
@@ -1053,7 +1051,7 @@ set(TARGET_NAME "fhDOOM")
 add_definitions(-DGLEW_STATIC -D__DOOM__ -D__DOOM_DLL__)
 add_executable(${TARGET_NAME} ${SOURCES})
 target_link_libraries(${TARGET_NAME} ${LINK_LIBS})
-add_dependencies(${TARGET_NAME} fhGame-x86 fhGame-roe-x86)
+add_dependencies(${TARGET_NAME} fhGame-${ID_ARCH} fhGame-roe-${ID_ARCH})
 
 if(Qt5Widgets_FOUND)
   add_dependencies(${TARGET_NAME} Qt5CopyBinaries)
@@ -1070,9 +1068,9 @@ if(MSVC)
       COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Debug"
 	  COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Release"
 	  COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/RelWithDebInfo"
-      COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/neo/openal-soft/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/Debug/
-      COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/neo/openal-soft/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/Release/
-      COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/neo/openal-soft/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
+      COMMAND ${CMAKE_COMMAND} -E copy ${OPENAL_BIN_DIR}/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/Debug/
+      COMMAND ${CMAKE_COMMAND} -E copy ${OPENAL_BIN_DIR}/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/Release/
+      COMMAND ${CMAKE_COMMAND} -E copy ${OPENAL_BIN_DIR}/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
   )
 endif()
 
@@ -1097,11 +1095,11 @@ IF(WIN32)
     COMMAND ${CMAKE_COMMAND} -E make_directory   "${DIST_NOPATCH_DIR}/d3xp"
     COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${DIST_NOPATCH_DIR}/base/pak100fhdoom.pk4" --format=zip "glsl" "guis" "maps/game"
 
-    COMMAND ${CMAKE_COMMAND} -E copy  "${DIST_NOPATCH_DIR}/fhGame-x86.dll" "${DIST_NOPATCH_DIR}/base/fhGame-x86.dll"
-    COMMAND ${CMAKE_COMMAND} -E copy  "${DIST_NOPATCH_DIR}/fhGame-roe-x86.dll" "${DIST_NOPATCH_DIR}/d3xp/fhGame-x86.dll"
+    COMMAND ${CMAKE_COMMAND} -E copy  "${DIST_NOPATCH_DIR}/fhGame-${ID_ARCH}.dll" "${DIST_NOPATCH_DIR}/base/fhGame-${ID_ARCH}.dll"
+    COMMAND ${CMAKE_COMMAND} -E copy  "${DIST_NOPATCH_DIR}/fhGame-roe-${ID_ARCH}.dll" "${DIST_NOPATCH_DIR}/d3xp/fhGame-${ID_ARCH}.dll"
 
-    COMMAND ${CMAKE_COMMAND} -E remove  "${DIST_NOPATCH_DIR}/fhGame-roe-x86.dll"
-    COMMAND ${CMAKE_COMMAND} -E remove  "${DIST_NOPATCH_DIR}/fhGame-x86.dll"
+    COMMAND ${CMAKE_COMMAND} -E remove  "${DIST_NOPATCH_DIR}/fhGame-roe-${ID_ARCH}.dll"
+    COMMAND ${CMAKE_COMMAND} -E remove  "${DIST_NOPATCH_DIR}/fhGame-${ID_ARCH}.dll"
 
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/base"
   )

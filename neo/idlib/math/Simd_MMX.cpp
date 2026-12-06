@@ -49,7 +49,7 @@ const char * idSIMD_MMX::GetName( void ) const {
 	return "MMX";
 }
 
-#elif defined(_WIN32)
+#elif defined(_WIN32) && defined(_M_IX86)
 
 #define EMMS_INSTRUCTION		__asm emms
 

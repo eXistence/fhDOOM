@@ -24,6 +24,7 @@
 #include "setup.h"
 
 #include <string.h>
+#include <stddef.h>
 #include <errno.h>
 
 #define _REENTRANT
@@ -808,7 +809,7 @@ static Curl_addrinfo *my_getaddrinfo(struct connectdata *conn,
 #else /* following code is IPv4-only */
 
 #if !defined(HAVE_GETHOSTBYNAME_R) || defined(USE_ARES) || defined(USE_THREADING_GETHOSTBYNAME)
-static void hostcache_fixoffset(struct hostent *h, long offset);
+static void hostcache_fixoffset(struct hostent *h, ptrdiff_t offset);
 /*
  * Performs a "deep" copy of a hostent into a buffer (returns a pointer to the
  * copy). Make absolutely sure the destination buffer is big enough!
@@ -833,7 +834,7 @@ static struct hostent* pack_hostent(char** buf, struct hostent* orig)
   bufptr += len;
 
   /* we align on even 64bit boundaries for safety */
-#define MEMALIGN(x) ((x)+(8-(((unsigned long)(x))&0x7)))
+#define MEMALIGN(x) ((x)+(8-(((size_t)(x))&0x7)))
 
   /* This must be aligned properly to work on many CPU architectures! */
   bufptr = MEMALIGN(bufptr);
@@ -887,11 +888,11 @@ static struct hostent* pack_hostent(char** buf, struct hostent* orig)
 
   /* now, shrink the allocated buffer to the size we actually need, which
      most often is only a fraction of the original alloc */
-  newbuf=(char *)realloc(*buf, (long)bufptr-(long)(*buf));
+  newbuf=(char *)realloc(*buf, bufptr-(*buf));
 
   /* if the alloc moved, we need to adjust things again */
   if(newbuf != *buf)
-    hostcache_fixoffset((struct hostent*)newbuf, (long)newbuf-(long)*buf);
+    hostcache_fixoffset((struct hostent*)newbuf, newbuf-*buf);
 
   /* setup the return */
   *buf = newbuf;
@@ -901,24 +902,25 @@ static struct hostent* pack_hostent(char** buf, struct hostent* orig)
 }
 #endif
 
-static void hostcache_fixoffset(struct hostent *h, long offset)
+/* pointer arithmetic instead of casts to long, long is only 32bit on win64 */
+static void hostcache_fixoffset(struct hostent *h, ptrdiff_t offset)
 {
   int i=0;
 
-  h->h_name=(char *)((long)h->h_name+offset);
+  h->h_name+=offset;
   if(h->h_aliases) {
     /* only relocate aliases if there are any! */
-    h->h_aliases=(char **)((long)h->h_aliases+offset);
+    h->h_aliases=(char **)((char *)h->h_aliases+offset);
     while(h->h_aliases[i]) {
-      h->h_aliases[i]=(char *)((long)h->h_aliases[i]+offset);
+      h->h_aliases[i]+=offset;
       i++;
     }
   }
 
-  h->h_addr_list=(char **)((long)h->h_addr_list+offset);
+  h->h_addr_list=(char **)((char *)h->h_addr_list+offset);
   i=0;
   while(h->h_addr_list[i]) {
-    h->h_addr_list[i]=(char *)((long)h->h_addr_list[i]+offset);
+    h->h_addr_list[i]+=offset;
     i++;
   }
 }
@@ -1022,9 +1024,9 @@ static Curl_addrinfo *my_getaddrinfo(struct connectdata *conn,
 #endif
 
     if(h) {
-      int offset;
+      ptrdiff_t offset;
       h=(struct hostent *)realloc(buf, step_size);
-      offset=(long)h-(long)buf;
+      offset=(char *)h-(char *)buf;
       hostcache_fixoffset(h, offset);
       buf=(int *)h;
     }
@@ -1085,9 +1087,9 @@ static Curl_addrinfo *my_getaddrinfo(struct connectdata *conn,
     infof(data, "gethostbyname_r() uses %d bytes\n", step_size);
 #endif
     if(!res) {
-      int offset;
+      ptrdiff_t offset;
       h=(struct hostent *)realloc(buf, step_size);
-      offset=(long)h-(long)buf;
+      offset=(char *)h-(char *)buf;
       hostcache_fixoffset(h, offset);
       buf=(int *)h;
     }

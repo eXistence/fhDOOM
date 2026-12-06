@@ -4,7 +4,8 @@ MACRO(add_msvc_precompiled_header PrecompiledHeader SourcesVar)
     GET_FILENAME_COMPONENT(PrecompiledBasename ${PrecompiledHeader} NAME_WE)
 
     SET(PrecompiledSource ${CMAKE_CURRENT_BINARY_DIR}/precompiled.cpp)    
-    SET(PrecompiledBinary ${CMAKE_CURRENT_BINARY_DIR}/precompiled.pch)      
+    # one pch per configuration, otherwise building Release breaks Debug and vice versa
+    SET(PrecompiledBinary ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_CFG_INTDIR}/precompiled.pch)
 
     FILE(WRITE ${PrecompiledSource} "//generated cpp for precompiled header, DO NOT EDIT!\n#include \"${PrecompiledHeader}\"" )
 
@@ -47,6 +48,14 @@ ENDMACRO()
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
+# architecture the binaries are built for (must match CPUSTRING in sys_public.h).
+# ID_ENFORCE32BIT only has an effect on linux, on windows the generator platform (-A) decides.
+IF(CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT (UNIX AND ID_ENFORCE32BIT))
+  SET(ID_ARCH "x64")
+ELSE()
+  SET(ID_ARCH "x86")
+ENDIF()
+
 
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
   add_definitions(-DID_ENABLE_CURL=0)
@@ -71,7 +80,11 @@ elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
 
   SET(CMAKE_EXE_LINKER_FLAGS "/STACK:16777216,16777216")
 
-  SET(CMAKE_CXX_FLAGS         "/DWIN32 /D_WIN32 /D_WINDOWS /EHsc /GR /fp:fast /GS- /MP /W3 /D_USE_32BIT_TIME_T /D_CRT_SECURE_NO_DEPRECATE /D_CRT_NONSTDC_NO_DEPRECATE")    
+  SET(CMAKE_CXX_FLAGS         "/DWIN32 /D_WIN32 /D_WINDOWS /EHsc /GR /fp:fast /GS- /MP /W3 /D_CRT_SECURE_NO_DEPRECATE /D_CRT_NONSTDC_NO_DEPRECATE")
+  IF(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    # 32bit time_t is only allowed on 32bit Windows (the CRT rejects it with _WIN64)
+    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /D_USE_32BIT_TIME_T")
+  ENDIF()
   SET(CMAKE_CXX_FLAGS_DEBUG   "/D_DEBUG /MTd /Od /Zi")
   SET(CMAKE_CXX_FLAGS_RELEASE "/MT /O2 /GL")  
   SET(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/MT /O2 /GL /Zi")

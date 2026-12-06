@@ -95,10 +95,11 @@ BOOL CMapInfo::OnInitDialog()
 	for (entity_t* pEntity=entities.next ; pEntity != &entities ; pEntity=pEntity->next)
 	{
     m_nTotalEntities++;
-    nValue = 0;
-    mapEntity.Lookup(pEntity->eclass->name, reinterpret_cast<void*&>(nValue));
-    nValue++ ;
-    mapEntity.SetAt(pEntity->eclass->name, reinterpret_cast<void*>(nValue));
+    // the counts are stored as pointers, look them up as pointers (an int is too small on 64bit)
+    void *count = NULL;
+    mapEntity.Lookup(pEntity->eclass->name, count);
+    nValue = static_cast<int>(reinterpret_cast<intptr_t>(count)) + 1;
+    mapEntity.SetAt(pEntity->eclass->name, reinterpret_cast<void*>(static_cast<intptr_t>(nValue)));
   }
 
   m_lstEntity.ResetContent();
@@ -107,7 +108,9 @@ BOOL CMapInfo::OnInitDialog()
   POSITION pos = mapEntity.GetStartPosition();
   while (pos)
   {
-    mapEntity.GetNextAssoc(pos, strKey, reinterpret_cast<void*&>(nValue));
+    void *count = NULL;
+    mapEntity.GetNextAssoc(pos, strKey, count);
+    nValue = static_cast<int>(reinterpret_cast<intptr_t>(count));
     CString strList;
     strList.Format("%s\t%i", strKey, nValue);
     m_lstEntity.AddString(strList);

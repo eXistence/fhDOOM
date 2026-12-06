@@ -1356,8 +1356,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 
 			idSoundChannel *chan = &def->channels[channel];
 
-			if ( chan->decoder != NULL ) {
-				// The pointer in the save file is not valid, so we grab a new one
+			// triggered channels always have a decoder (see idSoundChannel::Start),
+			// it's not in the save game, so we grab a new one
+			if ( chan->decoder == NULL ) {
 				chan->decoder = idSampleDecoder::Alloc();
 			}
 
@@ -1429,10 +1430,16 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel( idFile *saveGame, idSoundC
 	saveGame->ReadInt( ch->trigger44kHzTime );
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
 	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
-	saveGame->ReadInt( (int&)ch->leadinSample );
+	// the pointers are not stored in save games (always 0), sound shader and sample of
+	// triggered channels are restored by name in ReadFromSaveGame
+	int unusedPointer;
+	saveGame->ReadInt( unusedPointer );
+	ch->leadinSample = NULL;
 	saveGame->ReadInt( ch->triggerChannel );
-	saveGame->ReadInt( (int&)ch->soundShader );
-	saveGame->ReadInt( (int&)ch->decoder );
+	saveGame->ReadInt( unusedPointer );
+	ch->soundShader = NULL;
+	saveGame->ReadInt( unusedPointer );
+	ch->decoder = NULL;
 	saveGame->ReadFloat(ch->diversity );
 	saveGame->ReadFloat(ch->lastVolume );
 	for (int m = 0; m < 6; m++)

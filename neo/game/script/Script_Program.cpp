@@ -38,12 +38,12 @@ idTypeDef	type_namespace( ev_namespace, &def_namespace, "namespace", sizeof( voi
 idTypeDef	type_string( ev_string, &def_string, "string", MAX_STRING_LEN, NULL );
 idTypeDef	type_float( ev_float, &def_float, "float", sizeof( float ), NULL );
 idTypeDef	type_vector( ev_vector, &def_vector, "vector", sizeof( idVec3 ), NULL );
-idTypeDef	type_entity( ev_entity, &def_entity, "entity", sizeof( int * ), NULL );					// stored as entity number pointer
+idTypeDef	type_entity( ev_entity, &def_entity, "entity", sizeof( int ), NULL );					// stored as entity number (Push() of entities/objects is sizeof( int ))
 idTypeDef	type_field( ev_field, &def_field, "field", sizeof( void * ), NULL );
 idTypeDef	type_function( ev_function, &def_function, "function", sizeof( void * ), &type_void );
 idTypeDef	type_virtualfunction( ev_virtualfunction, &def_virtualfunction, "virtual function", sizeof( int ), NULL );
 idTypeDef	type_pointer( ev_pointer, &def_pointer, "pointer", sizeof( void * ), NULL );
-idTypeDef	type_object( ev_object, &def_object, "object", sizeof( int * ), NULL );					// stored as entity number pointer
+idTypeDef	type_object( ev_object, &def_object, "object", sizeof( int ), NULL );					// stored as entity number (Push() of entities/objects is sizeof( int ))
 idTypeDef	type_jumpoffset( ev_jumpoffset, &def_jumpoffset, "<jump>", sizeof( int ), NULL );		// only used for jump opcodes
 idTypeDef	type_argsize( ev_argsize, &def_argsize, "<argsize>", sizeof( int ), NULL );				// only used for function call and thread opcodes
 idTypeDef	type_boolean( ev_boolean, &def_boolean, "boolean", sizeof( int ), NULL );
@@ -918,7 +918,7 @@ idScriptObject::Restore
 */
 void idScriptObject::Restore( idRestoreGame *savefile ) {
 	idStr typeName;
-	size_t size;
+	int size;
 
 	savefile->ReadString( typeName );
 
@@ -931,7 +931,7 @@ void idScriptObject::Restore( idRestoreGame *savefile ) {
 		savefile->Error( "idScriptObject::Restore: failed to restore object of type '%s'.", typeName.c_str() );
 	}
 
-	savefile->ReadInt( (int &)size );
+	savefile->ReadInt( size );
 	if ( size != type->Size() ) {
 		savefile->Error( "idScriptObject::Restore: size of object '%s' doesn't match size in save game.", typeName.c_str() );
 	}
@@ -1228,6 +1228,19 @@ void idProgram::AddDefToNameList( idVarDef *def, const char *name ) {
 
 /*
 ============
+ResultDefMinSize
+
+The compiler turns the <RESULT> of a field access into a pointer when the field gets assigned to
+(see OP_ADDRESS), so <RESULT> defs need room for a pointer even if their type is smaller
+(float, int, bool, entity and object are 4 bytes, pointers are 8 bytes on 64bit).
+============
+*/
+static int ResultDefMinSize( const char *name ) {
+	return ( strcmp( name, RESULT_STRING ) == 0 ) ? static_cast<int>( sizeof( void * ) ) : 0;
+}
+
+/*
+============
 idProgram::AllocDef
 ============
 */
@@ -1307,23 +1320,26 @@ idVarDef *idProgram::AllocDef( idTypeDef *type, const char *name, idVarDef *scop
 		def->value.stackOffset	= scope->value.functionPtr->locals;
 		def->initialized		= idVarDef::stackVariable;
 
+		int size;
 		if ( type->Inherits( &type_object ) ) {
 			// objects only have their entity number on the stack, not the entire object
-			scope->value.functionPtr->locals += type_object.Size();
+			size = type_object.Size();
 		} else {
-			scope->value.functionPtr->locals += type->Size();
+			size = type->Size();
 		}
+		scope->value.functionPtr->locals += Max( size, ResultDefMinSize( name ) );
 	} else {
 		//
 		// global variable
 		//
+		const int size = Max( def->TypeDef()->Size(), ResultDefMinSize( name ) );
 		def->value.bytePtr = &variables[ numVariables ];
-		numVariables += def->TypeDef()->Size();
+		numVariables += size;
 		if ( numVariables > sizeof( variables ) ) {
 			throw idCompileError( va( "Exceeded global memory size (%zd bytes)", sizeof( variables ) ) );
 		}
 
-		memset( def->value.bytePtr, 0, def->TypeDef()->Size() );
+		memset( def->value.bytePtr, 0, size );
 	}
 
 	return def;

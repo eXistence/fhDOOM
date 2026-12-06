@@ -110,6 +110,19 @@ public:
 	virtual int				WriteVec4( const idVec4 &vec );
 	virtual int				WriteVec6( const idVec6 &vec );
 	virtual int				WriteMat3( const idMat3 &mat );
+
+	// Pointers are stored as a 32bit int that is only meaningful as a "pointer was set" flag,
+	// the data they point to has to be written separately (by name, index, ...).
+	// A pointer read with ReadPointerFlag is only valid for testing against NULL.
+	template< typename T >
+	int						WritePointerFlag( T *ptr ) { return WriteInt( ptr != NULL ? 1 : 0 ); }
+	template< typename T >
+	int						ReadPointerFlag( T *&ptr ) {
+								int flag = 0;
+								const int result = ReadInt( flag );
+								ptr = reinterpret_cast< T * >( static_cast< intptr_t >( flag ) );
+								return result;
+							}
 };
 
 
