@@ -85,6 +85,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #define	COLINEAR_EPSILON	( 1.8 * VERTEX_EPSILON )
 
+// margin for the quick bounds rejection in FixTriangleAgainstHashVert, a lot bigger than
+// COLINEAR_EPSILON so float rounding can never reject a vertex the exact test would accept
+#define	TJUNC_BOUNDS_SLOP	1.0f
+
 #define	HASH_BINS	16
 
 typedef struct hashVert_s {
@@ -315,6 +319,23 @@ static mapTri_t *FixTriangleAgainstHashVert( const mapTri_t *a, const hashVert_t
 	// it can't be split by it
 	if ( a->hashVert[0] == hv || a->hashVert[1] == hv || a->hashVert[2] == hv ) {
 		return NULL;
+	}
+
+	// quick rejection: this is called for every hashVert in the hash blocks around the triangle,
+	// and almost all of them are nowhere near it. A vertex that splits an edge is less than
+	// COLINEAR_EPSILON away from that edge, so it can't be outside the triangle's bounds
+	// (expanded by TJUNC_BOUNDS_SLOP). This only skips work, the result is the same.
+	const float *p = v->ToFloatPtr();
+	const float *p0 = a->v[0].xyz.ToFloatPtr();
+	const float *p1 = a->v[1].xyz.ToFloatPtr();
+	const float *p2 = a->v[2].xyz.ToFloatPtr();
+	for ( i = 0 ; i < 3 ; i++ ) {
+		if ( p[i] < p0[i] - TJUNC_BOUNDS_SLOP && p[i] < p1[i] - TJUNC_BOUNDS_SLOP && p[i] < p2[i] - TJUNC_BOUNDS_SLOP ) {
+			return NULL;
+		}
+		if ( p[i] > p0[i] + TJUNC_BOUNDS_SLOP && p[i] > p1[i] + TJUNC_BOUNDS_SLOP && p[i] > p2[i] + TJUNC_BOUNDS_SLOP ) {
+			return NULL;
+		}
 	}
 
 	// we probably should find the edge that the vertex is closest to.
@@ -640,6 +661,21 @@ void	FixGlobalTjunctions( uEntity_t *e ) {
 
 
 	// now fix each area
+	// this can take a while on big maps, so print the progress every few seconds (it doesn't
+	// print anything otherwise and would look like it hangs)
+	int numTris = 0;
+	for ( areaNum = 0 ; areaNum < e->numAreas ; areaNum++ ) {
+		for ( group = e->areas[areaNum].groups ; group ; group = group->nextGroup ) {
+			if ( group->material == NULL || !group->material->IsDiscrete() ) {
+				numTris += CountTriList( group->triList );
+			}
+		}
+	}
+
+	const int startTime = Sys_Milliseconds();
+	int lastPrintTime = startTime;
+	int numFixed = 0;
+
 	for ( areaNum = 0 ; areaNum < e->numAreas ; areaNum++ ) {
 		for ( group = e->areas[areaNum].groups ; group ; group = group->nextGroup ) {
 			// don't touch discrete surfaces
@@ -651,10 +687,22 @@ void	FixGlobalTjunctions( uEntity_t *e ) {
 			for ( mapTri_t *tri = group->triList ; tri ; tri = tri->next ) {
 				mapTri_t *fixed = FixTriangleAgainstHash( tri );
 				newList = MergeTriLists( newList, fixed );
+
+				if ( ( ++numFixed & 255 ) == 0 ) {
+					const int now = Sys_Milliseconds();
+					if ( now - lastPrintTime >= 2000 ) {
+						common->Printf( "%6i of %i triangles (%i%%)\n", numFixed, numTris, ( int )( 100.0 * numFixed / numTris ) );
+						lastPrintTime = now;
+					}
+				}
 			}
 			FreeTriList( group->triList );
 			group->triList = newList;
 		}
+	}
+
+	if ( lastPrintTime != startTime ) {
+		common->Printf( "%6i triangles in %.1f seconds\n", numTris, ( Sys_Milliseconds() - startTime ) * 0.001f );
 	}
 
 
