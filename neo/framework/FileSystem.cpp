@@ -3874,7 +3874,10 @@ void idFileSystemLocal::FindDLL( const char *name, char _dllPath[ MAX_OSPATH ], 
 #if ID_FAKE_PURE
 	if ( 1 ) {
 #else
-	if ( !serverPaks.Num() ) {
+
+	const bool preferDllNextToExe = !fs_game.GetString()[0] || !idStr::Icmp(fs_game.GetString(), BASE_GAMEDIR);
+
+	if (!serverPaks.Num() && preferDllNextToExe) {
 #endif
 		// from executable directory first - this is handy for developement
 		dllPath = Sys_EXEPath( );
