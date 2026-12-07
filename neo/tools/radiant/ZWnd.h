@@ -57,6 +57,7 @@ public:
 	//{{AFX_VIRTUAL(CZWnd)
 	protected:
 	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
+	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
 	//}}AFX_VIRTUAL
 
 // Implementation

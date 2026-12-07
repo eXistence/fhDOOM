@@ -1374,6 +1374,30 @@ void SaveWindowPlacement(HWND hwnd, const char *pName) {
 
 /*
  =======================================================================================================================
+    The views used to be child windows of the main window, their old placement (pChildName) is in client coordinates
+    of the main window. Floating views store their placement under a new name, the old placement is only used
+    (converted to screen coordinates) if there is none yet.
+ =======================================================================================================================
+ */
+static void LoadViewPlacement(CWnd *pMainWnd, CWnd *pView, const char *pName, const char *pChildName) {
+	if (LoadWindowPlacement(pView->GetSafeHwnd(), pName)) {
+		return;
+	}
+
+	CRect	rect(5, 25, 100, 100);
+	WINDOWPLACEMENT wp;
+	wp.length = sizeof(WINDOWPLACEMENT);
+	LONG lSize = sizeof(wp);
+	if (LoadRegistryInfo(pChildName, &wp, &lSize)) {
+		rect = wp.rcNormalPosition;
+	}
+
+	pMainWnd->ClientToScreen(rect);
+	pView->MoveWindow(rect);
+}
+
+/*
+ =======================================================================================================================
  =======================================================================================================================
  */
 void CMainFrame::OnDestroy() {
@@ -1390,11 +1414,7 @@ void CMainFrame::OnDestroy() {
 
 	SaveWindowPlacement(GetSafeHwnd(), "radiant_MainWindowPlace");
 
-	SaveWindowPlacement(m_pXYWnd->GetSafeHwnd(), "radiant_xywindow");
-	SaveWindowPlacement(m_pXZWnd->GetSafeHwnd(), "radiant_xzwindow");
-	SaveWindowPlacement(m_pYZWnd->GetSafeHwnd(), "radiant_yzwindow");
-	SaveWindowPlacement(m_pCamWnd->GetSafeHwnd(), "radiant_camerawindow");
-	SaveWindowPlacement(m_pZWnd->GetSafeHwnd(), "radiant_zwindow");
+	// the views are owned popup windows, Windows destroys them before this window, their placement is saved in OnClose
 
 	if (m_pXYWnd->GetSafeHwnd()) {
 		m_pXYWnd->SendMessage(WM_DESTROY, 0, 0);
@@ -1480,6 +1500,14 @@ void CMainFrame::OnDestroy() {
 void CMainFrame::OnClose() {
 	if (ConfirmModified()) {
 		g_Inspectors->SaveWindowPlacement ();
+
+		// must be saved here, the views are owned popup windows and get destroyed before OnDestroy is called
+		SaveWindowPlacement(m_pXYWnd->GetSafeHwnd(), "radiant_xywindow_float");
+		SaveWindowPlacement(m_pXZWnd->GetSafeHwnd(), "radiant_xzwindow_float");
+		SaveWindowPlacement(m_pYZWnd->GetSafeHwnd(), "radiant_yzwindow_float");
+		SaveWindowPlacement(m_pCamWnd->GetSafeHwnd(), "radiant_camerawindow_float");
+		SaveWindowPlacement(m_pZWnd->GetSafeHwnd(), "radiant_zwindow_float");
+
 		CFrameWnd::OnClose();
 	}
 }
@@ -1629,31 +1657,32 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext *pContext) {
 	CRect rctParent;
 	GetClientRect(rctParent);
 
+	// the views are popup windows owned by this window, so they can be moved anywhere on the desktop
 	m_pCamWnd = new CCamWnd();
-	m_pCamWnd->Create(CAMERA_WINDOW_CLASS, "", QE3_CHILDSTYLE, rect, this, 1234);
+	m_pCamWnd->CreateEx(0, CAMERA_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 
 	m_pZWnd = new CZWnd();
-	m_pZWnd->Create(Z_WINDOW_CLASS, "", QE3_CHILDSTYLE, rect, this, 1238);
+	m_pZWnd->CreateEx(0, Z_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 
 	m_pXYWnd = new CXYWnd();
-	m_pXYWnd->Create(XY_WINDOW_CLASS, "", QE3_CHILDSTYLE, rect, this, 1235);
+	m_pXYWnd->CreateEx(0, XY_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 	m_pXYWnd->SetViewType(ViewType::XY);
 
 	m_pXZWnd = new CXYWnd();
-	m_pXZWnd->Create(XY_WINDOW_CLASS, "", QE3_CHILDSTYLE, rect, this, 1236);
+	m_pXZWnd->CreateEx(0, XY_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 	m_pXZWnd->SetViewType(ViewType::XZ);
 
 	m_pYZWnd = new CXYWnd();
-	m_pYZWnd->Create(XY_WINDOW_CLASS, "", QE3_CHILDSTYLE, rect, this, 1237);
+	m_pYZWnd->CreateEx(0, XY_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 	m_pYZWnd->SetViewType(ViewType::YZ);
 
 	CRect	rctWork;
 
-	LoadWindowPlacement(m_pXYWnd->GetSafeHwnd(), "radiant_xywindow");
-	LoadWindowPlacement(m_pXZWnd->GetSafeHwnd(), "radiant_xzwindow");
-	LoadWindowPlacement(m_pYZWnd->GetSafeHwnd(), "radiant_yzwindow");
-	LoadWindowPlacement(m_pCamWnd->GetSafeHwnd(), "radiant_camerawindow");
-	LoadWindowPlacement(m_pZWnd->GetSafeHwnd(), "radiant_zwindow");
+	LoadViewPlacement(this, m_pXYWnd, "radiant_xywindow_float", "radiant_xywindow");
+	LoadViewPlacement(this, m_pXZWnd, "radiant_xzwindow_float", "radiant_xzwindow");
+	LoadViewPlacement(this, m_pYZWnd, "radiant_yzwindow_float", "radiant_yzwindow");
+	LoadViewPlacement(this, m_pCamWnd, "radiant_camerawindow_float", "radiant_camerawindow");
+	LoadViewPlacement(this, m_pZWnd, "radiant_zwindow_float", "radiant_zwindow");
 
 	if (!g_PrefsDlg.m_bXZVis) {
 		m_pXZWnd->ShowWindow(SW_HIDE);
@@ -3618,27 +3647,27 @@ void CMainFrame::UpdateWindows(int nBits) {
 	}
 
 	if (nBits & (W_XY | W_XY_OVERLAY)) {
-		if (m_pXYWnd) {
+		if (m_pXYWnd && m_pXYWnd->GetSafeHwnd()) {
 			m_pXYWnd->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 		}
 
-		if (m_pXZWnd) {
+		if (m_pXZWnd && m_pXZWnd->GetSafeHwnd()) {
 			m_pXZWnd->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 		}
 
-		if (m_pYZWnd) {
+		if (m_pYZWnd && m_pYZWnd->GetSafeHwnd()) {
 			m_pYZWnd->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 		}
 	}
 
 	if (nBits & W_CAMERA || ((nBits & W_CAMERA_IFON) && m_bCamPreview)) {
-		if (m_pCamWnd) {
+		if (m_pCamWnd && m_pCamWnd->GetSafeHwnd()) {
 			m_pCamWnd->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 		}
 	}
 
 	if (nBits & (W_Z | W_Z_OVERLAY)) {
-		if (m_pZWnd) {
+		if (m_pZWnd && m_pZWnd->GetSafeHwnd()) {
 			m_pZWnd->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 		}
 	}
@@ -5977,17 +6006,65 @@ void CMainFrame::OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized) {
 	CFrameWnd::OnActivate(nState, pWndOther, bMinimized);
 
 	if ( nState != WA_INACTIVE ) {
-		common->ActivateTool( true );
-		if (::IsWindowVisible(win32.hWnd)) {
-			::ShowWindow(win32.hWnd, SW_HIDE);
-		}
-
-		// start playing the editor sound world
-		soundSystem->SetPlayingSoundWorld( g_qeglobals.sw );
+		ActivateEditor();
 	}
 	else {
 		 //com_editorActive = false;
 	}
+}
+
+/*
+ =======================================================================================================================
+    called when the main window or one of the views gets activated
+ =======================================================================================================================
+ */
+void CMainFrame::ActivateEditor() {
+	common->ActivateTool( true );
+	if (::IsWindowVisible(win32.hWnd)) {
+		::ShowWindow(win32.hWnd, SW_HIDE);
+	}
+
+	// start playing the editor sound world
+	soundSystem->SetPlayingSoundWorld( g_qeglobals.sw );
+}
+
+/*
+ =======================================================================================================================
+    The views are popup windows owned by the main window. Handles the messages Windows would have sent to the main
+    window if they were child windows. Returns true if the message was handled.
+ =======================================================================================================================
+ */
+bool CMainFrame::HandleViewMessage(CWnd *pView, UINT message, WPARAM wParam, LPARAM lParam) {
+	switch (message) {
+		case WM_ACTIVATE:
+			if (LOWORD(wParam) != WA_INACTIVE) {
+				ActivateEditor();
+			}
+			return false;
+
+		case WM_SYSCOMMAND:
+			// Alt+letter and F10 open the menu of the main window. That only works while the main window is
+			// active, so activate it for the (modal) menu and give the activation back to the view afterwards.
+			if ((wParam & 0xFFF0) == SC_KEYMENU) {
+				SetActiveWindow();
+				SendMessage(WM_SYSCOMMAND, wParam, lParam);
+				if (pView->GetSafeHwnd() && pView->IsWindowVisible()) {
+					pView->SetActiveWindow();
+				}
+				return true;
+			}
+			return false;
+
+		case WM_SYSKEYDOWN:
+			// Alt+F4 closes the editor (the view window classes have CS_NOCLOSE)
+			if (wParam == VK_F4) {
+				PostMessage(WM_CLOSE);
+				return true;
+			}
+			return false;
+	}
+
+	return false;
 }
 
 /*

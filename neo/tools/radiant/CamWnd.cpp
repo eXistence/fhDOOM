@@ -161,7 +161,7 @@ BOOL CCamWnd::PreCreateWindow(CREATESTRUCT &cs) {
 
 	cs.lpszClass = CAMERA_WINDOW_CLASS;
 	cs.lpszName = "CAM";
-	if (cs.style != QE3_CHILDSTYLE) {
+	if (cs.style != QE3_CHILDSTYLE && cs.style != QE3_FLOATSTYLE) {
 		cs.style = QE3_SPLITTER_STYLE;
 	}
 
@@ -172,6 +172,18 @@ BOOL CCamWnd::PreCreateWindow(CREATESTRUCT &cs) {
 	// window class.
 	//
 	return bResult;
+}
+
+/*
+ =======================================================================================================================
+ =======================================================================================================================
+ */
+LRESULT CCamWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
+	if (g_pParentWnd && g_pParentWnd->HandleViewMessage(this, message, wParam, lParam)) {
+		return 0;
+	}
+
+	return CWnd::WindowProc(message, wParam, lParam);
 }
 
 /*

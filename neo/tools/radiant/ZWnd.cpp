@@ -257,10 +257,22 @@ BOOL CZWnd::PreCreateWindow(CREATESTRUCT& cs)
 
   cs.lpszClass = Z_WINDOW_CLASS;
   cs.lpszName = "Z";
-  if (cs.style != QE3_CHILDSTYLE)
+  if (cs.style != QE3_CHILDSTYLE && cs.style != QE3_FLOATSTYLE)
     cs.style = QE3_SPLITTER_STYLE;
 
 	return CWnd::PreCreateWindow(cs);
+}
+
+/*
+ =======================================================================================================================
+ =======================================================================================================================
+ */
+LRESULT CZWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
+	if (g_pParentWnd && g_pParentWnd->HandleViewMessage(this, message, wParam, lParam)) {
+		return 0;
+	}
+
+	return CWnd::WindowProc(message, wParam, lParam);
 }
 
 

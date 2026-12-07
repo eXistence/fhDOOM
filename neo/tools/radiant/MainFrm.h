@@ -105,6 +105,8 @@ public:
 	void RoutineProcessing();
 	CXYWnd* ActiveXY();
 	void UpdateWindows(int nBits);
+	void ActivateEditor();
+	bool HandleViewMessage(CWnd *pView, UINT message, WPARAM wParam, LPARAM lParam);
 	void SetStatusText(int nPane, const char* pText);
 	void UpdateStatusText();
 	bool GetNurbMode() {
