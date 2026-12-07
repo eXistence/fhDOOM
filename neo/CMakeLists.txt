@@ -1186,9 +1186,8 @@ IF(WIN32)
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/neo/ui/ListGUI.h" "${SDK_DIR}/src/ui"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/neo/ui/UserInterface.h" "${SDK_DIR}/src/ui"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/setup.cmake" "${SDK_DIR}/src"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/cmake_msvc2013.cmd" "${SDK_DIR}/src"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/cmake_msvc2015.cmd" "${SDK_DIR}/src"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/cmake_msvc2017.cmd" "${SDK_DIR}/src"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/cmake_msvc2026.cmd" "${SDK_DIR}/src"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/cmake_msvc2026-x64.cmd" "${SDK_DIR}/src"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/CMakeLists.sdk.txt" "${SDK_DIR}/src/CMakeLists.txt"
 
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/neo"
