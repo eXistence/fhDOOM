@@ -56,8 +56,6 @@ void glLabeledPoint(idVec4 &color, idVec3 &point, float size, const char *label)
 	v.z += 1;
 
   drawText(label, 1.0f, v, color.ToVec3(), (ViewType)2);
-//	glRasterPos3fv( v.ToFloatPtr() );
-//	glCallLists( strlen(label), GL_UNSIGNED_BYTE, label );
 }
 
 /*
@@ -74,33 +72,7 @@ void glBox(idVec4 &color, idVec3 &point, float size) {
 	maxs[0] += size;
 	maxs[1] -= size;
 	maxs[2] += size;
-#if 0
-  fhImmediateMode im;
-  im.Color4fv(color.ToFloatPtr());
-  im.Begin(GL_LINE_LOOP);
-  im.Vertex3f(mins[0],mins[1],mins[2]);
-  im.Vertex3f(maxs[0],mins[1],mins[2]);
-  im.Vertex3f(maxs[0],maxs[1],mins[2]);
-  im.Vertex3f(mins[0],maxs[1],mins[2]);
-  im.End();
-  im.Begin(GL_LINE_LOOP);
-  im.Vertex3f(mins[0],mins[1],maxs[2]);
-  im.Vertex3f(maxs[0],mins[1],maxs[2]);
-  im.Vertex3f(maxs[0],maxs[1],maxs[2]);
-  im.Vertex3f(mins[0],maxs[1],maxs[2]);
-  im.End();
 
-  im.Begin(GL_LINES);
-  im.Vertex3f(mins[0],mins[1],mins[2]);
-  im.Vertex3f(mins[0],mins[1],maxs[2]);
-  im.Vertex3f(mins[0],maxs[1],maxs[2]);
-  im.Vertex3f(mins[0],maxs[1],mins[2]);
-  im.Vertex3f(maxs[0],mins[1],mins[2]);
-  im.Vertex3f(maxs[0],mins[1],maxs[2]);
-  im.Vertex3f(maxs[0],maxs[1],maxs[2]);
-  im.Vertex3f(maxs[0],maxs[1],mins[2]);
-  im.End();
-#else
   idVec3 points[8];
   idBounds(mins, maxs).ToPoints(points);
 
@@ -118,26 +90,6 @@ void glBox(idVec4 &color, idVec3 &point, float size) {
   g_qeglobals.lineBuffer.Add(points[1], points[5], color);
   g_qeglobals.lineBuffer.Add(points[2], points[6], color);
   g_qeglobals.lineBuffer.Add(points[3], points[7], color);
-
-#endif
-}
-
-/*
-================
-splineTest
-================
-*/
-void splineTest() {
-	//g_splineList->load("p:/doom/base/maps/test_base1.camera");
-}
-
-/*
-================
-splineDraw
-================
-*/
-void splineDraw() {
-	//g_splineList->addToRenderer();
 }
 
 /*

@@ -38,7 +38,7 @@ dmapGlobals_t	dmapGlobals;
 ProcessModel
 ============
 */
-bool ProcessModel( uEntity_t *e, bool floodFill ) {
+static bool ProcessModel( uEntity_t *e, bool floodFill ) {
 	bspface_t	*faces;
 
 	// build a bsp tree using all of the sides
@@ -128,7 +128,7 @@ bool ProcessModel( uEntity_t *e, bool floodFill ) {
 ProcessModels
 ============
 */
-bool ProcessModels( void ) {
+static bool ProcessModels( void ) {
 	bool	oldVerbose;
 	uEntity_t	*entity;
 
@@ -165,7 +165,7 @@ bool ProcessModels( void ) {
 DmapHelp
 ============
 */
-void DmapHelp( void ) {
+static void DmapHelp( void ) {
 	common->Printf(
 
 	"Usage: dmap [options] mapfile\n"
@@ -182,7 +182,7 @@ void DmapHelp( void ) {
 ResetDmapGlobals
 ============
 */
-void ResetDmapGlobals( void ) {
+static void ResetDmapGlobals( void ) {
 	dmapGlobals.mapFileBase[0] = '\0';
 	dmapGlobals.dmapFile = NULL;
 	dmapGlobals.mapPlanes.Clear();
@@ -214,7 +214,7 @@ void ResetDmapGlobals( void ) {
 Dmap
 ============
 */
-void Dmap( const idCmdArgs &args ) {
+static void Dmap( const idCmdArgs &args ) {
 	int			i;
 	int			start, end;
 	char		path[1028];

@@ -89,7 +89,7 @@ If you have questions concerning this license or the applicable additional terms
 // COLINEAR_EPSILON so float rounding can never reject a vertex the exact test would accept
 #define	TJUNC_BOUNDS_SLOP	1.0f
 
-#define	HASH_BINS	16
+#define	HASH_BINS	32
 
 typedef struct hashVert_s {
 	struct hashVert_s	*next;
@@ -110,7 +110,7 @@ GetHashVert
 Also modifies the original vert to the snapped value
 ===============
 */
-struct hashVert_s	*GetHashVert( idVec3 &v ) {
+static struct hashVert_s	*GetHashVert( idVec3 &v ) {
 	int		iv[3];
 	int		block[3];
 	int		i;
@@ -217,7 +217,7 @@ HashTriangles
 Removes triangles that are degenerated or flipped backwards
 =================
 */
-void HashTriangles( optimizeGroup_t *groupList ) {
+static void HashTriangles( optimizeGroup_t *groupList ) {
 	mapTri_t	*a;
 	int			vert;
 	int			i;

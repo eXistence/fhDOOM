@@ -58,7 +58,7 @@ Returns the area number of all children, or
 AREANUM_DIFFERENT if not the same.
 =============
 */
-int	PruneNodes_r( node_t *node ) {
+static int	PruneNodes_r( node_t *node ) {
 	int		a1, a2;
 
 	if ( node->planenum == PLANENUM_LEAF ) {
@@ -95,7 +95,7 @@ static void WriteFloat( idFile *f, float v )
 	}
 }
 
-void Write1DMatrix( idFile *f, int x, float *m ) {
+static void Write1DMatrix( idFile *f, int x, float *m ) {
 	int		i;
 
 	f->WriteFloatString( "( " );

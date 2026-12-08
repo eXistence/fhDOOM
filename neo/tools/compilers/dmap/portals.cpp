@@ -35,16 +35,20 @@ If you have questions concerning this license or the applicable additional terms
 interAreaPortal_t interAreaPortals[MAX_INTER_AREA_PORTALS];
 int					numInterAreaPortals;
 
-
-int		c_active_portals;
-int		c_peak_portals;
+static int c_active_portals;
+static int c_peak_portals;
+static int c_tinyportals;
+static int c_floodedleafs;
+static int c_outside;
+static int c_inside;
+static int c_solid;
 
 /*
 ===========
 AllocPortal
 ===========
 */
-uPortal_t	*AllocPortal (void)
+static uPortal_t	*AllocPortal (void)
 {
 	uPortal_t	*p;
 
@@ -59,8 +63,7 @@ uPortal_t	*AllocPortal (void)
 }
 
 
-void FreePortal (uPortal_t  *p)
-{
+void FreePortal(uPortal_t *p) {
 	if (p->winding)
 		delete p->winding;
 	c_active_portals--;
@@ -96,14 +99,14 @@ static bool Portal_Passable( uPortal_t  *p ) {
 
 //=============================================================================
 
-int		c_tinyportals;
+
 
 /*
 =============
 AddPortalToNodes
 =============
 */
-void AddPortalToNodes (uPortal_t  *p, node_t *front, node_t *back) {
+static void AddPortalToNodes (uPortal_t  *p, node_t *front, node_t *back) {
 	if (p->nodes[0] || p->nodes[1]) {
 		common->Error( "AddPortalToNode: allready included");
 	}
@@ -158,16 +161,6 @@ void RemovePortalFromNode (uPortal_t  *portal, node_t *l)
 }
 
 //============================================================================
-
-void PrintPortal (uPortal_t *p)
-{
-	int			i;
-	idWinding	*w;
-
-	w = p->winding;
-	for ( i = 0; i < w->GetNumPoints(); i++ )
-		common->Printf("(%5.0f,%5.0f,%5.0f)\n",(*w)[i][0], (*w)[i][1], (*w)[i][2]);
-}
 
 /*
 ================
@@ -249,7 +242,7 @@ BaseWindingForNode
 #define	BASE_WINDING_EPSILON	0.001f
 #define	SPLIT_WINDING_EPSILON	0.001f
 
-idWinding *BaseWindingForNode (node_t *node) {
+static idWinding *BaseWindingForNode (node_t *node) {
 	idWinding	*w;
 	node_t		*n;
 
@@ -441,7 +434,7 @@ static void SplitNodePortals( node_t *node ) {
 CalcNodeBounds
 ================
 */
-void CalcNodeBounds (node_t *node)
+static void CalcNodeBounds (node_t *node)
 {
 	uPortal_t	*p;
 	int			s;
@@ -463,7 +456,7 @@ void CalcNodeBounds (node_t *node)
 MakeTreePortals_r
 ==================
 */
-void MakeTreePortals_r (node_t *node)
+static void MakeTreePortals_r (node_t *node)
 {
 	int		i;
 
@@ -510,14 +503,14 @@ FLOOD ENTITIES
 =========================================================
 */
 
-int		c_floodedleafs;
+
 
 /*
 =============
 FloodPortals_r
 =============
 */
-void FloodPortals_r (node_t *node, int dist) {
+static void FloodPortals_r (node_t *node, int dist) {
 	uPortal_t	*p;
 	int			s;
 
@@ -543,7 +536,7 @@ void FloodPortals_r (node_t *node, int dist) {
 PlaceOccupant
 =============
 */
-bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
+static bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
 	node_t	*node;
 	float	d;
 	idPlane	*plane;
@@ -731,7 +724,7 @@ static side_t	*FindSideForPortal( uPortal_t *p ) {
 FloodAreas_r
 =============
 */
-void FloodAreas_r (node_t *node)
+static void FloodAreas_r (node_t *node)
 {
 	uPortal_t	*p;
 	int			s;
@@ -773,7 +766,7 @@ Just decend the tree, and for each node that hasn't had an
 area set, flood fill out from there
 =============
 */
-void FindAreas_r( node_t *node ) {
+static void FindAreas_r( node_t *node ) {
 	if ( node->planenum != PLANENUM_LEAF ) {
 		FindAreas_r (node->children[0]);
 		FindAreas_r (node->children[1]);
@@ -799,7 +792,7 @@ void FindAreas_r( node_t *node ) {
 CheckAreas_r
 ============
 */
-void CheckAreas_r( node_t *node ) {
+static void CheckAreas_r( node_t *node ) {
 	if ( node->planenum != PLANENUM_LEAF ) {
 		CheckAreas_r (node->children[0]);
 		CheckAreas_r (node->children[1]);
@@ -817,7 +810,7 @@ ClearAreas_r
 Set all the areas to -1 before filling
 ============
 */
-void ClearAreas_r( node_t *node ) {
+static void ClearAreas_r( node_t *node ) {
 	if ( node->planenum != PLANENUM_LEAF ) {
 		ClearAreas_r (node->children[0]);
 		ClearAreas_r (node->children[1]);
@@ -952,11 +945,9 @@ FILL OUTSIDE
 ======================================================
 */
 
-static	int		c_outside;
-static	int		c_inside;
-static	int		c_solid;
 
-void FillOutside_r (node_t *node)
+
+static void FillOutside_r (node_t *node)
 {
 	if (node->planenum != PLANENUM_LEAF)
 	{

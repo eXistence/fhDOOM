@@ -54,8 +54,6 @@ static	optEdge_t	optEdges[MAX_OPT_EDGES];
 static bool IsTriangleValid( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
 static bool IsTriangleDegenerate( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
 
-static idRandom orandom;
-
 /*
 ==============
 ValidateEdgeCounts
@@ -1131,7 +1129,7 @@ typedef struct {
 AddEdgeIfNotAlready
 =================
 */
-void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
+static void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
 	optEdge_t	*e;
 
 	// make sure that there isn't an identical edge already added
@@ -1250,7 +1248,7 @@ static	void AddOriginalEdges( optimizeGroup_t *opt ) {
 SplitOriginalEdgesAtCrossings
 =====================
 */
-void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
+static void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 	int				i, j, k, l;
 	int				numOriginalVerts;
 	edgeCrossing_t	**crossings;
@@ -1657,7 +1655,7 @@ SetGroupTriPlaneNums
 Copies the group planeNum to every triangle in each group
 ==================
 */
-void SetGroupTriPlaneNums( optimizeGroup_t *groups ) {
+static void SetGroupTriPlaneNums( optimizeGroup_t *groups ) {
 	mapTri_t	*tri;
 	optimizeGroup_t	*group;
 
