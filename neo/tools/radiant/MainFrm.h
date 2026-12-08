@@ -305,6 +305,7 @@ public:
 	afx_msg void OnTogglecamera();
 	afx_msg void OnToggleview();
 	afx_msg void OnTogglez();
+	afx_msg void OnUpdateToggleView(CCmdUI* pCmdUI);
 	afx_msg void OnToggleLock();
 	afx_msg void OnEditMapinfo();
 	afx_msg void OnEditEntityinfo();

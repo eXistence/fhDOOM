@@ -762,7 +762,6 @@
 #define ID_GRID_TOGGLE                  30336
 #define ID_ENTITYLIST                   30337
 #define ID_MAPINFO                      30338
-#define ID_TOGGLECONSOLE                30339
 #define ID_TOGGLECAMERA                 30340
 #define ID_TOGGLEZ                      30341
 #define ID_TOGGLEVIEW                   30342
@@ -796,7 +795,6 @@
 #define ID_FITFACE                      30370
 #define ID_VIEW_CROSSHAIR               30371
 #define ID_SELECTION_INVERT             30372
-#define ID_VIEW_GROUPS                  30373
 #define ID_PROJECTED_LIGHT              30374
 #define ID_SPLINES_POPUP                30375
 #define ID_SELECTION_CENTER_ORIGIN      30376

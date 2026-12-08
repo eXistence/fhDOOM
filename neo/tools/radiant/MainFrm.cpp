@@ -454,6 +454,11 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_TOGGLECAMERA, OnTogglecamera)
 	ON_COMMAND(ID_TOGGLEVIEW, OnToggleview)
 	ON_COMMAND(ID_TOGGLEZ, OnTogglez)
+	ON_UPDATE_COMMAND_UI(ID_TOGGLECAMERA, OnUpdateToggleView)
+	ON_UPDATE_COMMAND_UI(ID_TOGGLEVIEW, OnUpdateToggleView)
+	ON_UPDATE_COMMAND_UI(ID_TOGGLEVIEW_YZ, OnUpdateToggleView)
+	ON_UPDATE_COMMAND_UI(ID_TOGGLEVIEW_XZ, OnUpdateToggleView)
+	ON_UPDATE_COMMAND_UI(ID_TOGGLEZ, OnUpdateToggleView)
 	ON_COMMAND(ID_TOGGLE_LOCK, OnToggleLock)
 	ON_COMMAND(ID_EDIT_MAPINFO, OnEditMapinfo)
 	ON_COMMAND(ID_EDIT_ENTITYINFO, OnEditEntityinfo)
@@ -760,7 +765,7 @@ void CMainFrame::SetButtonMenuStates() {
 		pMenu->CheckMenuItem(ID_VIEW_SHOWCOORDINATES, MF_BYCOMMAND | MF_CHECKED);
 		pMenu->CheckMenuItem(ID_VIEW_SHOWLIGHTS, MF_BYCOMMAND | MF_CHECKED);
 		pMenu->CheckMenuItem(ID_VIEW_SHOWCOMBATNODES, MF_BYCOMMAND | MF_CHECKED);
-		pMenu->CheckMenuItem(ID_VIEW_ENTITY, MF_BYCOMMAND | MF_CHECKED);
+		pMenu->CheckMenuItem(ID_VIEW_SHOWENT, MF_BYCOMMAND | MF_CHECKED);
 		pMenu->CheckMenuItem(ID_VIEW_SHOWPATH, MF_BYCOMMAND | MF_CHECKED);
 		pMenu->CheckMenuItem(ID_VIEW_SHOWWATER, MF_BYCOMMAND | MF_CHECKED);
 		pMenu->CheckMenuItem(ID_VIEW_SHOWWORLD, MF_BYCOMMAND | MF_CHECKED);
@@ -789,7 +794,7 @@ void CMainFrame::SetButtonMenuStates() {
 		}
 
 		if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_ENT) {
-			pMenu->CheckMenuItem(ID_VIEW_ENTITY, MF_BYCOMMAND | MF_UNCHECKED);
+			pMenu->CheckMenuItem(ID_VIEW_SHOWENT, MF_BYCOMMAND | MF_UNCHECKED);
 		}
 
 		if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_PATHS) {
@@ -3550,7 +3555,29 @@ void CMainFrame::OnTogglez() {
 		} else {
 			m_pZWnd->ShowWindow(SW_SHOW);
 		}
+
+		// remember it like the XZ/YZ views do, OnCreateClient hides the Z view on startup if this is off
+		g_PrefsDlg.m_bZVis = m_pZWnd->IsWindowVisible();
+		g_PrefsDlg.SavePrefs();
 	}
+}
+
+/*
+ =======================================================================================================================
+    check marks for the View > Toggle menu: checked if the view is visible
+ =======================================================================================================================
+ */
+void CMainFrame::OnUpdateToggleView(CCmdUI* pCmdUI) {
+	CWnd *pWnd = NULL;
+	switch (pCmdUI->m_nID) {
+		case ID_TOGGLECAMERA:	pWnd = m_pCamWnd; break;
+		case ID_TOGGLEVIEW:		pWnd = m_pXYWnd; break;
+		case ID_TOGGLEVIEW_YZ:	pWnd = m_pYZWnd; break;
+		case ID_TOGGLEVIEW_XZ:	pWnd = m_pXZWnd; break;
+		case ID_TOGGLEZ:		pWnd = m_pZWnd; break;
+	}
+
+	pCmdUI->SetCheck(pWnd && pWnd->GetSafeHwnd() && pWnd->IsWindowVisible());
 }
 
 /*

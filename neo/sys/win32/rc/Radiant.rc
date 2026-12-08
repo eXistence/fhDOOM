@@ -341,9 +341,7 @@ BEGIN
         POPUP "Toggle"
         BEGIN
             MENUITEM "Camera View",                 ID_TOGGLECAMERA
-            MENUITEM "Console View",                ID_TOGGLECONSOLE
             MENUITEM "Entity View",                 ID_VIEW_ENTITY
-            MENUITEM "Groups View",                 ID_VIEW_GROUPS
             MENUITEM "XY (Top)",                    ID_TOGGLEVIEW
             MENUITEM "YZ (Side)",                   ID_TOGGLEVIEW_YZ
             MENUITEM "XZ (Front)",                  ID_TOGGLEVIEW_XZ
