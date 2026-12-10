@@ -47,20 +47,20 @@ class CDragPoint {
 public:
 	idVec3 vec;
 	brush_t *pBrush;
-	int nType;
+	LightPoint type;
 	bool priority;
 	CDragPoint() {};
-	CDragPoint(brush_t *b, idVec3 v, int type, bool p) {
+	CDragPoint(brush_t *b, idVec3 v, LightPoint t, bool p) {
 		pBrush = b;
 		VectorCopy(v, vec);
-		nType = type;
+		type = t;
 		priority = p;
 	}
 
-	void Set(brush_t *b, idVec3 v, int type) {
+	void Set(brush_t *b, idVec3 v, LightPoint t) {
 		pBrush = b;
 		VectorCopy(v, vec);
-		nType = type;
+		type = t;
 	}
 
 	bool PointWithin(idVec3 p, ViewType nView = (ViewType)-1);
@@ -87,6 +87,8 @@ typedef struct
 
 qertrace_t Test_Ray ( const idVec3 &origin, const idVec3 &dir, int flags );
 CDragPoint *PointRay( const idVec3 &org, const idVec3 &dir, float *dist);
+void AddSelectablePoint(brush_t *b, idVec3 v, LightPoint type, bool priority);
+void UpdateSelectablePoint(brush_t *b, idVec3 v, LightPoint type);
 void SelectCurvePointByRay( const idVec3 &org, const idVec3 &dir, int buttons);
 
 void Select_GetBounds (idVec3 &mins, idVec3 &maxs);

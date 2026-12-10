@@ -250,7 +250,7 @@ void ClearSelectablePoints(brush_t *b) {
  =======================================================================================================================
  =======================================================================================================================
  */
-void AddSelectablePoint(brush_t *b, idVec3 v, int type, bool priority) {
+void AddSelectablePoint(brush_t *b, idVec3 v, LightPoint type, bool priority) {
 	dragPoints.Add(new CDragPoint(b, v, type, priority));
 }
 
@@ -258,11 +258,11 @@ void AddSelectablePoint(brush_t *b, idVec3 v, int type, bool priority) {
  =======================================================================================================================
  =======================================================================================================================
  */
-void UpdateSelectablePoint(brush_t *b, idVec3 v, int type) {
+void UpdateSelectablePoint(brush_t *b, idVec3 v, LightPoint type) {
 	int count = dragPoints.GetSize();
 	for (int i = 0; i < count; i++) {
 		CDragPoint	*drag = reinterpret_cast < CDragPoint * > (dragPoints.GetAt(i));
-		if (b == drag->pBrush && type == drag->nType) {
+		if (b == drag->pBrush && type == drag->type) {
 			VectorCopy(v, drag->vec);
 			return;
 		}
@@ -403,7 +403,7 @@ bool UpdateActiveDragPoint(const idVec3 &move) {
 		CString str;
 		entity_t* owner = activeDrag->pBrush->owner;
 		assert(owner);
-		if (activeDrag->nType == LIGHT_TARGET) {
+		if (activeDrag->type == LightPoint::Target) {
 			owner->GetVectorForKey("light_target", target);
 			owner->GetVectorForKey("light_up", up);
 			owner->GetVectorForKey("light_right", right);
@@ -418,13 +418,13 @@ bool UpdateActiveDragPoint(const idVec3 &move) {
 			owner->SetKeyVec3("light_up", up);
 			owner->SetKeyVec3("light_right", right);
 			target += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush, target), LIGHT_TARGET);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush, target), LightPoint::Target);
 			up += target;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,up), LIGHT_UP);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,up), LightPoint::Up);
 			right += target;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,right), LIGHT_RIGHT);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,right), LightPoint::Right);
 		}
-		else if (activeDrag->nType == LIGHT_UP) {
+		else if (activeDrag->type == LightPoint::Up) {
 			owner->GetVectorForKey("light_up", up);
 			up *= mat;
 			up += move;
@@ -433,9 +433,9 @@ bool UpdateActiveDragPoint(const idVec3 &move) {
 			owner->GetVectorForKey("light_target", target);
 			target += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
 			up += target;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,up), LIGHT_UP);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,up), LightPoint::Up);
 		}
-		else if (activeDrag->nType == LIGHT_RIGHT) {
+		else if (activeDrag->type == LightPoint::Right) {
 			owner->GetVectorForKey("light_right", right);
 			right *= mat;
 			right += move;
@@ -444,34 +444,34 @@ bool UpdateActiveDragPoint(const idVec3 &move) {
 			owner->GetVectorForKey("light_target", target);
 			target += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
 			right += target;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,right), LIGHT_RIGHT);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,right), LightPoint::Right);
 		}
-		else if (activeDrag->nType == LIGHT_START) {
+		else if (activeDrag->type == LightPoint::Start) {
 			owner->GetVectorForKey("light_start", start);
 			start *= mat;
 			start += move;
 			start *= invmat;
 			owner->SetKeyVec3("light_start", start);
 			start += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,start), LIGHT_START);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,start), LightPoint::Start);
 		}
-		else if (activeDrag->nType == LIGHT_END) {
+		else if (activeDrag->type == LightPoint::End) {
 			owner->GetVectorForKey("light_end", end);
 			end *= mat;
 			end += move;
 			end *= invmat;
 			owner->SetKeyVec3("light_end", end);
 			end += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,end), LIGHT_END);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush,end), LightPoint::End);
 		}
-		else if (activeDrag->nType == LIGHT_CENTER) {
+		else if (activeDrag->type == LightPoint::Center) {
 			owner->GetVectorForKey("light_center", end);
 			end *= mat;
 			end += move;
 			end *= invmat;
 			owner->SetKeyVec3("light_center", end);
 			end += (activeDrag->pBrush->trackLightOrigin) ? activeDrag->pBrush->owner->lightOrigin : activeDrag->pBrush->owner->origin;
-			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush, end), LIGHT_CENTER);
+			UpdateSelectablePoint(activeDrag->pBrush, Brush_TransformedPoint(activeDrag->pBrush, end), LightPoint::Center);
 		}
 
 		// FIXME: just build the frustrum values

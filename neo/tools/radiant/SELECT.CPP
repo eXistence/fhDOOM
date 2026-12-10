@@ -194,7 +194,6 @@ qertrace_t Test_Ray(const idVec3 &origin, const idVec3 &dir, int flags) {
 	return t;
 }
 
-extern void	AddSelectablePoint(brush_t *b, idVec3 v, int type, bool priority);
 extern void	ClearSelectablePoints(brush_t *b);
 extern idVec3 Brush_TransformedPoint(brush_t *b, const idVec3 &in);
 
@@ -258,16 +257,16 @@ singleselect:
 				if (brush->pointLight) {
 					// add center drag point if not at the origin
 					if (brush->lightCenter[0] || brush->lightCenter[1] || brush->lightCenter[2]) {
-						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightCenter), LIGHT_CENTER, false);
+						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightCenter), LightPoint::Center, false);
 					}
 				}
 				else {
-					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightTarget), LIGHT_TARGET, true);
-					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightUp), LIGHT_UP, false);
-					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightRight), LIGHT_RIGHT, false);
+					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightTarget), LightPoint::Target, true);
+					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightUp), LightPoint::Up, false);
+					AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightRight), LightPoint::Right, false);
 					if (brush->startEnd) {
-						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightStart), LIGHT_START, false);
-						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightEnd), LIGHT_END, false);
+						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightStart), LightPoint::Start, false);
+						AddSelectablePoint(brush, Brush_TransformedPoint(brush, brush->lightEnd), LightPoint::End, false);
 					}
 				}
                 UpdateLightInspector();

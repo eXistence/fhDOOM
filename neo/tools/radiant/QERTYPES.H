@@ -207,17 +207,13 @@ struct patchMesh_t {
 	}
 };
 
-enum {
-	LIGHT_TARGET,
-	LIGHT_RIGHT,
-	LIGHT_UP,
-	LIGHT_RADIUS,
-	LIGHT_X,
-	LIGHT_Y,
-	LIGHT_Z,
-	LIGHT_START,
-	LIGHT_END,
-	LIGHT_CENTER
+enum class LightPoint {
+	Target,
+	Right,
+	Up,
+	Start,
+	End,
+	Center
 };
 
 

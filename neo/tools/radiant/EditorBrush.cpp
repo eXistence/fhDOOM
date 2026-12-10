@@ -2897,8 +2897,6 @@ void Brush_SideSelect(brush_t *b, idVec3 origin, idVec3 dir, bool shear) {
 	}
 }
 
-extern void UpdateSelectablePoint(brush_t *b, idVec3 v, int type);
-
 /*
 ================
 Brush_TransformedPoint
@@ -2989,11 +2987,11 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 		VectorAdd(b->lightTarget, vRight, b->lightRight);
 		VectorAdd(b->lightTarget, vUp, b->lightUp);
 
-		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightUp), LIGHT_UP);
-		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightRight), LIGHT_RIGHT);
-		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightTarget), LIGHT_TARGET);
-		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightStart), LIGHT_START);
-		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightEnd), LIGHT_END);
+		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightUp), LightPoint::Up);
+		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightRight), LightPoint::Right);
+		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightTarget), LightPoint::Target);
+		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightStart), LightPoint::Start);
+		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightEnd), LightPoint::End);
 		b->pointLight = false;
 	}
 	else {
@@ -3008,7 +3006,7 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 			}
 
 			VectorAdd(vCenter, *origin, b->lightCenter);
-			UpdateSelectablePoint(b, b->lightCenter, LIGHT_CENTER);
+			UpdateSelectablePoint(b, b->lightCenter, LightPoint::Center);
 		}
 
 		if (!b->owner->GetVectorForKey("light_radius", b->lightRadius)) {
