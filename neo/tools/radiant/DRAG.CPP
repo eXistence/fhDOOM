@@ -95,9 +95,6 @@ static void AxializeVector( idVec3 &v ) {
 	}
 }
 
-extern bool UpdateActiveDragPoint(const idVec3 &move);
-extern void SetActiveDrag(CDragPoint *p);
-
 /*
 ================
 Draw_Setup

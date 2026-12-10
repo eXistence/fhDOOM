@@ -119,6 +119,8 @@ const char *Brush_GetKeyValue(brush_t *b, const char *pKey);
 void		Brush_RebuildBrush(brush_t *b, idVec3 vMins, idVec3 vMaxs, bool patch = true);
 void		Brush_GetBounds( brush_t *b, idBounds &bo );
 editorModel_t Brush_GetEditorModel(const brush_t* b);
+idMat3		Brush_RotationMatrix(brush_t *b);
+idVec3		Brush_TransformedPoint(brush_t *b, const idVec3 &in);
 
 face_t *	Face_Alloc( void );
 void		Face_Free( face_t *f );

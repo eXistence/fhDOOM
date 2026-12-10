@@ -194,9 +194,6 @@ qertrace_t Test_Ray(const idVec3 &origin, const idVec3 &dir, int flags) {
 	return t;
 }
 
-extern void	ClearSelectablePoints(brush_t *b);
-extern idVec3 Brush_TransformedPoint(brush_t *b, const idVec3 &in);
-
 /*
  =======================================================================================================================
     Select_Brush

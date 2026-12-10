@@ -89,6 +89,9 @@ qertrace_t Test_Ray ( const idVec3 &origin, const idVec3 &dir, int flags );
 CDragPoint *PointRay( const idVec3 &org, const idVec3 &dir, float *dist);
 void AddSelectablePoint(brush_t *b, idVec3 v, LightPoint type, bool priority);
 void UpdateSelectablePoint(brush_t *b, idVec3 v, LightPoint type);
+void ClearSelectablePoints(brush_t *b);
+void SetActiveDrag(CDragPoint *p);
+bool UpdateActiveDragPoint(const idVec3 &move);
 void SelectCurvePointByRay( const idVec3 &org, const idVec3 &dir, int buttons);
 
 void Select_GetBounds (idVec3 &mins, idVec3 &maxs);

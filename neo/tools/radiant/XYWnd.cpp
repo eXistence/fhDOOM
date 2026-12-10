@@ -393,8 +393,6 @@ static void RotateLight(idVec3 &target, idVec3 &up, idVec3 &right, const idVec3 
  =======================================================================================================================
  =======================================================================================================================
 */
-extern idVec3 Brush_TransformedPoint(brush_t *b, const idVec3 &in);
-extern idMat3 Brush_RotationMatrix(brush_t *b);
 bool UpdateActiveDragPoint(const idVec3 &move) {
 	if (activeDrag) {
 		idMat3 mat = Brush_RotationMatrix(activeDrag->pBrush);
