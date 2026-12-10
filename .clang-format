@@ -1,6 +1,88 @@
+# clang-format style modelled on the id Software / Doom 3 code in
+# neo/idlib/Str* and neo/idlib/containers/*.
+# Requires clang-format 20 or newer.
+---
+Language: Cpp
+Standard: Latest
+LineEnding: DeriveLF
+
+# Indentation: tabs (4 wide). Alignment uses spaces so columns stay correct at any tab width.
+# Use "UseTab: Always" to align with tabs like the original code (it mixes tabs and spaces).
+UseTab: AlignWithSpaces
 TabWidth: 4
 IndentWidth: 4
-ColumnLimit: 120
-Language: Cpp
-Standard: Cpp11
-UseTab: Always
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4            # public:/protected:/private: in column 0
+IndentCaseLabels: true              # switch( x ) {\n\tcase ...
+IndentPPDirectives: None
+NamespaceIndentation: None
+
+# No column limit: keeps existing line breaks and never re-wraps long lines or trailing comments.
+ColumnLimit: 0
+
+# K&R braces: "class idStr {", "void Foo( void ) {", "} else {"
+BreakBeforeBraces: Attach
+
+# "const char *text", "idStr &text"
+PointerAlignment: Right
+ReferenceAlignment: Pointer
+DerivePointerAlignment: false
+
+# "if ( x ) {", "Foo( a, b )", "sizeof( type )", "Init()", "(int)x"
+SpaceBeforeParens: ControlStatements
+SpacesInParens: Custom
+SpacesInParensOptions:
+  Other: true
+  InConditionalStatements: true
+  InCStyleCasts: false
+  InEmptyParentheses: false
+  ExceptDoubleParentheses: false
+SpaceAfterCStyleCast: false
+SpacesInSquareBrackets: false       # data[i]  (data[ i ] is the less common variant)
+SpacesInAngles: Leave               # keep both "template< class type >" and "idList<type>"
+SpaceAfterTemplateKeyword: false
+Cpp11BracedListStyle: false         # { 1000, 0 }
+
+# Column-aligned member and local declarations, trailing comments and #defines
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: true
+AlignConsecutiveAssignments: false
+AlignConsecutiveMacros: true
+AlignTrailingComments: true
+
+# Short forms
+AllowShortFunctionsOnASingleLine: Inline   # "type *begin() { return list; }" inside classes
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: true    # case 'n': c = '\n'; break;
+AllowShortEnumsOnASingleLine: false
+
+# "template< class type >" on its own line above the declaration
+BreakTemplateDeclarations: Yes
+
+# Constructor initializers, comma first:
+#     : a( 0 )
+#     , b( 1 ) {
+BreakConstructorInitializers: BeforeComma
+ConstructorInitializerIndentWidth: 4
+
+# Blank lines
+EmptyLineAfterAccessModifier: Leave
+EmptyLineBeforeAccessModifier: Leave
+MaxEmptyLinesToKeep: 3
+KeepEmptyLines:
+  AtStartOfBlock: true
+  AtStartOfFile: true
+
+# Leave comment banners, include order and namespaces alone
+ReflowComments: Never
+SortIncludes: Never
+FixNamespaceComments: false
+InsertNewlineAtEOF: false
+
+# Keep "id_attribute((format(printf,3,4)))" untouched
+WhitespaceSensitiveMacros:
+  - id_attribute
