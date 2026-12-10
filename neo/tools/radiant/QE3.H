@@ -200,6 +200,8 @@ void Drag_Begin (int x, int y, int buttons,
 void Drag_MouseMoved (int x, int y, int buttons);
 void Drag_MouseUp (int nButtons = 0);
 extern bool g_moveOnly;
+extern int pressx;
+extern int pressy;
 //
 // csg.c
 //
@@ -308,6 +310,7 @@ extern bool g_bClipMode;
 extern bool g_bScaleMode;
 extern int g_nScaleHow;
 extern bool g_bPathMode;
+extern bool g_bCrossHairs;
 
 extern void FindReplaceTextures(const char* pFind, const char* pReplace, bool bSelected, bool bForce);
 extern bool region_active;

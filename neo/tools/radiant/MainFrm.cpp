@@ -2296,9 +2296,6 @@ void CMainFrame::OnTexturesShowinuse() {
 	g_Inspectors->texWnd.RedrawWindow();
 }
 
-// from TexWnd.cpp
-extern bool texture_showinuse;
-
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -5642,8 +5639,6 @@ void CMainFrame::OnBrushPrimitivesSphere() {
 	Undo_EndBrushList(&selected_brushes);
 	Undo_End();
 }
-
-extern bool g_bCrossHairs;
 
 /*
  =======================================================================================================================

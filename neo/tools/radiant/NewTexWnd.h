@@ -95,6 +95,8 @@ public:
 	afx_msg void OnSetFocus(CWnd* pOldWnd);
 };
 
+extern bool texture_showinuse;
+
 /////////////////////////////////////////////////////////////////////////////
 
 //{{AFX_INSERT_LOCATION}}
