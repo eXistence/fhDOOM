@@ -111,8 +111,6 @@ protected:
 	afx_msg void OnBtnPatchdetails();
 	afx_msg void OnBtnPatchnatural();
 	afx_msg void OnBtnPatchreset();
-	afx_msg void OnBtnAxial();
-	afx_msg void OnBtnBrushfit();
 	afx_msg void OnBtnFacefit();
 	afx_msg void OnCheckSubdivide();
 	afx_msg void OnChangeEditHorz();

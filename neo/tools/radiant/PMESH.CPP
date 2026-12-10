@@ -2333,20 +2333,6 @@ void Patch_UpdateSelected( idVec3 vMove ) {
 	//Select_Brush(AddBrushForPatch(g_nSelectedPatch));
 }
 
-
-void Patch_AdjustSubdivisions( float hadj,float vadj ) {
-	brush_t	*pb;
-	for ( pb = selected_brushes.next ; pb != &selected_brushes ; pb = pb->next ) {
-		if ( pb->pPatch ) {
-			patchMesh_t	*p	= pb->pPatch;
-			p->horzSubdivisions += hadj;
-			p->vertSubdivisions += vadj;
-			Patch_MakeDirty(p);
-		}
-	}
-	Sys_UpdateWindows(W_ALL);
-}
-
 extern float ShadeForNormal( idVec3 normal );
 
 void DrawPatchMeshHandles(patchMesh_t *pm) {

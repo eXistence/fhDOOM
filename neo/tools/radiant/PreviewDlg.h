@@ -96,6 +96,5 @@ protected:
 	virtual void OnShowWindow( BOOL bShow, UINT status );
 public:
 	afx_msg void OnBnClickedButtonReload();
-	afx_msg void OnBnClickedButtonAdd();
 	afx_msg void OnBnClickedButtonPlay();
 };

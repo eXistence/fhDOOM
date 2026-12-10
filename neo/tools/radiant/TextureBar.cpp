@@ -85,7 +85,6 @@ BEGIN_MESSAGE_MAP(CTextureBar, CDialogBar)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPIN_HSCALE, OnDeltaposSpinHScale)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPIN_VSCALE, OnDeltaposSpinVScale)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPIN_ROTATE, OnDeltaposSpinRotate)
-	ON_COMMAND(ID_SELECTION_PRINT, OnSelectionPrint)
 	ON_WM_CREATE()
 	ON_BN_CLICKED(IDC_BTN_APPLYTEXTURESTUFF, OnBtnApplytexturestuff)
 	//}}AFX_MSG_MAP
@@ -157,12 +156,6 @@ void CTextureBar::OnDeltaposSpinRotate(NMHDR* pNMHDR, LRESULT* pResult)
   GetSurfaceAttributes();
 }
 
-
-void CTextureBar::OnSelectionPrint()
-{
-	// TODO: Add your command handler code here
-
-}
 
 int CTextureBar::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {

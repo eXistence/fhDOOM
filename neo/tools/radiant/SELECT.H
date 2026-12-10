@@ -106,15 +106,12 @@ void Select_Touching (void);
 void Select_Inside (void);
 void Select_CenterOrigin();
 void Select_AllOfType();
-void Select_Reselect();
 void Select_FitTexture(float height = 1.0, float width = 1.0);
 void Select_InitializeRotation();
 void Select_FinalizeRotation();
 
 void Select_Hide(bool invert = false);
 void Select_ShowAllHidden();
-void Select_WireFrame( bool wireFrame );
-void Select_ForceVisible( bool visible );
 void Select_GetMid (idVec3 &mid);
 void Select_SetDefaultTexture(const idMaterial *mat, bool fitScale, bool setTexture);
 void Select_UpdateTextureName(const char *name);

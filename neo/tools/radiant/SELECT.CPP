@@ -1569,26 +1569,6 @@ void Select_AllOfType() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void Select_Reselect() {
-	idList<brush_t*> holdArray;
-	brush_t *b;
-	for ( b = selected_brushes.next; b && b != &selected_brushes; b = b->next ) {
-		holdArray.Append(b);
-	}
-
-	int n = holdArray.Num();
-	while (n-- > 0) {
-		b = holdArray[n];
-		Select_Brush(b);
-	}
-
-	Sys_UpdateWindows(W_ALL);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void Select_FitTexture(float height, float width) {
 	brush_t *b;
 	int		nFaceCount = g_selectedFaces.Num();
@@ -1642,20 +1622,6 @@ void Select_Hide(bool invert) {
 		for (brush_t * b = selected_brushes.next; b && b != &selected_brushes; b = b->next) {
 			b->hiddenBrush = true;
 		}
-	}
-	Sys_UpdateWindows(W_ALL);
-}
-
-void Select_WireFrame( bool wireFrame ) {
-	for (brush_t * b = selected_brushes.next; b && b != &selected_brushes; b = b->next) {
-		b->forceWireFrame = wireFrame;
-	}
-	Sys_UpdateWindows(W_ALL);
-}
-
-void Select_ForceVisible( bool visible ) {
-	for (brush_t * b = selected_brushes.next; b && b != &selected_brushes; b = b->next) {
-		b->forceVisibile = visible;
 	}
 	Sys_UpdateWindows(W_ALL);
 }

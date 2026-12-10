@@ -65,7 +65,6 @@ void CPreviewDlg::DoDataExchange(CDataExchange* pDX)
 BEGIN_MESSAGE_MAP(CPreviewDlg, CDialog)
 	ON_NOTIFY(TVN_SELCHANGED, IDC_TREE_MEDIA, OnTvnSelchangedTreeMedia)
 	ON_BN_CLICKED(IDC_BUTTON_RELOAD, OnBnClickedButtonReload)
-	ON_BN_CLICKED(IDC_BUTTON_ADD, OnBnClickedButtonAdd)
 	ON_BN_CLICKED(IDC_BUTTON_PLAY, OnBnClickedButtonPlay)
 END_MESSAGE_MAP()
 
@@ -287,10 +286,6 @@ void CPreviewDlg::OnTvnSelchangedTreeMedia(NMHDR *pNMHDR, LRESULT *pResult)
 	LPNMTREEVIEW pNMTreeView = reinterpret_cast<LPNMTREEVIEW>(pNMHDR);
 	HTREEITEM item = treeMedia.GetSelectedItem();
 	mediaName = "";
-	CWnd *add = GetDlgItem(IDC_BUTTON_ADD);
-	if (add) {
-		add->EnableWindow(treeMedia.GetItemData(item) == GUIS || treeMedia.GetItemData(item) == MODELS);
-	}
 	if (item) {
 
 		editInfo.SetWindowText("No comments for this item");
@@ -457,41 +452,6 @@ void CPreviewDlg::OnBnClickedButtonReload()
 	g_qeglobals.sw->StopAllSounds();
 }
 
-void CPreviewDlg::OnBnClickedButtonAdd()
-{
-	HTREEITEM item = treeMedia.GetSelectedItem();
-	if (treeMedia.ItemHasChildren(item) == FALSE && (treeMedia.GetItemData(item) == GUIS || treeMedia.GetItemData(item) == MODELS)) {
-		CCommentsDlg dlg;
-		dlg.strPath = mediaName;
-		if (dlg.DoModal()) {
-			CommentedItem ci;
-			ci.Name = dlg.strName;
-			ci.Path = dlg.strPath;
-			ci.Comments = dlg.strComments;
-			items.Append(ci);
-			item = treeMedia.InsertItem(ci.Name, commentItem);
-			treeMedia.SetItemData(item, -1 - (items.Num() + 1));
-			treeMedia.SetItemImage(item, 2, 2);
-			const char *path;
-			path = (currentMode == GUIS) ? "guis/guis.commented" : "models/models.commented";
-			idStr str;
-			void *buffer;
-			fileSystem->ReadFile( path, &buffer );
-			str = (char *) buffer;
-			fileSystem->FreeFile( buffer );
-			str += "\r\n\r\n{\r\n\t\"";
-			str += ci.Name;
-			str += "\"\r\n\t\"";
-			str += ci.Path;
-			str += "\"\r\n\t\"";
-			str += ci.Comments;
-			str += "\"\r\n}\r\n";
-			fileSystem->WriteFile(path, (void*)&str[0], str.Length(), "fs_devpath");
-
-		}
-	}
-}
-
 
 void CPreviewDlg::AddSounds(bool rootItems) {
 	int i, j;
@@ -552,10 +512,6 @@ void CPreviewDlg::SetMode( int mode, const char *preSelect ) {
 				if (wnd) {
 					wnd->ShowWindow(SW_HIDE);
 				}
-				wnd = GetDlgItem(IDC_BUTTON_ADD);
-				if (wnd) {
-					wnd->ShowWindow(SW_SHOW);
-				}
 				wnd = GetDlgItem(IDC_EDIT_INFO);
 				if (wnd) {
 					wnd->ShowWindow(SW_SHOW);
@@ -564,10 +520,6 @@ void CPreviewDlg::SetMode( int mode, const char *preSelect ) {
 		case MATERIALS :
 				wndPreview.ShowWindow(SW_SHOW);
 				wnd = GetDlgItem(IDC_BUTTON_PLAY);
-				if (wnd) {
-					wnd->ShowWindow(SW_HIDE);
-				}
-				wnd = GetDlgItem(IDC_BUTTON_ADD);
 				if (wnd) {
 					wnd->ShowWindow(SW_HIDE);
 				}
@@ -582,10 +534,6 @@ void CPreviewDlg::SetMode( int mode, const char *preSelect ) {
 				wnd = GetDlgItem(IDC_BUTTON_PLAY);
 				if (wnd) {
 					wnd->ShowWindow(SW_SHOW);
-				}
-				wnd = GetDlgItem(IDC_BUTTON_ADD);
-				if (wnd) {
-					wnd->ShowWindow(SW_HIDE);
 				}
 				wnd = GetDlgItem(IDC_EDIT_INFO);
 				if (wnd) {

@@ -479,7 +479,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_COLOR_SUPERMAL, OnColorSetSuperMal)
 	ON_COMMAND(ID_THEMES_MAX , OnColorSetMax )
 	ON_COMMAND(ID_COLOR_SETBLACK, OnColorSetblack)
-	ON_COMMAND(ID_SNAPTOGRID, OnSnaptogrid)
 	ON_COMMAND(ID_SELECT_SCALE, OnSelectScale)
 	ON_COMMAND(ID_SELECT_MOUSEROTATE, OnSelectMouserotate)
 	ON_COMMAND(ID_EDIT_COPYBRUSH, OnEditCopybrush)
@@ -510,31 +509,14 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SCALELOCKZ, OnScalelockz)
 	ON_COMMAND(ID_SELECT_MOUSESCALE, OnSelectMousescale)
 	ON_COMMAND(ID_VIEW_CUBICCLIPPING, OnViewCubicclipping)
-	ON_COMMAND(ID_FILE_IMPORT, OnFileImport)
-	ON_UPDATE_COMMAND_UI(ID_FILE_IMPORT, OnUpdateFileImport)
 	ON_COMMAND(ID_VIEW_CUBEIN, OnViewCubein)
 	ON_COMMAND(ID_VIEW_CUBEOUT, OnViewCubeout)
 	ON_COMMAND(ID_SELECTION_MOVEDOWN, OnSelectionMovedown)
 	ON_COMMAND(ID_SELECTION_MOVEUP, OnSelectionMoveup)
-	ON_COMMAND(ID_TOOLBAR_MAIN, OnToolbarMain)
-	ON_COMMAND(ID_TOOLBAR_TEXTURE, OnToolbarTexture)
 	ON_COMMAND(ID_SELECTION_PRINT, OnSelectionPrint)
 	ON_COMMAND(ID_SELECTION_TOGGLESIZEPAINT, OnSelectionTogglesizepaint)
 	ON_COMMAND(ID_BRUSH_MAKECONE, OnBrushMakecone)
-	ON_COMMAND(ID_TEXTURES_LOAD, OnTexturesLoad)
 	ON_COMMAND(ID_TOGGLE_ROTATELOCK, OnToggleRotatelock)
-	ON_COMMAND(ID_CURVE_BEVEL, OnCurveBevel)
-	ON_COMMAND(ID_CURVE_INCREASE_VERT, OnCurveIncreaseVert)
-	ON_COMMAND(ID_CURVE_DECREASE_VERT, OnCurveDecreaseVert)
-	ON_COMMAND(ID_CURVE_INCREASE_HORZ, OnCurveIncreaseHorz)
-	ON_COMMAND(ID_CURVE_DECREASE_HORZ, OnCurveDecreaseHorz)
-	ON_COMMAND(ID_CURVE_CYLINDER, OnCurveCylinder)
-	ON_COMMAND(ID_CURVE_EIGHTHSPHERE, OnCurveEighthsphere)
-	ON_COMMAND(ID_CURVE_ENDCAP, OnCurveEndcap)
-	ON_COMMAND(ID_CURVE_HEMISPHERE, OnCurveHemisphere)
-	ON_COMMAND(ID_CURVE_INVERTCURVE, OnCurveInvertcurve)
-	ON_COMMAND(ID_CURVE_QUARTER, OnCurveQuarter)
-	ON_COMMAND(ID_CURVE_SPHERE, OnCurveSphere)
 	ON_COMMAND(ID_FILE_IMPORTMAP, OnFileImportmap)
 	ON_COMMAND(ID_FILE_EXPORTMAP, OnFileExportmap)
 	ON_COMMAND(ID_EDIT_LOADPREFAB, OnEditLoadprefab)
@@ -544,8 +526,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SELECTION_SELECT_NUDGERIGHT, OnSelectionSelectNudgeright)
 	ON_COMMAND(ID_SELECTION_SELECT_NUDGEUP, OnSelectionSelectNudgeup)
 	ON_WM_SYSKEYDOWN()
-	ON_COMMAND(ID_TEXTURES_LOADLIST, OnTexturesLoadlist)
-	ON_COMMAND(ID_DYNAMIC_LIGHTING, OnDynamicLighting)
 	ON_COMMAND(ID_CURVE_SIMPLEPATCHMESH, OnCurveSimplepatchmesh)
 	ON_COMMAND(ID_PATCH_SHOWBOUNDINGBOX, OnPatchToggleBox)
 	ON_COMMAND(ID_PATCH_WIREFRAME, OnPatchWireframe)
@@ -554,8 +534,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_PATCH_WELD, OnPatchWeld)
 	ON_COMMAND(ID_CURVE_PATCHBEVEL, OnCurvePatchbevel)
 	ON_COMMAND(ID_CURVE_PATCHENDCAP, OnCurvePatchendcap)
-	ON_COMMAND(ID_CURVE_PATCHINVERTEDBEVEL, OnCurvePatchinvertedbevel)
-	ON_COMMAND(ID_CURVE_PATCHINVERTEDENDCAP, OnCurvePatchinvertedendcap)
 	ON_COMMAND(ID_PATCH_DRILLDOWN, OnPatchDrilldown)
 	ON_COMMAND(ID_CURVE_INSERTCOLUMN, OnCurveInsertcolumn)
 	ON_COMMAND(ID_CURVE_INSERTROW, OnCurveInsertrow)
@@ -574,7 +552,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_CURVE_DELETE_LASTROW, OnCurveDeleteLastrow)
 	ON_COMMAND(ID_PATCH_BEND, OnPatchBend)
 	ON_COMMAND(ID_PATCH_INSDEL, OnPatchInsdel)
-	ON_COMMAND(ID_PATCH_ENTER, OnPatchEnter)
 	ON_COMMAND(ID_PATCH_TAB, OnPatchTab)
 	ON_COMMAND(ID_CURVE_PATCHDENSETUBE, OnCurvePatchdensetube)
 	ON_COMMAND(ID_CURVE_PATCHVERYDENSETUBE, OnCurvePatchverydensetube)
@@ -584,7 +561,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_CURVE_REDISPERSE_COLS, OnCurveRedisperseCols)
 	ON_COMMAND(ID_CURVE_REDISPERSE_ROWS, OnCurveRedisperseRows)
 	ON_COMMAND(ID_PATCH_NATURALIZE, OnPatchNaturalize)
-	ON_COMMAND(ID_PATCH_NATURALIZEALT, OnPatchNaturalizeAlt)
 	ON_COMMAND(ID_SELECT_SNAPTOGRID, OnSnapToGrid)
 	ON_COMMAND(ID_CURVE_PATCHSQUARE, OnCurvePatchsquare)
 	ON_COMMAND(ID_TEXTURES_TEXTUREWINDOWSCALE_10, OnTexturesTexturewindowscale10)
@@ -592,7 +568,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_TEXTURES_TEXTUREWINDOWSCALE_200, OnTexturesTexturewindowscale200)
 	ON_COMMAND(ID_TEXTURES_TEXTUREWINDOWSCALE_25, OnTexturesTexturewindowscale25)
 	ON_COMMAND(ID_TEXTURES_TEXTUREWINDOWSCALE_50, OnTexturesTexturewindowscale50)
-	ON_COMMAND(ID_TEXTURES_FLUSH, OnTexturesFlush)
 	ON_COMMAND(ID_CURVE_OVERLAY_CLEAR, OnCurveOverlayClear)
 	ON_COMMAND(ID_CURVE_OVERLAY_SET, OnCurveOverlaySet)
 	ON_COMMAND(ID_CURVE_THICKEN, OnCurveThicken)
@@ -608,13 +583,11 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_TEXTURES_SHOWALL, OnTexturesShowall)
 	ON_COMMAND(ID_TEXTURES_HIDEALL, OnTexturesHideall)
 	ON_COMMAND(ID_PATCH_INSPECTOR, OnPatchInspector)
-	ON_COMMAND(ID_VIEW_OPENGLLIGHTING, OnViewOpengllighting)
 	ON_COMMAND(ID_SELECT_ALL, OnSelectAll)
 	ON_COMMAND(ID_VIEW_SHOWCAULK, OnViewShowcaulk)
 	ON_COMMAND(ID_CURVE_FREEZE, OnCurveFreeze)
 	ON_COMMAND(ID_CURVE_UNFREEZE, OnCurveUnFreeze)
 	ON_COMMAND(ID_CURVE_UNFREEZEALL, OnCurveUnFreezeAll)
-	ON_COMMAND(ID_SELECT_RESELECT, OnSelectReselect)
 	ON_COMMAND(ID_VIEW_SHOWANGLES, OnViewShowangles)
 	ON_COMMAND(ID_EDIT_SAVEPREFAB, OnEditSaveprefab)
 	ON_COMMAND(ID_CURVE_MOREENDCAPSBEVELS_SQUAREBEVEL, OnCurveMoreendcapsbevelsSquarebevel)
@@ -624,15 +597,10 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_VIEW_HIDESHOW_HIDESELECTED, OnViewHideshowHideselected)
 	ON_COMMAND(ID_VIEW_HIDESHOW_HIDENOTSELECTED, OnViewHideshowHideNotselected)
 	ON_COMMAND(ID_VIEW_HIDESHOW_SHOWHIDDEN, OnViewHideshowShowhidden)
-	ON_COMMAND(ID_TEXTURES_SHADERS_SHOW, OnTexturesShadersShow)
-	ON_COMMAND(ID_TEXTURES_FLUSH_UNUSED, OnTexturesFlushUnused)
 	ON_COMMAND(ID_PROJECTED_LIGHT, OnProjectedLight)
 	ON_COMMAND(ID_SHOW_LIGHTTEXTURES, OnShowLighttextures)
 	ON_COMMAND(ID_SHOW_LIGHTVOLUMES, OnShowLightvolumes)
 	ON_WM_ACTIVATE()
-	ON_COMMAND(ID_SPLINES_MODE, OnSplinesMode)
-	ON_COMMAND(ID_SPLINES_LOAD, OnSplinesLoad)
-	ON_COMMAND(ID_SPLINES_SAVE, OnSplinesSave)
 	//ON_COMMAND(ID_SPLINES_EDIT, OnSplinesEdit)
 	ON_COMMAND(ID_SPLINE_TEST, OnSplineTest)
 	ON_COMMAND(ID_POPUP_NEWCAMERA_INTERPOLATED, OnPopupNewcameraInterpolated)
@@ -665,10 +633,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_COMMAND(ID_SELECT_COMPLETE_ENTITY, OnSelectCompleteEntity)
 	ON_COMMAND(ID_PRECISION_CURSOR_CYCLE , OnPrecisionCursorCycle)
 	ON_COMMAND(ID_MATERIALS_GENERATEMATERIALSLIST,OnGenerateMaterialsList)
-	ON_COMMAND(ID_SELECTION_VIEW_WIREFRAMEON, OnSelectionWireFrameOn)
-	ON_COMMAND(ID_SELECTION_VIEW_WIREFRAMEOFF, OnSelectionWireFrameOff)
-	ON_COMMAND(ID_SELECTION_VIEW_VISIBLEON, OnSelectionVisibleOn)
-	ON_COMMAND(ID_SELECTION_VIEW_VISIBLEOFF, OnSelectionVisibleOff)
 	//}}AFX_MSG_MAP
 	ON_COMMAND_RANGE(CMD_TEXTUREWAD, CMD_TEXTUREWAD_END, OnTextureWad)
 	ON_COMMAND_RANGE(CMD_BSPCOMMAND, CMD_BSPCOMMAND_END, OnBspCommand)
@@ -676,7 +640,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND_RANGE(ID_VIEW_NEAREST, ID_TEXTURES_FLATSHADE, OnViewNearest)
 	ON_COMMAND_RANGE(ID_GRID_POINT0625, ID_GRID_64, OnGrid1)
 	ON_COMMAND(ID_AUTOCAULK, OnAutocaulk)
-	ON_UPDATE_COMMAND_UI(ID_AUTOCAULK, OnUpdateAutocaulk)
 	ON_COMMAND(ID_SELECT_ALLTARGETS, OnSelectAlltargets)
 	END_MESSAGE_MAP()
 static UINT indicators[] = {
@@ -848,12 +811,6 @@ void CMainFrame::SetButtonMenuStates() {
 				ID_VIEW_CUBICCLIPPING,
 				MF_BYCOMMAND | (g_PrefsDlg.m_bCubicClipping) ? MF_CHECKED : MF_UNCHECKED
 			);
-		pMenu->CheckMenuItem
-			(
-				ID_VIEW_OPENGLLIGHTING,
-				MF_BYCOMMAND | (g_PrefsDlg.m_bGLLighting) ? MF_CHECKED : MF_UNCHECKED
-			);
-		pMenu->CheckMenuItem(ID_SNAPTOGRID, MF_BYCOMMAND | (!g_PrefsDlg.m_bNoClamp) ? MF_CHECKED : MF_UNCHECKED);
 		if (m_wndToolBar.GetSafeHwnd()) {
 			m_wndToolBar.GetToolBarCtrl().CheckButton
 				(
@@ -1829,19 +1786,6 @@ void CMainFrame::OnFileSave() {
  */
 void CMainFrame::OnFileSaveas() {
 	SaveAsDialog(false);
-}
-
-
-/*
-=======================================================================================================================
-=======================================================================================================================
-*/
-static void AddSlash(CString &strPath) {
-	if (strPath.GetLength() > 0) {
-		if (strPath.GetAt(strPath.GetLength() - 1) != '\\') {
-			strPath += '\\';
-		}
-	}
 }
 
 
@@ -3294,11 +3238,6 @@ void CMainFrame::OnAutocaulk()
 {
 	Select_AutoCaulk();
 }
-void CMainFrame::OnUpdateAutocaulk(CCmdUI* pCmdUI)
-{
-	pCmdUI->Enable( selected_brushes.next != &selected_brushes);
-}
-
 
 /*
  =======================================================================================================================
@@ -3509,11 +3448,6 @@ void CMainFrame::OnPrefs() {
 	g_PrefsDlg.LoadPrefs();
 	if (g_PrefsDlg.DoModal() == IDOK) {
 		g_Inspectors->texWnd.UpdatePrefs();
-
-		CMenu	*pMenu = GetMenu();
-		if (pMenu) {
-			pMenu->CheckMenuItem(ID_SNAPTOGRID, MF_BYCOMMAND | (!g_PrefsDlg.m_bNoClamp) ? MF_CHECKED : MF_UNCHECKED);
-		}
 	}
 }
 
@@ -4095,20 +4029,6 @@ void CMainFrame::OnColorSetMax() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnSnaptogrid() {
-	g_PrefsDlg.m_bNoClamp ^= 1;
-	g_PrefsDlg.SavePrefs();
-
-	CMenu	*pMenu = GetMenu();
-	if (pMenu) {
-		pMenu->CheckMenuItem(ID_SNAPTOGRID, MF_BYCOMMAND | (!g_PrefsDlg.m_bNoClamp) ? MF_CHECKED : MF_UNCHECKED);
-	}
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSelectScale() {
 	// if (ActiveXY()) ActiveXY()->UndoCopy();
 	Undo_Start("scale");
@@ -4525,21 +4445,6 @@ void CMainFrame::OnSelectMousescale() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnFileImport() {
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnUpdateFileImport(CCmdUI *pCmdUI) {
-	pCmdUI->Enable(FALSE);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnViewCubein() {
 	g_PrefsDlg.m_nCubicScale--;
 	if (g_PrefsDlg.m_nCubicScale < 1) {
@@ -4622,20 +4527,6 @@ void CMainFrame::OnSelectionMoveup() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnToolbarMain() {
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnToolbarTexture() {
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSelectionPrint() {
 	for (brush_t * b = selected_brushes.next; b != &selected_brushes; b = b->next) {
 		Brush_Print(b);
@@ -4693,34 +4584,6 @@ void CMainFrame::OnBrushMakecone() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnTexturesLoad() {
-	BROWSEINFO	bi;
-	CString		strPath;
-	char		*p = strPath.GetBuffer(MAX_PATH + 1);
-	bi.hwndOwner = GetSafeHwnd();
-	bi.pidlRoot = NULL;
-	bi.pszDisplayName = p;
-	bi.lpszTitle = "Load textures from path";
-	bi.ulFlags = 0;
-	bi.lpfn = NULL;
-	bi.lParam = NULL;
-	bi.iImage = 0;
-
-	LPITEMIDLIST	pidlBrowse;
-	pidlBrowse = SHBrowseForFolder(&bi);
-	if (pidlBrowse) {
-		SHGetPathFromIDList(pidlBrowse, p);
-		strPath.ReleaseBuffer();
-		AddSlash(strPath);
-		//FIXME: idMaterial
-		//Texture_ShowDirectory(strPath.GetBuffer(0));
-	}
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnToggleRotatelock() {
 	g_qeglobals.flatRotation = false;
 	g_qeglobals.rotateAxis++;
@@ -4729,70 +4592,6 @@ void CMainFrame::OnToggleRotatelock() {
 	}
 	Select_InitializeRotation();
 	Sys_UpdateWindows(W_CAMERA | W_XY);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveBevel() {
-	// Curve_MakeCurvedBrush (false, false, false, false, false, true, true);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveCylinder() {
-	// Curve_MakeCurvedBrush (false, false, false, true, true, true, true);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveEighthsphere() {
-	// Curve_MakeCurvedBrush (false, true, false, true, true, false, false);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveEndcap() {
-	// Curve_MakeCurvedBrush (false, false, false, false, true, true, true);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveHemisphere() {
-	// Curve_MakeCurvedBrush (false, true, false, true, true, true, true);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveInvertcurve() {
-	// Curve_Invert ();
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveQuarter() {
-	// Curve_MakeCurvedBrush (false, true, false, true, true, true, false);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveSphere() {
-	// Curve_MakeCurvedBrush (false, true, true, true, true, true, true);
 }
 
 /*
@@ -4970,15 +4769,6 @@ void CMainFrame::Nudge(int nDim, float fNudge) {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnTexturesLoadlist() {
-	CDialogTextures dlg;
-	dlg.DoModal();
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSelectByBoundingBrush() {
 	g_PrefsDlg.m_selectByBoundingBrush ^= 1;
 	m_wndToolBar.GetToolBarCtrl().CheckButton
@@ -4999,17 +4789,6 @@ void CMainFrame::OnSelectBrushesOnly() {
 
 
 
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnDynamicLighting() {
-	CCamWnd *pCam = new CCamWnd();
-	CRect	rect(100, 100, 300, 300);
-	pCam->Create(CAMERA_WINDOW_CLASS, "", WS_OVERLAPPEDWINDOW, rect, GetDesktopWindow(), 12345);
-	pCam->ShowWindow(SW_SHOW);
-}
 
 /*
  =======================================================================================================================
@@ -5106,22 +4885,6 @@ void CMainFrame::OnCurvePatchendcap() {
 	Sys_UpdateWindows(W_ALL);
 	Undo_EndBrushList(&selected_brushes);
 	Undo_End();
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurvePatchinvertedbevel() {
-	// Patch_BrushToMesh(false, true, false, true); Sys_UpdateWindows (W_ALL);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurvePatchinvertedendcap() {
-	// Patch_BrushToMesh(false, false, true, true); Sys_UpdateWindows (W_ALL);
 }
 
 /*
@@ -5347,13 +5110,6 @@ void CMainFrame::OnPatchInsdel() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnPatchEnter() {
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 extern bool Sys_KeyDown(int key);
 void CMainFrame::OnPatchTab() {
 	if (g_bPatchBendMode) {
@@ -5506,15 +5262,6 @@ void CMainFrame::OnPatchNaturalize() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnPatchNaturalizeAlt() {
-	Patch_NaturalizeSelected(false, false, true);
-	Sys_UpdateWindows(W_ALL);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSnapToGrid() {
 	Select_SnapToGrid();
 	Sys_UpdateWindows(W_ALL);
@@ -5599,16 +5346,6 @@ void CMainFrame::OnTexturesTexturewindowscale25() {
 void CMainFrame::OnTexturesTexturewindowscale50() {
 	g_PrefsDlg.m_nTextureScale = 50;
 	CheckTextureScale(ID_TEXTURES_TEXTUREWINDOWSCALE_50);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnTexturesFlush() {
-	//FIXME: idMaterial
-	//Texture_Flush();
-	Sys_UpdateWindows(W_ALL);
 }
 
 /*
@@ -5761,22 +5498,6 @@ void CMainFrame::OnPatchInspector() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnViewOpengllighting() {
-	g_PrefsDlg.m_bGLLighting ^= 1;
-	g_PrefsDlg.SavePrefs();
-	CheckMenuItem
-	(
-		::GetMenu(GetSafeHwnd()),
-		ID_VIEW_OPENGLLIGHTING,
-		MF_BYCOMMAND | (g_PrefsDlg.m_bGLLighting) ? MF_CHECKED : MF_UNCHECKED
-	);
-	Sys_UpdateWindows(W_XY | W_CAMERA);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSelectAll() {
 	Select_AllOfType();
 }
@@ -5818,14 +5539,6 @@ void CMainFrame::OnCurveUnFreeze() {
  */
 void CMainFrame::OnCurveUnFreezeAll() {
 	Patch_UnFreeze(true);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnSelectReselect() {
-	Select_Reselect();
 }
 
 /*
@@ -5969,29 +5682,6 @@ void CMainFrame::OnViewHideshowShowhidden() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnTexturesShadersShow() {
-	//
-	// g_PrefsDlg.m_bShowShaders ^= 1; CheckMenuItem (
-	// ::GetMenu(GetSafeHwnd()), ID_TEXTURES_SHADERS_SHOW, MF_BYCOMMAND |
-	// ((g_PrefsDlg.m_bShowShaders) ? MF_CHECKED : MF_UNCHECKED ));
-	// Sys_UpdateWindows(W_TEXTURE);
-	//
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnTexturesFlushUnused() {
-	//FIXME: idMaterial
-	//Texture_FlushUnused();
-	Sys_UpdateWindows(W_TEXTURE);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSelectionInvert() {
 	Select_Invert();
 	Sys_UpdateWindows(W_XY | W_Z | W_CAMERA);
@@ -6098,35 +5788,6 @@ bool CMainFrame::HandleViewMessage(CWnd *pView, UINT message, WPARAM wParam, LPA
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnSplinesMode() {
-	g_qeglobals.d_select_mode = sel_addpoint;
-	g_splineList->clear();
-	g_splineList->startEdit(true);
-	showCameraInspector();
-	Sys_UpdateWindows(W_ALL);
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnSplinesLoad() {
-	g_splineList->load("maps/test.camera");
-	g_splineList->buildCamera();
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnSplinesSave() {
-	g_splineList->save("maps/test.camera");
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
 void CMainFrame::OnSplinesEdit() {
 	showCameraInspector();
 	Sys_UpdateWindows(W_ALL);
@@ -6202,40 +5863,6 @@ void CMainFrame::OnPopupNewcameraFixed() {
 	g_qeglobals.d_select_mode = sel_addpoint;
 	g_qeglobals.selectObject = g_splineList->startNewCamera(idCameraPosition::FIXED);
 	OnSplinesEdit();
-}
-
-extern void Patch_AdjustSubdivisions(float hadj, float vadj);
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveIncreaseVert() {
-	Patch_AdjustSubdivisions( 0.0f, -0.5f );
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveDecreaseVert() {
-	Patch_AdjustSubdivisions( 0.0f, 0.5f );
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveIncreaseHorz() {
-	Patch_AdjustSubdivisions( -0.5f, 0.0f );
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnCurveDecreaseHorz() {
-	Patch_AdjustSubdivisions( 0.5f, 0.0f );
 }
 
 /*
@@ -6438,22 +6065,6 @@ extern void Select_ToCM();
 void CMainFrame::OnSelectionExportToCM()
 {
 	Select_ToCM();
-}
-
-void CMainFrame::OnSelectionWireFrameOff() {
-	Select_WireFrame( false );
-}
-
-void CMainFrame::OnSelectionWireFrameOn() {
-	Select_WireFrame( true );
-}
-
-void CMainFrame::OnSelectionVisibleOn() {
-	Select_ForceVisible( true );
-}
-
-void CMainFrame::OnSelectionVisibleOff() {
-	Select_ForceVisible( false );
 }
 
 

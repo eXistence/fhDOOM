@@ -268,12 +268,7 @@ public:
 	afx_msg void OnSelectionSelectpartialtall();
 	afx_msg void OnSelectionSelecttouching();
 	afx_msg void OnSelectionUngroupentity();
-	afx_msg	void OnSelectionWireFrameOn();
-	afx_msg	void OnSelectionWireFrameOff();
-	afx_msg void OnSelectionVisibleOn();
-	afx_msg void OnSelectionVisibleOff();
 	afx_msg void OnAutocaulk();
-	afx_msg void OnUpdateAutocaulk(CCmdUI* pCmdUI);
 
 	afx_msg void OnTexturesPopup();
 	afx_msg void OnSplinesPopup();
@@ -326,7 +321,6 @@ public:
 	afx_msg void OnColorSetblack();
 	afx_msg void OnColorSetSuperMal();
 	afx_msg void OnColorSetMax();
-	afx_msg void OnSnaptogrid();
 	afx_msg void OnSelectScale();
 	afx_msg void OnSelectMouserotate();
 	afx_msg void OnEditCopybrush();
@@ -357,31 +351,14 @@ public:
 	afx_msg void OnScalelockz();
 	afx_msg void OnSelectMousescale();
 	afx_msg void OnViewCubicclipping();
-	afx_msg void OnFileImport();
-	afx_msg void OnUpdateFileImport(CCmdUI* pCmdUI);
 	afx_msg void OnViewCubein();
 	afx_msg void OnViewCubeout();
 	afx_msg void OnSelectionMovedown();
 	afx_msg void OnSelectionMoveup();
-	afx_msg void OnToolbarMain();
-	afx_msg void OnToolbarTexture();
 	afx_msg void OnSelectionPrint();
 	afx_msg void OnSelectionTogglesizepaint();
 	afx_msg void OnBrushMakecone();
-	afx_msg void OnTexturesLoad();
 	afx_msg void OnToggleRotatelock();
-	afx_msg void OnCurveBevel();
-	afx_msg void OnCurveIncreaseVert();
-	afx_msg void OnCurveDecreaseVert();
-	afx_msg void OnCurveIncreaseHorz();
-	afx_msg void OnCurveDecreaseHorz();
-	afx_msg void OnCurveCylinder();
-	afx_msg void OnCurveEighthsphere();
-	afx_msg void OnCurveEndcap();
-	afx_msg void OnCurveHemisphere();
-	afx_msg void OnCurveInvertcurve();
-	afx_msg void OnCurveQuarter();
-	afx_msg void OnCurveSphere();
 	afx_msg void OnFileImportmap();
 	afx_msg void OnFileExportmap();
 	afx_msg void OnEditLoadprefab();
@@ -391,9 +368,7 @@ public:
 	afx_msg void OnSelectionSelectNudgeright();
 	afx_msg void OnSelectionSelectNudgeup();
 	afx_msg void OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnTexturesLoadlist();
 	afx_msg void OnDontselectcurve();
-	afx_msg void OnDynamicLighting();
 	afx_msg void OnCurveSimplepatchmesh();
 	afx_msg void OnPatchToggleBox();
 	afx_msg void OnPatchWireframe();
@@ -402,8 +377,6 @@ public:
 	afx_msg void OnPatchWeld();
 	afx_msg void OnCurvePatchbevel();
 	afx_msg void OnCurvePatchendcap();
-	afx_msg void OnCurvePatchinvertedbevel();
-	afx_msg void OnCurvePatchinvertedendcap();
 	afx_msg void OnPatchDrilldown();
 	afx_msg void OnCurveInsertcolumn();
 	afx_msg void OnCurveInsertrow();
@@ -422,7 +395,6 @@ public:
 	afx_msg void OnCurveDeleteLastrow();
 	afx_msg void OnPatchBend();
 	afx_msg void OnPatchInsdel();
-	afx_msg void OnPatchEnter();
 	afx_msg void OnPatchTab();
 	afx_msg void OnCurvePatchdensetube();
 	afx_msg void OnCurvePatchverydensetube();
@@ -432,7 +404,6 @@ public:
 	afx_msg void OnCurveRedisperseCols();
 	afx_msg void OnCurveRedisperseRows();
 	afx_msg void OnPatchNaturalize();
-	afx_msg void OnPatchNaturalizeAlt();
 	afx_msg void OnSnapToGrid();
 	afx_msg void OnCurvePatchsquare();
 	afx_msg void OnTexturesTexturewindowscale10();
@@ -440,7 +411,6 @@ public:
 	afx_msg void OnTexturesTexturewindowscale200();
 	afx_msg void OnTexturesTexturewindowscale25();
 	afx_msg void OnTexturesTexturewindowscale50();
-	afx_msg void OnTexturesFlush();
 	afx_msg void OnCurveOverlayClear();
 	afx_msg void OnCurveOverlaySet();
 	afx_msg void OnCurveThicken();
@@ -460,13 +430,11 @@ public:
 	afx_msg void OnTexturesShowall();
 	afx_msg void OnTexturesHideall();
 	afx_msg void OnPatchInspector();
-	afx_msg void OnViewOpengllighting();
 	afx_msg void OnSelectAll();
 	afx_msg void OnViewShowcaulk();
 	afx_msg void OnCurveFreeze();
 	afx_msg void OnCurveUnFreeze();
 	afx_msg void OnCurveUnFreezeAll();
-	afx_msg void OnSelectReselect();
 	afx_msg void OnViewShowangles();
 	afx_msg void OnEditSaveprefab();
 	afx_msg void OnCurveMoreendcapsbevelsSquarebevel();
@@ -476,8 +444,6 @@ public:
 	afx_msg void OnViewHideshowHideselected();
 	afx_msg void OnViewHideshowHideNotselected();
 	afx_msg void OnViewHideshowShowhidden();
-	afx_msg void OnTexturesShadersShow();
-	afx_msg void OnTexturesFlushUnused();
 	afx_msg void OnViewGroups();
 	afx_msg void OnDropGroupAddtoWorld();
 	afx_msg void OnDropGroupName();
@@ -487,9 +453,6 @@ public:
 	afx_msg void OnShowLighttextures();
 	afx_msg void OnShowLightvolumes();
 	afx_msg void OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized);
-	afx_msg void OnSplinesMode();
-	afx_msg void OnSplinesLoad();
-	afx_msg void OnSplinesSave();
 	afx_msg void OnSplinesEdit();
 	afx_msg void OnSplineTest();
 	afx_msg void OnSplinesTarget();

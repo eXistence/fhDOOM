@@ -111,8 +111,6 @@ BEGIN_MESSAGE_MAP(CSurfaceDlg, CDialog)
 	ON_BN_CLICKED(IDC_BTN_PATCHDETAILS, OnBtnPatchdetails)
 	ON_BN_CLICKED(IDC_BTN_PATCHNATURAL, OnBtnPatchnatural)
 	ON_BN_CLICKED(IDC_BTN_PATCHRESET, OnBtnPatchreset)
-	ON_BN_CLICKED(IDC_BTN_AXIAL, OnBtnAxial)
-	ON_BN_CLICKED(IDC_BTN_BRUSHFIT, OnBtnBrushfit)
 	ON_BN_CLICKED(IDC_BTN_FACEFIT, OnBtnFacefit)
 	ON_BN_CLICKED(IDC_CHECK_SUBDIVIDE, OnCheckSubdivide)
 	ON_EN_CHANGE(IDC_EDIT_HORZ, OnChangeEditHorz)
@@ -464,14 +462,6 @@ void CSurfaceDlg::OnBtnPatchreset() {
 	//	Patch_ResetTexturing(dlg.m_fX, dlg.m_fY);
 	//}
 	//Sys_UpdateWindows(W_ALL);
-}
-
-void CSurfaceDlg::OnBtnAxial() {
-}
-
-void CSurfaceDlg::OnBtnBrushfit() {
-	// TODO: Add your control notification handler code here
-
 }
 
 void CSurfaceDlg::OnBtnFacefit() {

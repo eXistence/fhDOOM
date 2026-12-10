@@ -369,7 +369,6 @@ void CLightDlg::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CLightDlg, CDialog)
 	//{{AFX_MSG_MAP(CLightDlg)
-	ON_BN_CLICKED(IDC_BTN_TEXTURE, OnBtnTexture)
 	ON_BN_CLICKED(IDC_CHECK_EQUALRADIUS, OnCheckEqualradius)
 	ON_BN_CLICKED(IDC_CHECK_EXPLICITFALLOFF, OnCheckExplicitfalloff)
 	ON_BN_CLICKED(IDC_CHECK_POINT, OnCheckPoint)
@@ -668,12 +667,6 @@ void CLightDlg::OnDestroy() {
 	com_editors &= ~EDITOR_LIGHT;
 
 	return CDialog::OnDestroy();
-}
-
-void CLightDlg::OnBtnTexture()
-{
-	// TODO: Add your control notification handler code here
-
 }
 
 void CLightDlg::OnCheckEqualradius()

@@ -151,7 +151,6 @@ protected:
 	//{{AFX_MSG(CLightDlg)
 	virtual BOOL OnInitDialog();
 	afx_msg void OnDestroy();
-	afx_msg void OnBtnTexture();
 	afx_msg void OnCheckEqualradius();
 	afx_msg void OnCheckExplicitfalloff();
 	afx_msg void OnCheckPoint();
