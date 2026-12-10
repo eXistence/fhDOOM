@@ -136,9 +136,6 @@ static CDragPoint	*activeDrag = NULL;
 static bool			activeDragging = false;
 
 static bool CullBrush(const brush_t *brush, const idBounds &viewBounds) {
-	if (brush->forceVisibile)
-		return false;
-
 	if (brush->owner->eclass->nShowFlags & (ECLASS_LIGHT | ECLASS_PROJECTEDLIGHT))
 		return false;
 
@@ -2766,10 +2763,6 @@ bool FilterBrush(const brush_t *pb) {
 
 	if (pb->hiddenBrush) {
 		return true;
-	}
-
-	if ( pb->forceVisibile ) {
-		return false;
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & (EXCLUDE_CAULK | EXCLUDE_VISPORTALS)) {

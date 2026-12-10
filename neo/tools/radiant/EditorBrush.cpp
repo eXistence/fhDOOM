@@ -166,8 +166,6 @@ brush_t *Brush_Alloc( void ) {
 	b->numberId = 0;
 	b->modelHandle = NULL;
 	b->animSnapshotModel = NULL;
-	b->forceVisibile = false;
-	b->forceWireFrame = false;
 
 	return b;
 }
@@ -4159,7 +4157,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 #if 0
     fhImmediateMode im;
 
-		if ( (nDrawMode == cd_texture || nDrawMode == cd_light) && !b->forceWireFrame && face->d_texture ) {
+		if ( (nDrawMode == cd_texture || nDrawMode == cd_light) && face->d_texture ) {
       im.SetTexture(face->d_texture->GetEditorImage());
 		}
 
@@ -4174,7 +4172,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 		im.Begin(GL_POLYGON);
 
 		for (i = 0; i < w->GetNumPoints(); i++) {
-			if ( !b->forceWireFrame && ( nDrawMode == cd_texture || nDrawMode == cd_light ) ) {
+			if ( nDrawMode == cd_texture || nDrawMode == cd_light ) {
 				im.TexCoord2fv( &(*w)[i][3] );
 			}
 
@@ -4188,7 +4186,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 		}
 #else
     const idMaterial* material = nullptr;
-    if (nDrawMode == cd_texture && !b->forceWireFrame && face->d_texture) {
+    if (nDrawMode == cd_texture && face->d_texture) {
       material = face->d_texture;
     }
 

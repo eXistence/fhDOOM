@@ -726,10 +726,6 @@ void CCamWnd::InitCull() {
  */
 bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
 
-	if ( b->forceVisibile ) {
-		return false;
-	}
-
 	idBounds bounds = idBounds(b->mins, b->maxs);
 	editorModel_t editorModel = Brush_GetEditorModel(b);
 	bounds.AddBounds(editorModel.bounds);

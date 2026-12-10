@@ -33,7 +33,6 @@ If you have questions concerning this license or the applicable additional terms
 #include "Radiant.h"
 #include "WaitDlg.h"
 #include "PreviewDlg.h"
-#include "CommentsDlg.h"
 
 const int PARENTID = 99999;
 

@@ -822,8 +822,6 @@ IF(WIN32)
       tools/radiant/cmdlib.h
       tools/radiant/CommandsDlg.cpp
       tools/radiant/CommandsDlg.h
-      tools/radiant/CommentsDlg.cpp
-      tools/radiant/CommentsDlg.h
       tools/radiant/ConsoleDlg.cpp
       tools/radiant/ConsoleDlg.h
       tools/radiant/CSG.CPP

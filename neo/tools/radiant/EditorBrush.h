@@ -65,8 +65,6 @@ struct brush_t {
 	// curve brush extensions
 	// all are derived from brush_faces
 	bool	hiddenBrush;
-	bool	forceWireFrame;
-	bool	forceVisibile;
 
 	patchMesh_t *pPatch;
 	entity_t *pUndoOwner;
