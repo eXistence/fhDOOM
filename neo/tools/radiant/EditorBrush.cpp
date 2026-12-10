@@ -41,7 +41,6 @@ void Brush_DrawCurve( const brush_t *b, bool bSelected, bool cam );
 void drawText(const char* text, float scale, const idVec3& pos, const idVec3& color, ViewType viewType);
 
 // globals
-static int		g_nBrushId = 0;
 bool	g_bShowLightVolumes = false;
 bool	g_bShowLightTextures = false;
 
@@ -163,7 +162,6 @@ brush_t *Brush_Alloc( void ) {
 	b->undoId = 0;
 	b->redoId = 0;
 	b->ownerId = 0;
-	b->numberId = 0;
 	b->modelHandle = NULL;
 	b->animSnapshotModel = NULL;
 
@@ -2207,7 +2205,6 @@ brush_t *Brush_Clone(brush_t *b) {
 	}
 	else {
 		n = Brush_Alloc();
-		n->numberId = g_nBrushId++;
 		n->owner = b->owner;
 		n->lightColor = b->lightColor;
 		n->lightEnd = b->lightEnd;
@@ -2254,7 +2251,6 @@ brush_t *Brush_FullClone(brush_t *b) {
 	}
 	else {
 		n = Brush_Alloc();
-		n->numberId = g_nBrushId++;
 		n->owner = b->owner;
 		n->lightColor = b->lightColor;
 		n->lightEnd = b->lightEnd;

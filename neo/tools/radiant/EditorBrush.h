@@ -73,8 +73,6 @@ struct brush_t {
 	int redoId;						//redo ID
 	int ownerId;					//entityId of the owner entity for undo
 
-	int numberId;         // brush number
-
 	idRenderModel	*modelHandle;
 	mutable idRenderModel *animSnapshotModel;
 
