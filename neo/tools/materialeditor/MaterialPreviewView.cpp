@@ -178,8 +178,6 @@ void MaterialPreviewView::OnShowLightsChange( bool showLights ) {
  =============================================================================
  */
 
-extern bool		Sys_KeyDown(int key);
-
 idGLDrawableView::idGLDrawableView() {
 	material = NULL;
 	modelDefHandle = -1;

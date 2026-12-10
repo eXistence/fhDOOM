@@ -35,8 +35,6 @@ If you have questions concerning this license or the applicable additional terms
 // externs
 idList<fhSelectedFace> g_selectedFaces;
 
-extern void Brush_Resize(brush_t *b, idVec3 vMin, idVec3 vMax);
-
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -728,8 +726,6 @@ void VectorRotate3Origin( const idVec3 &vIn, const idVec3 &vRotation, const idVe
  =======================================================================================================================
  =======================================================================================================================
  */
-extern void Brush_Rotate(brush_t *b, idMat3 matrix, idVec3 origin, bool bBuild);
-
 void Select_ApplyMatrix(bool bSnap, bool rotateOrigins) {
 	brush_t *b;
 	face_t	*f;
@@ -1333,9 +1329,6 @@ void Select_ShiftTexture(float x, float y, bool autoAdjust) {
 	Sys_UpdateWindows(W_CAMERA);
 }
 
-extern void	Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t);
-extern void Face_ScaleTexture_BrushPrimit(face_t *face, float sS, float sT);
-
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -1392,8 +1385,6 @@ void Select_ScaleTexture(float x, float y, bool update, bool absolute) {
 		Sys_UpdateWindows(W_CAMERA);
 	}
 }
-
-extern void Face_RotateTexture_BrushPrimit(face_t *face, float amount, idVec3 origin);
 
 /*
  =======================================================================================================================
@@ -1882,8 +1873,6 @@ void Select_ProjectFaceOntoPatch( face_t *face ) {
     Select_SetPatchFit
  =======================================================================================================================
  */
-extern float Patch_Width(patchMesh_t *p);
-extern float Patch_Height(patchMesh_t *p);
 void Select_SetPatchFit(float dim1, float dim2, float srcWidth, float srcHeight, float rot) {
 	for (brush_t * b = selected_brushes.next; b && b != &selected_brushes; b = b->next) {
 		if (b->pPatch) {

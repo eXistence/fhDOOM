@@ -36,8 +36,6 @@ If you have questions concerning this license or the applicable additional terms
 
 const int PARENTID = 99999;
 
-extern HTREEITEM FindTreeItem(CTreeCtrl *tree, HTREEITEM root, const char *text, HTREEITEM forceParent);
-
 // CPreviewDlg dialog
 
 IMPLEMENT_DYNAMIC(CPreviewDlg, CDialog)

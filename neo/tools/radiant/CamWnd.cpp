@@ -246,8 +246,6 @@ void CCamWnd::OnClose() {
 	CWnd::OnClose();
 }
 
-extern void Select_RotateTexture(float amt, bool absolute);
-
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -842,7 +840,6 @@ static void setGLMode(int mode) {
 }
 
 
-extern void glLabeledPoint(idVec4 &color, idVec3 &point, float size, const char *label);
 static void DrawAxial(face_t *selFace) {
 	if (g_bAxialMode) {
 		idVec3 points[4];

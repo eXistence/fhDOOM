@@ -276,8 +276,6 @@ static void Drag_Setup( int x, int y, int buttons,
 	Undo_AddBrushList(&selected_brushes);
 }
 
-extern void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot);
-
 /*
 ================
 Drag_Begin

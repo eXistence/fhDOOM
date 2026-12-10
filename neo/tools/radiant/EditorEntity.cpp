@@ -36,8 +36,6 @@ static int g_entityId = 1;
 
 #define CURVE_TAG "curve_"
 
-extern void Brush_Resize(brush_t *b, idVec3 vMin, idVec3 vMax);
-
 int	entity_t::GetNumKeys() const
 {
 	int iCount = epairs.GetNumKeyVals();
@@ -631,8 +629,6 @@ void entity_t::PostParse(brush_t *pList) {
 
 			float		yaw = 0;
 			bool		convertAngles = GetFloatForKey("angle", &yaw);
-			extern void Brush_Rotate(brush_t *b, idMat3 matrix, idVec3 origin, bool bBuild);
-			extern void Brush_Rotate(brush_t *b, idVec3 rot, idVec3 origin, bool bBuild);
 
 			if (convertAngles) {
 				idVec3	rot(0, 0, yaw);
@@ -942,8 +938,6 @@ void entity_t::SetName(const char *name) {
 		SetKeyValue("model", name);
 	}
 }
-
-extern bool Entity_NameIsUnique(const char *name);
 
 /*
  =======================================================================================================================

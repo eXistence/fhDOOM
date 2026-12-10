@@ -158,7 +158,6 @@ if one face selected -> will read this face texdef, else current texdef
 if only patches selected, will read the patch texdef
 ===============
 */
-extern void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot);
 void CSurfaceDlg::SetTexMods() {
 	UpdateData(TRUE);
 	m_strMaterial = g_qeglobals.d_texturewin.texdef.name;

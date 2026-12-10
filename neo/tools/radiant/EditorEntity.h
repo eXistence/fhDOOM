@@ -99,6 +99,7 @@ entity_t *	Entity_Create (eclass_t *c, bool forceFixed = false);
 
 void		Entity_LinkBrush (entity_t *e, brush_t *b);
 void		Entity_UnlinkBrush (brush_t *b);
+bool		Entity_NameIsUnique(const char *name);
 entity_t *	FindEntity(const char *pszKey, const char *pszValue);
 entity_t *	FindEntityInt(const char *pszKey, int iValue);
 

@@ -116,6 +116,7 @@ void    Sys_BeginWait (void);
 bool	Sys_Waiting();
 void    Sys_EndWait (void);
 void    Sys_Status(const char *psz, int part = -1);
+bool    Sys_KeyDown(int key);
 
 /*
 ** most of the QE globals are stored in this structure
@@ -278,6 +279,12 @@ void Face_MoveTexture_BrushPrimit(face_t *f, idVec3 delta);
 void Select_ShiftTexture_BrushPrimit( face_t *f, float x, float y, bool autoAdjust );
 void RotateFaceTexture_BrushPrimit(face_t *f, int nAxis, float fDeg, idVec3 vOrigin );
 void ApplyMatrix_BrushPrimit(face_t *f, idMat3 matrix, idVec3 origin);
+void Face_FitTexture_BrushPrimit(face_t *f, idVec3 mins, idVec3 maxs, float height, float width);
+void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot);
+void Face_RotateTexture_BrushPrimit(face_t *face, float amount, idVec3 origin);
+void Face_ScaleTexture_BrushPrimit(face_t *face, float sS, float sT);
+void Face_SetAxialScale_BrushPrimit(face_t *face, bool y);
+void Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t);
 
 extern bool g_bShowLightVolumes;
 extern bool g_bShowLightTextures;

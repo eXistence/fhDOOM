@@ -132,6 +132,11 @@ void Select_RotateTexture(float amt, bool absolute = false);
 void Select_ScaleTexture(float x, float y, bool update = true, bool absolute = true);
 void Select_ShiftTexture(float x, float y, bool autoAdjust = false);
 void Select_GetTrueMid (idVec3 &mid);
+void Select_SetKeyVal(const char *key, const char *val);
+bool Select_OnlyModelsSelected();
+void Select_ToOBJ();
+void Select_ToCM();
+void VectorRotate3Origin( const idVec3 &vIn, const idVec3 &vRotation, const idVec3 &vOrigin, idVec3 &out );
 void Select_Scale(float x, float y, float z);
 
 

@@ -2303,17 +2303,6 @@ brush_t *Brush_FullClone(brush_t *b) {
 	return n;
 }
 
-extern bool Patch_Intersect(patchMesh_t *pm, idVec3 origin, idVec3 direction , float &scale);
-extern bool RayIntersectsTri
-			(
-				const idVec3	&origin,
-				const idVec3	&direction,
-				const idVec3	&vert0,
-				const idVec3	&vert1,
-				const idVec3	&vert2,
-                float           &scale
-			);
-
 
 /*
 ================
@@ -3211,8 +3200,6 @@ void Brush_Rotate(brush_t *b, idMat3 matrix, idVec3 origin, bool bBuild) {
 		Brush_Build(b, false, false);
 	}
 }
-
-extern void VectorRotate3Origin( const idVec3 &vIn, const idVec3 &vRotation, const idVec3 &vOrigin, idVec3 &out );
 
 /*
 ================
@@ -4455,7 +4442,6 @@ void Brush_DrawXY(brush_t *b, ViewType nViewType, bool bSelected, const idVec3& 
 	DrawBrushEntityName(b, color);
 }
 
-extern bool Sys_KeyDown(int key);
 /*
 ================
 Brush_Move
@@ -4724,8 +4710,6 @@ void Brush_MakeSidedSphere(int sides) {
 
 	Sys_UpdateWindows(W_ALL);
 }
-
-extern void Face_FitTexture_BrushPrimit(face_t *f, idVec3 mins, idVec3 maxs, float nHeight, float nWidth);
 
 /*
 ================

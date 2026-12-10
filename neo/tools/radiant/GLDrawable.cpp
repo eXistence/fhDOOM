@@ -30,8 +30,6 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../renderer/tr_local.h"
 #include "../../renderer/ImmediateMode.h"
 
-extern bool Sys_KeyDown( int key );
-
 static int viewAngle = -98;
 
 #ifdef __linux__

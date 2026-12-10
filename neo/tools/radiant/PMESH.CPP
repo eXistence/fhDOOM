@@ -64,9 +64,6 @@ namespace {
 }
 
 
-// externs
-extern void MemFile_fprintf( CMemFile *pMemFile,const char *pText,... );
-extern face_t *Face_Alloc( void );
 void _Write3DMatrix( FILE *f,int y,int x,int z,float *m );
 void _Write3DMatrix( CMemFile *f,int y,int x,int z,float *m );
 patchMesh_t *Patch_GenerateGeneric( int width,int height,int orientation,const idVec3 &mins,const idVec3 &maxs );
@@ -2332,8 +2329,6 @@ void Patch_UpdateSelected( idVec3 vMove ) {
 	//Brush_Free(p->pSymbiot);
 	//Select_Brush(AddBrushForPatch(g_nSelectedPatch));
 }
-
-extern float ShadeForNormal( idVec3 normal );
 
 void DrawPatchMeshHandles(patchMesh_t *pm) {
   idVec3	*pSelectedPoints[256];

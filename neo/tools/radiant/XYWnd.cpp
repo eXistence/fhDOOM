@@ -3636,7 +3636,6 @@ bool CXYWnd::ScaleMode() {
  =======================================================================================================================
  =======================================================================================================================
  */
-extern bool Select_OnlyModelsSelected();
 bool CXYWnd::SetRotateMode(bool bMode) {
 	if (bMode && selected_brushes.next != &selected_brushes) {
 		g_bRotateMode = true;
@@ -4047,7 +4046,6 @@ BOOL CXYWnd::OnEraseBkgnd(CDC *pDC) {
 	// return CWnd::OnEraseBkgnd(pDC);
 }
 
-extern void AssignModel();
 void CXYWnd::OnDropNewmodel()
 {
 	CPoint point;

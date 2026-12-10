@@ -2375,7 +2375,6 @@ bool DoColor( int iIndex ) {
  =======================================================================================================================
  =======================================================================================================================
  */
-extern void Select_SetKeyVal(const char *key, const char *val);
 void CMainFrame::OnMiscSelectentitycolor() {
 
 	entity_t *ent = NULL;
@@ -5110,7 +5109,6 @@ void CMainFrame::OnPatchInsdel() {
  =======================================================================================================================
  =======================================================================================================================
  */
-extern bool Sys_KeyDown(int key);
 void CMainFrame::OnPatchTab() {
 	if (g_bPatchBendMode) {
 		Patch_BendHandleTAB();
@@ -5793,8 +5791,6 @@ void CMainFrame::OnSplinesEdit() {
 	Sys_UpdateWindows(W_ALL);
 }
 
-extern void testCamSpeed();
-
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -5951,7 +5947,6 @@ void CMainFrame::OnSelectionCombine()
 	Sys_UpdateWindows(W_XY | W_CAMERA);
 }
 
-extern void Patch_Weld(patchMesh_t *p, patchMesh_t *p2);
 void CMainFrame::OnPatchCombine() {
 	patchMesh_t *p, *p2;
 	p = p2 = NULL;
@@ -6014,7 +6009,6 @@ void CMainFrame::OnViewMaterialanimation()
 	Sys_UpdateWindows(W_ALL);
 }
 
-extern void Face_SetAxialScale_BrushPrimit(face_t *face, bool y);
 void CMainFrame::OnAxialTextureByWidth() {
 	// temp test code
 	int faceCount = g_selectedFaces.Num();
@@ -6055,13 +6049,11 @@ void CMainFrame::OnAxialTextureArbitrary() {
 	Sys_UpdateWindows(W_CAMERA);
 }
 
-extern void Select_ToOBJ();
 void CMainFrame::OnSelectionExportToobj()
 {
 	Select_ToOBJ();
 }
 
-extern void Select_ToCM();
 void CMainFrame::OnSelectionExportToCM()
 {
 	Select_ToCM();

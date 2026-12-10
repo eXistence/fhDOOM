@@ -115,6 +115,12 @@ void Patch_FromTriangle(idVec5 vx, idVec5 vy, idVec5 vz);
 const char* Patch_GetKeyValue(patchMesh_t *p, const char *pKey);
 void Patch_SetEpair(patchMesh_t *p, const char *pKey, const char *pValue);
 void Patch_FlipTexture(patchMesh_t *p, bool y);
+bool Patch_Intersect(patchMesh_t *pm, idVec3 origin, idVec3 direction, float &scale);
+void Patch_Weld(patchMesh_t *p, patchMesh_t *p2);
+float Patch_Width(patchMesh_t *p);
+float Patch_Height(patchMesh_t *p);
+void AddPatchMovePoint(idVec3 v, bool bMulti, bool bFull);
+bool RayIntersectsTri(const idVec3 &origin, const idVec3 &direction, const idVec3 &vert0, const idVec3 &vert1, const idVec3 &vert2, float &scale);
 
 bool WINAPI OnlyPatchesSelected();
 bool WINAPI AnyPatchesSelected();

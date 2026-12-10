@@ -39,6 +39,9 @@ enum class MouseButton {
 	Middle
 };
 
+// Implemented in NewTexWnd.cpp (Windows). QE3.H declares it too, but GLDrawable.cpp doesn't include QE3.H.
+bool Sys_KeyDown( int key );
+
 class idGLDrawable {
 public:
 	idGLDrawable();
