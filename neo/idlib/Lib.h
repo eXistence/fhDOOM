@@ -176,6 +176,8 @@ template<class T> ID_INLINE T	Min( T x, T y ) { return ( x < y ) ? x : y; }
 ===============================================================================
 */
 
+#include <memory>
+
 // memory management and arrays
 #include "Heap.h"
 #include "containers/List.h"
@@ -230,6 +232,7 @@ template<class T> ID_INLINE T	Min( T x, T y ) { return ( x < y ) ? x : y; }
 #include "containers/HashIndex.h"
 #include "containers/HashTable.h"
 #include "containers/StaticList.h"
+#include "containers/SmallList.h"
 #include "containers/LinkList.h"
 #include "containers/Hierarchy.h"
 #include "containers/Queue.h"

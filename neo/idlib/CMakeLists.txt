@@ -24,6 +24,7 @@ SET(SOURCES
   containers/Hierarchy.h
   containers/LinkList.h
   containers/List.h
+  containers/SmallList.h
   containers/PlaneSet.h
   containers/Queue.h
   containers/Stack.h
