@@ -31,6 +31,12 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 
+#include <chrono>
+
+namespace {
+	using Clock = std::chrono::steady_clock;
+}
+
 #ifdef GAME_DLL
 
 idSys *						sys = NULL;
@@ -845,10 +851,19 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 			delete mapFile;
 		}
 		mapFile = new idMapFile;
+
+		auto startTime = Clock::now();
 		if ( !mapFile->Parse( idStr( mapName ) + ".map" ) ) {
 			delete mapFile;
 			mapFile = NULL;
 			Error( "Couldn't load %s", mapName );
+		} else {
+			auto endTime = Clock::now();
+
+			auto milliseconds =
+				std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
+			
+			Printf( "Parsing %s took %d msec\n", mapName, milliseconds );
 		}
 	}
 	mapFileName = mapFile->GetName();
