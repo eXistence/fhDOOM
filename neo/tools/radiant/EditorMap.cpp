@@ -307,7 +307,7 @@ brush_t *BrushFromMapBrush(idMapBrush *mapbrush, idVec3 origin) {
 		b = Brush_Alloc();
 		int count = mapbrush->GetNumSides();
 		for (int i = 0; i < count; i++) {
-			idMapBrushSide *side = mapbrush->GetSide(i);
+			const idMapBrushSide *side = mapbrush->GetSide(i);
 			face_t *f = Face_Alloc();
 			f->next = NULL;
 			if (!b->brush_faces) {
@@ -555,7 +555,7 @@ idMapPrimitive *BrushToMapPrimitive( const brush_t *b, const idVec3 &origin ) {
 	else {
 		idMapBrush *mapbrush = new idMapBrush;
 		for ( face_t *f = b->brush_faces; f; f = f->next ) {
-			idMapBrushSide *side = new idMapBrushSide;
+			idMapBrushSide *side = mapbrush->AddSide();
 
 			idPlane plane;
 			if ( f->dirty ) {
@@ -578,8 +578,7 @@ idMapPrimitive *BrushToMapPrimitive( const brush_t *b, const idVec3 &origin ) {
 			mat[1][0] = f->brushprimit_texdef.coords[1][0];
 			mat[1][1] = f->brushprimit_texdef.coords[1][1];
 			mat[1][2] = f->brushprimit_texdef.coords[1][2];
-			side->SetTextureMatrix(mat);
-			mapbrush->AddSide(side);
+			side->SetTextureMatrix(mat);			
 			mapbrush->epairs = b->epairs;
 		}
 		return mapbrush;

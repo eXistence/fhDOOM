@@ -2642,14 +2642,11 @@ idCollisionModelManagerLocal::ConvertBrushSides
 ================
 */
 void idCollisionModelManagerLocal::ConvertBrushSides( cm_model_t *model, const idMapBrush *mapBrush, int primitiveNum ) {
-	int i, j;
-	idMapBrushSide *mapSide;
+	int i, j;	
 	idFixedWinding w;
-	idPlane *planes;
-	const idMaterial *material;
 
 	// fix degenerate planes
-	planes = (idPlane *) _alloca16( mapBrush->GetNumSides() * sizeof( planes[0] ) );
+	idPlane *planes = (idPlane *)_alloca16( mapBrush->GetNumSides() * sizeof( planes[0] ) );
 	for ( i = 0; i < mapBrush->GetNumSides(); i++ ) {
 		planes[i] = mapBrush->GetSide(i)->GetPlane();
 		planes[i].FixDegeneracies( DEGENERATE_DIST_EPSILON );
@@ -2657,8 +2654,8 @@ void idCollisionModelManagerLocal::ConvertBrushSides( cm_model_t *model, const i
 
 	// create a collision polygon for each brush side
 	for ( i = 0; i < mapBrush->GetNumSides(); i++ ) {
-		mapSide = mapBrush->GetSide(i);
-		material = declManager->FindMaterial( mapSide->GetMaterial() );
+		const idMapBrushSide *mapSide = mapBrush->GetSide(i);
+		const idMaterial *material = declManager->FindMaterial( mapSide->GetMaterial() );
 		if ( !( material->GetContentFlags() & CONTENTS_REMOVE_UTIL ) ) {
 			continue;
 		}
@@ -2683,8 +2680,7 @@ idCollisionModelManagerLocal::ConvertBrush
 */
 void idCollisionModelManagerLocal::ConvertBrush( cm_model_t *model, const idMapBrush *mapBrush, int primitiveNum ) {
 	int i, j, contents;
-	idBounds bounds;
-	idMapBrushSide *mapSide;
+	idBounds bounds;	
 	cm_brush_t *brush;
 	idPlane *planes;
 	idFixedWinding w;
@@ -2703,7 +2699,7 @@ void idCollisionModelManagerLocal::ConvertBrush( cm_model_t *model, const idMapB
 	// we are only getting the bounds for the brush so there's no need
 	// to create a winding for the last brush side
 	for ( i = 0; i < mapBrush->GetNumSides() - 1; i++ ) {
-		mapSide = mapBrush->GetSide(i);
+		const idMapBrushSide *mapSide = mapBrush->GetSide(i);
 		material = declManager->FindMaterial( mapSide->GetMaterial() );
 		contents |= ( material->GetContentFlags() & CONTENTS_REMOVE_UTIL );
 		w.BaseForPlane( -planes[i] );

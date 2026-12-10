@@ -78,7 +78,7 @@ public:
 	const idPlane &			GetPlane( void ) const { return plane; }
 	void					SetPlane( const idPlane &p ) { plane = p; }
 	void					SetTextureMatrix( const idVec3 mat[2] ) { texMat[0] = mat[0]; texMat[1] = mat[1]; }
-	void					GetTextureMatrix( idVec3 &mat1, idVec3 &mat2 ) { mat1 = texMat[0]; mat2 = texMat[1]; }
+	void					GetTextureMatrix( idVec3 &mat1, idVec3 &mat2 ) const { mat1 = texMat[0]; mat2 = texMat[1]; }
 	void					GetTextureVectors( idVec4 v[2] ) const;
 
 protected:
@@ -98,19 +98,23 @@ ID_INLINE idMapBrushSide::idMapBrushSide( void ) {
 
 class idMapBrush : public idMapPrimitive {
 public:
-							idMapBrush( void ) { type = TYPE_BRUSH; sides.Resize( 8, 4 ); }
-							~idMapBrush( void ) { sides.DeleteContents( true ); }
+							idMapBrush( void ) { type = TYPE_BRUSH; }
+							~idMapBrush( void ) { }
 	static idMapBrush *		Parse( idLexer &src, const idVec3 &origin, bool newFormat = true, float version = CURRENT_MAP_VERSION );
 	static idMapBrush *		ParseQ3( idLexer &src, const idVec3 &origin );
 	bool					Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const;
-	int						GetNumSides( void ) const { return sides.Num(); }
-	int						AddSide( idMapBrushSide *side ) { return sides.Append( side ); }
-	idMapBrushSide *		GetSide( int i ) const { return sides[i]; }
+	int						GetNumSides( void ) const { return sides.Num(); }	
+
+	idMapBrushSide *AddSide() {
+		sides.Append( idMapBrushSide() );
+		return &sides[sides.Num() - 1];
+	}
+	const idMapBrushSide *		GetSide( int i ) const { return &sides[i]; }	
+	idMapBrushSide       *GetSide( int i ) { return &sides[i]; }	
 	unsigned int			GetGeometryCRC( void ) const;
 
 protected:
-	int						numSides;
-	idList<idMapBrushSide*> sides;
+	fhSmallList<idMapBrushSide, 6> sides;
 };
 
 

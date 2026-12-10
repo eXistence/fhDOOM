@@ -325,7 +325,7 @@ idAASBuild::AddBrushForMapBrush
 */
 idBrushList idAASBuild::AddBrushesForMapBrush( const idMapBrush *mapBrush, const idVec3 &origin, const idMat3 &axis, int entityNum, int primitiveNum, idBrushList brushList ) {
 	int contents, i;
-	idMapBrushSide *mapSide;
+	const idMapBrushSide *mapSide;
 	const idMaterial *mat;
 	idList<idBrushSide *> sideList;
 	idBrush *brush;

@@ -276,19 +276,18 @@ idMapBrush::Parse
 idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newFormat, float version ) {
 	int i;
 	idVec3 planepts[3];
-	idToken token;
-	idList<idMapBrushSide*> sides;
-	idMapBrushSide	*side;
+	idToken token;	
 	idDict epairs;
 
 	if ( !src.ExpectTokenString( "{" ) ) {
 		return NULL;
 	}
 
+	auto brush = std::make_unique<idMapBrush>();
+
 	do {
 		if ( !src.ReadToken( &token ) ) {
-			src.Error( "idMapBrush::Parse: unexpected EOF" );
-			sides.DeleteContents( true );
+			src.Error( "idMapBrush::Parse: unexpected EOF" );			
 			return NULL;
 		}
 		if ( token == "}" ) {
@@ -303,8 +302,7 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 			}
 			// the token should be a key string for a key/value pair
 			if ( token.type != TT_STRING ) {
-				src.Error( "idMapBrush::Parse: unexpected %s, expected ( or epair key string", token.c_str() );
-				sides.DeleteContents( true );
+				src.Error( "idMapBrush::Parse: unexpected %s, expected ( or epair key string", token.c_str() );				
 				return NULL;
 			}
 
@@ -312,7 +310,7 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 
 			if ( !src.ReadTokenOnLine( &token ) || token.type != TT_STRING ) {
 				src.Error( "idMapBrush::Parse: expected epair value string not found" );
-				sides.DeleteContents( true );
+				
 				return NULL;
 			}
 
@@ -320,21 +318,18 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 
 			// try to read the next key
 			if ( !src.ReadToken( &token ) ) {
-				src.Error( "idMapBrush::Parse: unexpected EOF" );
-				sides.DeleteContents( true );
+				src.Error( "idMapBrush::Parse: unexpected EOF" );				
 				return NULL;
 			}
 		} while (1);
 
 		src.UnreadToken( &token );
 
-		side = new idMapBrushSide();
-		sides.Append(side);
+		auto side = brush->AddSide();
 
 		if ( newFormat ) {
 			if ( !src.Parse1DMatrix( 4, side->plane.ToFloatPtr() ) ) {
 				src.Error( "idMapBrush::Parse: unable to read brush side plane definition" );
-				sides.DeleteContents( true );
 				return NULL;
 			}
 		} else {
@@ -343,7 +338,6 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 				!src.Parse1DMatrix( 3, planepts[1].ToFloatPtr() ) ||
 				!src.Parse1DMatrix( 3, planepts[2].ToFloatPtr() ) ) {
 				src.Error( "idMapBrush::Parse: unable to read brush side plane definition" );
-				sides.DeleteContents( true );
 				return NULL;
 			}
 
@@ -358,7 +352,6 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 		// this is odd, because the texmat is 2D relative to default planar texture axis
 		if ( !src.Parse2DMatrix( 2, 3, side->texMat[0].ToFloatPtr() ) ) {
 			src.Error( "idMapBrush::Parse: unable to read brush side texture matrix" );
-			sides.DeleteContents( true );
 			return NULL;
 		}
 		side->origin = origin;
@@ -366,7 +359,6 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 		// read the material
 		if ( !src.ReadTokenOnLine( &token ) ) {
 			src.Error( "idMapBrush::Parse: unable to read brush side material" );
-			sides.DeleteContents( true );
 			return NULL;
 		}
 
@@ -387,18 +379,12 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 	} while( 1 );
 
 	if ( !src.ExpectTokenString( "}" ) ) {
-		sides.DeleteContents( true );
 		return NULL;
-	}
-
-	idMapBrush *brush = new idMapBrush();
-	for ( i = 0; i < sides.Num(); i++ ) {
-		brush->AddSide( sides[i] );
 	}
 
 	brush->epairs = epairs;
 
-	return brush;
+	return brush.release();
 }
 
 /*
@@ -410,25 +396,23 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 	int i, shift[2], rotate;
 	float scale[2];
 	idVec3 planepts[3];
-	idToken token;
-	idList<idMapBrushSide*> sides;
-	idMapBrushSide	*side;
+	idToken token;	
 	idDict epairs;
+
+	auto brush = std::make_unique<idMapBrush>();
 
 	do {
 		if ( src.CheckTokenString( "}" ) ) {
 			break;
 		}
 
-		side = new idMapBrushSide();
-		sides.Append( side );
+		auto side = brush->AddSide();
 
 		// read the three point plane definition
 		if (!src.Parse1DMatrix( 3, planepts[0].ToFloatPtr() ) ||
 			!src.Parse1DMatrix( 3, planepts[1].ToFloatPtr() ) ||
 			!src.Parse1DMatrix( 3, planepts[2].ToFloatPtr() ) ) {
-			src.Error( "idMapBrush::ParseQ3: unable to read brush side plane definition" );
-			sides.DeleteContents( true );
+			src.Error( "idMapBrush::ParseQ3: unable to read brush side plane definition" );			
 			return NULL;
 		}
 
@@ -440,8 +424,7 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 
 		// read the material
 		if ( !src.ReadTokenOnLine( &token ) ) {
-			src.Error( "idMapBrush::ParseQ3: unable to read brush side material" );
-			sides.DeleteContents( true );
+			src.Error( "idMapBrush::ParseQ3: unable to read brush side material" );			
 			return NULL;
 		}
 
@@ -465,16 +448,11 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 				}
 			}
 		}
-	} while( 1 );
-
-	idMapBrush *brush = new idMapBrush();
-	for ( i = 0; i < sides.Num(); i++ ) {
-		brush->AddSide( sides[i] );
-	}
+	} while( 1 );	
 
 	brush->epairs = epairs;
 
-	return brush;
+	return brush.release();
 }
 
 /*
@@ -483,8 +461,7 @@ idMapBrush::Write
 ============
 */
 bool idMapBrush::Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const {
-	int i;
-	idMapBrushSide *side;
+	int i;	
 
 	fp->WriteFloatString( "// primitive %d\n{\n brushDef3\n {\n", primitiveNum );
 
@@ -495,7 +472,7 @@ bool idMapBrush::Write( idFile *fp, int primitiveNum, const idVec3 &origin ) con
 
 	// write brush sides
 	for ( i = 0; i < GetNumSides(); i++ ) {
-		side = GetSide( i );
+		auto side = GetSide( i );
 		fp->WriteFloatString( "  ( %f %f %f %f ) ", side->plane[0], side->plane[1], side->plane[2], side->plane[3] );
 		fp->WriteFloatString( "( ( %f %f %f ) ( %f %f %f ) ) \"%s\" 0 0 0\n",
 							side->texMat[0][0], side->texMat[0][1], side->texMat[0][2],
@@ -514,13 +491,12 @@ idMapBrush::GetGeometryCRC
 ===============
 */
 unsigned int idMapBrush::GetGeometryCRC( void ) const {
-	int i, j;
-	idMapBrushSide *mapSide;
+	int i, j;	
 	unsigned int crc;
 
 	crc = 0;
 	for ( i = 0; i < GetNumSides(); i++ ) {
-		mapSide = GetSide(i);
+		auto mapSide = GetSide(i);
 		for ( j = 0; j < 4; j++ ) {
 			crc ^= FloatCRC( mapSide->GetPlane()[j] );
 		}
@@ -644,8 +620,7 @@ idMapEntity::Write
 ============
 */
 bool idMapEntity::Write( idFile *fp, int entityNum ) const {
-	int i;
-	idMapPrimitive *mapPrim;
+	int i;	
 	idVec3 origin;
 
 	fp->WriteFloatString( "// entity %d\n{\n", entityNum );
@@ -659,14 +634,14 @@ bool idMapEntity::Write( idFile *fp, int entityNum ) const {
 
 	// write pritimives
 	for ( i = 0; i < GetNumPrimitives(); i++ ) {
-		mapPrim = GetPrimitive( i );
+		const idMapPrimitive *mapPrim = GetPrimitive( i );
 
 		switch( mapPrim->GetType() ) {
 			case idMapPrimitive::TYPE_BRUSH:
-				static_cast<idMapBrush*>(mapPrim)->Write( fp, i, origin );
+				static_cast<const idMapBrush*>(mapPrim)->Write( fp, i, origin );
 				break;
 			case idMapPrimitive::TYPE_PATCH:
-				static_cast<idMapPatch*>(mapPrim)->Write( fp, i, origin );
+				static_cast<const idMapPatch*>(mapPrim)->Write( fp, i, origin );
 				break;
 		}
 	}
@@ -693,18 +668,17 @@ idMapEntity::GetGeometryCRC
 unsigned int idMapEntity::GetGeometryCRC( void ) const {
 	int i;
 	unsigned int crc;
-	idMapPrimitive	*mapPrim;
 
 	crc = 0;
 	for ( i = 0; i < GetNumPrimitives(); i++ ) {
-		mapPrim = GetPrimitive( i );
+		const idMapPrimitive *mapPrim = GetPrimitive( i );
 
 		switch( mapPrim->GetType() ) {
 			case idMapPrimitive::TYPE_BRUSH:
-				crc ^= static_cast<idMapBrush*>(mapPrim)->GetGeometryCRC();
+				crc ^= static_cast<const idMapBrush*>(mapPrim)->GetGeometryCRC();
 				break;
 			case idMapPrimitive::TYPE_PATCH:
-				crc ^= static_cast<idMapPatch*>(mapPrim)->GetGeometryCRC();
+				crc ^= static_cast<const idMapPatch*>(mapPrim)->GetGeometryCRC();
 				break;
 		}
 	}
