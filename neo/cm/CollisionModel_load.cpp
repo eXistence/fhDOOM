@@ -3213,7 +3213,7 @@ idCollisionModelManagerLocal::AccumulateModelInfo
 void idCollisionModelManagerLocal::AccumulateModelInfo( cm_model_t *model ) {
 	int i;
 
-	memset( model, 0, sizeof( *model ) );
+	*model = cm_model_t();
 	// accumulate statistics of all loaded models
 	for ( i = 0; i < numModels; i++ ) {
 		model->numVertices += models[i]->numVertices;

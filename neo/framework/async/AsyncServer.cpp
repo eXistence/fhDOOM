@@ -79,7 +79,9 @@ idAsyncServer::idAsyncServer( void ) {
 	gameFrame = 0;
 	gameTime = 0;
 	gameTimeResidual = 0;
-	memset( challenges, 0, sizeof( challenges ) );
+	for ( challenge_t &c : challenges ) {
+		c = challenge_t();
+	}
 	memset( userCmds, 0, sizeof( userCmds ) );
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		ClearClient( i );
@@ -173,7 +175,9 @@ void idAsyncServer::Spawn( void ) {
 		cvarSystem->ResetFlaggedVariables( CVAR_CHEAT );
 	}
 
-	memset( challenges, 0, sizeof( challenges ) );
+	for ( challenge_t &c : challenges ) {
+		c = challenge_t();
+	}
 	memset( userCmds, 0, sizeof( userCmds ) );
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		ClearClient( i );
@@ -1874,7 +1878,7 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 	clients[clientNum].snapshotSequence = 1;
 
 	// clear the challenge struct so a reconnect from this client IP starts clean
-	memset( &challenges[ ichallenge ], 0, sizeof( challenge_t ) );
+	challenges[ ichallenge ] = challenge_t();
 }
 
 /*

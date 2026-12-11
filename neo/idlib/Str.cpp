@@ -78,41 +78,36 @@ idStr::ReAllocate
 ============
 */
 void idStr::ReAllocate( int amount, bool keepold ) {
-	char	*newbuffer;
-	int		newsize;
-	int		mod;
+	// only called by EnsureAlloced when the current buffer is too small
+	assert( amount > ( IsSmall() ? STR_ALLOC_BASE : HeapSize() ) );
 
-	//assert( data );
-	assert( amount > 0 );
-
-	mod = amount % STR_ALLOC_GRAN;
-	if ( !mod ) {
-		newsize = amount;
-	}
-	else {
-		newsize = amount + STR_ALLOC_GRAN - mod;
-	}
-	alloced = newsize;
+	// round amount up to the next multiple of STR_ALLOC_GRAN (a power of two)
+	const int newsize = ( amount + STR_ALLOC_GRAN - 1 ) & ~( STR_ALLOC_GRAN - 1 );
 
 #ifdef USE_STRING_DATA_ALLOCATOR
-	newbuffer = stringDataAllocator.Alloc( alloced );
+	char *newbuffer = stringDataAllocator.Alloc( newsize );
 #else
-	newbuffer = new char[ alloced ];
+	char *newbuffer = new char[ newsize ];
 #endif
-	if ( keepold && data ) {
-		data[ len ] = '\0';
-		strcpy( newbuffer, data );
-	}
 
-	if ( data && data != baseBuffer ) {
+	// copy the old string before the heap fields overwrite the inline buffer
+	const int newlen = keepold ? Length() : 0;
+	memcpy( newbuffer, c_str(), newlen );
+	newbuffer[ newlen ] = '\0';
+
+	if ( !IsSmall() ) {
+		assert( largeStr.data );
 #ifdef USE_STRING_DATA_ALLOCATOR
-		stringDataAllocator.Free( data );
+		stringDataAllocator.Free( largeStr.data );
 #else
-		delete [] data;
+		delete [] largeStr.data;
 #endif
 	}
 
-	data = newbuffer;
+	largeStr.allocedAndFlag = newsize | 1;
+	largeStr.len = newlen;
+	largeStr.data = newbuffer;
+	assert( !IsSmall() );
 }
 
 /*
@@ -121,13 +116,14 @@ idStr::FreeData
 ============
 */
 void idStr::FreeData( void ) {
-	if ( data && data != baseBuffer ) {
+	if ( !IsSmall() ) {
+		assert( largeStr.data );
 #ifdef USE_STRING_DATA_ALLOCATOR
-		stringDataAllocator.Free( data );
+		stringDataAllocator.Free( largeStr.data );
 #else
-		delete[] data;
+		delete[] largeStr.data;
 #endif
-		data = baseBuffer;
+		Init();
 	}
 }
 
@@ -137,43 +133,18 @@ idStr::operator=
 ============
 */
 void idStr::operator=( const char *text ) {
-	int l;
-	int diff;
-	int i;
-
 	if ( !text ) {
 		// safe behaviour if NULL
-		EnsureAlloced( 1, false );
-		data[ 0 ] = '\0';
-		len = 0;
+		Empty();
 		return;
 	}
 
-	if ( text == data ) {
+	if ( text == c_str() ) {
 		return; // copying same thing
 	}
 
-	// check if we're aliasing
-	if ( text >= data && text <= data + len ) {
-		diff = text - data;
-
-		assert( strlen( text ) < (unsigned)len );
-
-		for ( i = 0; text[ i ]; i++ ) {
-			data[ i ] = text[ i ];
-		}
-
-		data[ i ] = '\0';
-
-		len -= diff;
-
-		return;
-	}
-
-	l = strlen( text );
-	EnsureAlloced( l + 1, false );
-	strcpy( data, text );
-	len = l;
+	// text may point into this string, Assign handles the overlap
+	Assign( text, (int)strlen( text ) );
 }
 
 /*
@@ -450,10 +421,10 @@ returns -1 if not found otherwise the index of the char
 ============
 */
 int idStr::Last( const char c ) const {
-	int i;
+	const char *d = c_str();
 
-	for( i = Length(); i > 0; i-- ) {
-		if ( data[ i - 1 ] == c ) {
+	for( int i = Length(); i > 0; i-- ) {
+		if ( d[ i - 1 ] == c ) {
 			return i - 1;
 		}
 	}
@@ -467,9 +438,16 @@ idStr::StripLeading
 ============
 */
 void idStr::StripLeading( const char c ) {
-	while( data[ 0 ] == c ) {
-		memmove( &data[ 0 ], &data[ 1 ], len );
-		len--;
+	char *d = Data();
+	const int l = Length();
+	int n = 0;
+
+	while( n < l && d[ n ] == c ) {
+		n++;
+	}
+	if ( n > 0 ) {
+		memmove( d, d + n, l - n + 1 );
+		SetLength( l - n );
 	}
 }
 
@@ -479,13 +457,13 @@ idStr::StripLeading
 ============
 */
 void idStr::StripLeading( const char *string ) {
-	int l;
-
-	l = strlen( string );
+	const int l = (int)strlen( string );
 	if ( l > 0 ) {
 		while ( !Cmpn( string, l ) ) {
-			memmove( data, data + l, len - l + 1 );
-			len -= l;
+			char *d = Data();
+			const int curLen = Length();
+			memmove( d, d + l, curLen - l + 1 );
+			SetLength( curLen - l );
 		}
 	}
 }
@@ -496,12 +474,12 @@ idStr::StripLeadingOnce
 ============
 */
 bool idStr::StripLeadingOnce( const char *string ) {
-	int l;
-
-	l = strlen( string );
+	const int l = (int)strlen( string );
 	if ( ( l > 0 ) && !Cmpn( string, l ) ) {
-		memmove( data, data + l, len - l + 1 );
-		len -= l;
+		char *d = Data();
+		const int curLen = Length();
+		memmove( d, d + l, curLen - l + 1 );
+		SetLength( curLen - l );
 		return true;
 	}
 	return false;
@@ -513,11 +491,15 @@ idStr::StripTrailing
 ============
 */
 void idStr::StripTrailing( const char c ) {
-	int i;
+	const int l = Length();
+	char *d = Data();
 
-	for( i = Length(); i > 0 && data[ i - 1 ] == c; i-- ) {
-		data[ i - 1 ] = '\0';
-		len--;
+	int i = l;
+	while ( i > 0 && d[ i - 1 ] == c ) {
+		d[ --i ] = '\0';
+	}
+	if ( i != l ) {
+		SetLength( i );
 	}
 }
 
@@ -527,13 +509,17 @@ idStr::StripLeading
 ============
 */
 void idStr::StripTrailing( const char *string ) {
-	int l;
-
-	l = strlen( string );
+	const int l = (int)strlen( string );
 	if ( l > 0 ) {
-		while ( ( len >= l ) && !Cmpn( string, data + len - l, l ) ) {
-			len -= l;
-			data[len] = '\0';
+		char *d = Data();
+		int curLen = Length();
+		const int oldLen = curLen;
+		while ( ( curLen >= l ) && !Cmpn( string, d + curLen - l, l ) ) {
+			curLen -= l;
+			d[curLen] = '\0';
+		}
+		if ( curLen != oldLen ) {
+			SetLength( curLen );
 		}
 	}
 }
@@ -544,12 +530,12 @@ idStr::StripTrailingOnce
 ============
 */
 bool idStr::StripTrailingOnce( const char *string ) {
-	int l;
+	const int l = (int)strlen( string );
+	const int curLen = Length();
 
-	l = strlen( string );
-	if ( ( l > 0 ) && ( len >= l ) && !Cmpn( string, data + len - l, l ) ) {
-		len -= l;
-		data[len] = '\0';
+	if ( ( l > 0 ) && ( curLen >= l ) && !Cmpn( string, c_str() + curLen - l, l ) ) {
+		Data()[curLen - l] = '\0';
+		SetLength( curLen - l );
 		return true;
 	}
 	return false;
@@ -561,37 +547,36 @@ idStr::Replace
 ============
 */
 void idStr::Replace( const char *old, const char *nw ) {
-	int		oldLen, newLen, i, j, count;
-	idStr	oldString( data );
-
-	oldLen = strlen( old );
-	newLen = strlen( nw );
+	const idStr oldString( c_str() );
+	const int oldLen = (int)strlen( old );
+	const int newLen = (int)strlen( nw );
 
 	// Work out how big the new string will be
-	count = 0;
-	for( i = 0; i < oldString.Length(); i++ ) {
-		if( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
+	int count = 0;
+	for( int i = 0; i < oldString.Length(); i++ ) {
+		if( !idStr::Cmpn( oldString.c_str() + i, old, oldLen ) ) {
 			count++;
 			i += oldLen - 1;
 		}
 	}
 
 	if( count ) {
-		EnsureAlloced( len + ( ( newLen - oldLen ) * count ) + 2, false );
+		char *d = EnsureAlloced( Length() + ( ( newLen - oldLen ) * count ) + 2, false );
 
 		// Replace the old data with the new data
-		for( i = 0, j = 0; i < oldString.Length(); i++ ) {
-			if( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
-				memcpy( data + j, nw, newLen );
+		int j = 0;
+		for( int i = 0; i < oldString.Length(); i++ ) {
+			if( !idStr::Cmpn( oldString.c_str() + i, old, oldLen ) ) {
+				memcpy( d + j, nw, newLen );
 				i += oldLen - 1;
 				j += newLen;
 			} else {
-				data[j] = oldString[i];
+				d[j] = oldString[i];
 				j++;
 			}
 		}
-		data[j] = 0;
-		len = strlen( data );
+		d[j] = 0;
+		SetLength( j );
 	}
 }
 
@@ -601,20 +586,18 @@ idStr::Mid
 ============
 */
 const char *idStr::Mid( int start, int len, idStr &result ) const {
-	int i;
-
 	result.Empty();
 
-	i = Length();
-	if ( i == 0 || len <= 0 || start >= i ) {
+	const int l = Length();
+	if ( l == 0 || len <= 0 || start >= l ) {
 		return NULL;
 	}
 
-	if ( start + len >= i ) {
-		len = i - start;
+	if ( start + len >= l ) {
+		len = l - start;
 	}
 
-	result.Append( &data[ start ], len );
+	result.Append( c_str() + start, len );
 	return result;
 }
 
@@ -624,19 +607,17 @@ idStr::Mid
 ============
 */
 idStr idStr::Mid( int start, int len ) const {
-	int i;
+	const int l = Length();
+	if ( l == 0 || len <= 0 || start >= l ) {
+		return idStr();
+	}
+
+	if ( start + len >= l ) {
+		len = l - start;
+	}
+
 	idStr result;
-
-	i = Length();
-	if ( i == 0 || len <= 0 || start >= i ) {
-		return result;
-	}
-
-	if ( start + len >= i ) {
-		len = i - start;
-	}
-
-	result.Append( &data[ start ], len );
+	result.Append( c_str() + start, len );
 	return result;
 }
 
@@ -646,12 +627,16 @@ idStr::StripTrailingWhitespace
 ============
 */
 void idStr::StripTrailingWhitespace( void ) {
-	int i;
+	const int l = Length();
+	char *d = Data();
 
 	// cast to unsigned char to prevent stripping off high-ASCII characters
-	for( i = Length(); i > 0 && (unsigned char)(data[ i - 1 ]) <= ' '; i-- ) {
-		data[ i - 1 ] = '\0';
-		len--;
+	int i = l;
+	while ( i > 0 && (unsigned char)(d[ i - 1 ]) <= ' ' ) {
+		d[ --i ] = '\0';
+	}
+	if ( i != l ) {
+		SetLength( i );
 	}
 }
 
@@ -664,22 +649,26 @@ Removes the quotes from the beginning and end of the string
 */
 idStr& idStr::StripQuotes ( void )
 {
-	if ( data[0] != '\"' )
+	char *d = Data();
+	int l = Length();
+
+	if ( d[0] != '\"' )
 	{
 		return *this;
 	}
 
 	// Remove the trailing quote first
-	if ( data[len-1] == '\"' )
+	if ( l > 1 && d[l-1] == '\"' )
 	{
-		data[len-1] = '\0';
-		len--;
+		d[l-1] = '\0';
+		l--;
 	}
 
 	// Strip the leading quote now
-	len--;
-	memmove( &data[ 0 ], &data[ 1 ], len );
-	data[len] = '\0';
+	l--;
+	memmove( &d[ 0 ], &d[ 1 ], l );
+	d[l] = '\0';
+	SetLength( l );
 
 	return *this;
 }
@@ -698,14 +687,11 @@ idStr::FileNameHash
 ============
 */
 int idStr::FileNameHash( void ) const {
-	int		i;
-	long	hash;
-	char	letter;
+	const char *d = c_str();
+	long hash = 0;
 
-	hash = 0;
-	i = 0;
-	while( data[i] != '\0' ) {
-		letter = idStr::ToLower( data[i] );
+	for( int i = 0; d[i] != '\0'; i++ ) {
+		char letter = idStr::ToLower( d[i] );
 		if ( letter == '.' ) {
 			break;				// don't include extension
 		}
@@ -713,7 +699,6 @@ int idStr::FileNameHash( void ) const {
 			letter = '/';
 		}
 		hash += (long)(letter)*(i+119);
-		i++;
 	}
 	hash &= (FILE_HASH_SIZE-1);
 	return hash;
@@ -725,11 +710,12 @@ idStr::BackSlashesToSlashes
 ============
 */
 idStr &idStr::BackSlashesToSlashes( void ) {
-	int i;
+	const int l = Length();
+	char *d = Data();
 
-	for ( i = 0; i < len; i++ ) {
-		if ( data[ i ] == '\\' ) {
-			data[ i ] = '/';
+	for ( int i = 0; i < l; i++ ) {
+		if ( d[ i ] == '\\' ) {
+			d[ i ] = '/';
 		}
 	}
 	return *this;
@@ -755,12 +741,12 @@ idStr::StripFileExtension
 ============
 */
 idStr &idStr::StripFileExtension( void ) {
-	int i;
+	char *d = Data();
 
-	for ( i = len-1; i >= 0; i-- ) {
-		if ( data[i] == '.' ) {
-			data[i] = '\0';
-			len = i;
+	for ( int i = Length()-1; i >= 0; i-- ) {
+		if ( d[i] == '.' ) {
+			d[i] = '\0';
+			SetLength( i );
 			break;
 		}
 	}
@@ -773,12 +759,13 @@ idStr::StripAbsoluteFileExtension
 ============
 */
 idStr &idStr::StripAbsoluteFileExtension( void ) {
-	int i;
+	const int l = Length();
+	char *d = Data();
 
-	for ( i = 0; i < len; i++ ) {
-		if ( data[i] == '.' ) {
-			data[i] = '\0';
-			len = i;
+	for ( int i = 0; i < l; i++ ) {
+		if ( d[i] == '.' ) {
+			d[i] = '\0';
+			SetLength( i );
 			break;
 		}
 	}
@@ -792,11 +779,11 @@ idStr::DefaultFileExtension
 ==================
 */
 idStr &idStr::DefaultFileExtension( const char *extension ) {
-	int i;
+	const char *d = c_str();
 
 	// do nothing if the string already has an extension
-	for ( i = len-1; i >= 0; i-- ) {
-		if ( data[i] == '.' ) {
+	for ( int i = Length()-1; i >= 0; i-- ) {
+		if ( d[i] == '.' ) {
 			return *this;
 		}
 	}
@@ -837,32 +824,34 @@ idStr::AppendPath
 ====================
 */
 void idStr::AppendPath( const char *text, int length ) {
-	int pos;
-	int i = 0;
+	if (text && text[0]) {
+		if ( IsAliased( text ) ) {
+			// text would move while this string grows
+			idStr copy;
+			copy.Append( text, length );
+			AppendPath( copy.c_str(), copy.Length() );
+			return;
+		}
 
-	if (text && text[i]) {
-		pos = len;
-		EnsureAlloced( len + length + 2 );
+		int pos = Length();
+		char *d = EnsureAlloced( pos + length + 2 );
 
 		if (pos) {
-			if (data[pos - 1] != '/') {
-				data[pos++] = '/';
+			if (d[pos - 1] != '/') {
+				d[pos++] = '/';
 			}
 		}
-		if (text[i] == '/') {
-			i++;
-		}
-
-		for (; i<length; i++) {
+		// skip a leading slash, the separator is already there
+		for (int i = ( text[0] == '/' ) ? 1 : 0; i<length; i++) {
 			if (text[i] == '\\') {
-				data[pos++] = '/';
+				d[pos++] = '/';
 			}
 			else {
-				data[pos++] = text[i];
+				d[pos++] = text[i];
 			}
 		}
-		len = pos;
-		data[pos] = '\0';
+		d[pos] = '\0';
+		SetLength( pos );
 	}
 }
 

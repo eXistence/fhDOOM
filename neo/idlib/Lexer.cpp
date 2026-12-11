@@ -509,7 +509,7 @@ int idLexer::ReadString( idToken *token, int quote ) {
 			token->AppendDirty( *idLexer::script_p++ );
 		}
 	}
-	token->data[token->len] = '\0';
+	token->Data()[token->Length()] = '\0';
 
 	if ( token->type == TT_LITERAL ) {
 		if ( !(idLexer::flags & LEXFL_ALLOWMULTICHARLITERALS) ) {
@@ -546,7 +546,7 @@ int idLexer::ReadName( idToken *token ) {
 				((idLexer::flags & LEXFL_ONLYSTRINGS) && (c == '-')) ||
 				// if special path name characters are allowed
 				((idLexer::flags & LEXFL_ALLOWPATHNAMES) && (c == '/' || c == '\\' || c == ':' || c == '.')) );
-	token->data[token->len] = '\0';
+	token->Data()[token->Length()] = '\0';
 	//the sub type is the length of the name
 	token->subtype = token->Length();
 	return 1;
@@ -763,7 +763,7 @@ int idLexer::ReadNumber( idToken *token ) {
 			token->subtype |= TT_IPPORT;
 		}
 	}
-	token->data[token->len] = '\0';
+	token->Data()[token->Length()] = '\0';
 	return 1;
 }
 
@@ -796,11 +796,11 @@ int idLexer::ReadPunctuation( idToken *token ) {
 		}
 		if ( !p[l] ) {
 			//
-			token->EnsureAlloced( l+1, false );
+			char *data = token->EnsureAlloced( l+1, false );
 			for ( i = 0; i <= l; i++ ) {
-				token->data[i] = p[i];
+				data[i] = p[i];
 			}
-			token->len = l;
+			token->SetLength( l );
 			//
 			idLexer::script_p += l;
 			token->type = TT_PUNCTUATION;
@@ -836,8 +836,7 @@ int idLexer::ReadToken( idToken *token ) {
 	// save line counter
 	lastline = line;
 	// clear the token stuff
-	token->data[0] = '\0';
-	token->len = 0;
+	token->Empty();
 	// start of the white space
 	whiteSpaceStart_p = script_p;
 	token->whiteSpaceStart_p = script_p;

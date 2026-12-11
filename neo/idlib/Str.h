@@ -75,9 +75,9 @@ const int C_COLOR_BLACK				= '9';
 #define S_COLOR_GRAY				"^8"
 #define S_COLOR_BLACK				"^9"
 
-// make idStr a multiple of 16 bytes long
-// don't make too large to keep memory requirements to a minimum
-const int STR_ALLOC_BASE			= 20;
+// idStr is 32 bytes long: strings of up to STR_ALLOC_BASE - 1 characters are stored inline,
+// longer strings are allocated on the heap in multiples of STR_ALLOC_GRAN bytes
+const int STR_ALLOC_BASE			= 31;
 const int STR_ALLOC_GRAN			= 32;
 
 typedef enum {
@@ -272,7 +272,9 @@ public:
 	friend int			sprintf( idStr &dest, const char *fmt, ... );
 	friend int			vsprintf( idStr &dest, const char *fmt, va_list ap );
 
-	void				ReAllocate( int amount, bool keepold );				// reallocate string data buffer
+						// internal, but must stay public: inline members call them, and game/gamesys/TypeInfo.cpp
+						// compiles with '#define protected public', which changes their MSVC mangled names
+	void				ReAllocate( int amount, bool keepold );				// grow string data buffer, amount must exceed the current size
 	void				FreeData( void );									// free allocated string memory
 
 						// format value in the given measurement with the best unit, returns the best unit
@@ -289,32 +291,120 @@ public:
 	static idStr		FormatNumber( int number );
 
 protected:
-	int					len;
-	char *				data;
-	int					alloced;
-	char				baseBuffer[ STR_ALLOC_BASE ];
+	void				Init( void );										// initialize string using the inline buffer
+	char *				EnsureAlloced( int amount, bool keepold = true );	// ensure string data buffer is large enough, returns it
+	bool				IsSmall( void ) const;								// true if the string is stored in the inline buffer
+	char *				Data( void );										// writable string data
+	void				SetLength( int newLen );							// set the length, the caller writes the trailing zero
 
-	void				Init( void );										// initialize string using base buffer
-	void				EnsureAlloced( int amount, bool keepold = true );	// ensure string data buffer is large anough
+private:
+	// The string lives either in the inline buffer (small) or on the heap (large). The lowest bit of the
+	// first byte tells them apart: a small string keeps len << 1 there, so the bit is clear, while for a
+	// large string that byte is the low byte of 'allocedAndFlag', the heap size (a multiple of
+	// STR_ALLOC_GRAN) with the lowest bit set. This relies on a little-endian byte order.
+	// All zero bytes are a valid empty small string, so a memset to zero leaves a usable idStr.
+	struct smallStr_t {
+		unsigned char	lenAndFlag;
+		char			buffer[ STR_ALLOC_BASE ];
+	};
+
+	struct largeStr_t {
+		int				allocedAndFlag;
+		int				len;
+		char *			data;
+	};
+
+	union {
+		smallStr_t		smallStr;
+		largeStr_t		largeStr;
+	};
+
+	void				Assign( const char *text, int l );					// replace the string with l characters of text, text may overlap
+	void				AppendData( const char *text, int l );				// append l characters of text, text may point into this string
+	bool				IsAliased( const char *text ) const;				// true if text points into this string
+	int					HeapSize( void ) const;								// size of the heap buffer of a large string
 };
+
+static_assert( sizeof( idStr ) == 32, "idStr should be 32 bytes long" );
+static_assert( STR_ALLOC_GRAN >= 2 && ( STR_ALLOC_GRAN & ( STR_ALLOC_GRAN - 1 ) ) == 0, "STR_ALLOC_GRAN must be a power of two for the align-up, and even because the lowest bit marks large strings" );
+static_assert( STR_ALLOC_BASE <= 128, "the length of small strings must fit into 7 bits" );
 
 char *					va( const char *fmt, ... ) id_attribute((format(printf,1,2)));
 
 
-ID_INLINE void idStr::EnsureAlloced( int amount, bool keepold ) {
-	if ( amount > alloced ) {
-		ReAllocate( amount, keepold );
+ID_INLINE bool idStr::IsSmall( void ) const {
+	return ( smallStr.lenAndFlag & 1 ) == 0;
+}
+
+ID_INLINE int idStr::HeapSize( void ) const {
+	assert( !IsSmall() );
+	return largeStr.allocedAndFlag & ~1;
+}
+
+ID_INLINE char *idStr::Data( void ) {
+	return IsSmall() ? smallStr.buffer : largeStr.data;
+}
+
+ID_INLINE void idStr::SetLength( int newLen ) {
+	if ( IsSmall() ) {
+		assert( ( newLen >= 0 ) && ( newLen < STR_ALLOC_BASE ) );
+		smallStr.lenAndFlag = (unsigned char)( newLen << 1 );
+	} else {
+		assert( ( newLen >= 0 ) && ( newLen < HeapSize() ) );
+		largeStr.len = newLen;
 	}
 }
 
+ID_INLINE char *idStr::EnsureAlloced( int amount, bool keepold ) {
+	if ( IsSmall() ) {
+		if ( amount <= STR_ALLOC_BASE ) {
+			return smallStr.buffer;
+		}
+	} else if ( amount <= HeapSize() ) {
+		return largeStr.data;
+	}
+
+	ReAllocate( amount, keepold );
+	return largeStr.data;
+}
+
 ID_INLINE void idStr::Init( void ) {
-	len = 0;
-	alloced = STR_ALLOC_BASE;
-	data = baseBuffer;
-	data[ 0 ] = '\0';
 #ifdef ID_DEBUG_UNINITIALIZED_MEMORY
-	memset( baseBuffer, 0, sizeof( baseBuffer ) );
+	memset( &smallStr, 0, sizeof( smallStr ) );
 #endif
+	smallStr.lenAndFlag = 0;
+	smallStr.buffer[ 0 ] = '\0';
+}
+
+ID_INLINE bool idStr::IsAliased( const char *text ) const {
+	const char *d = c_str();
+	return ( text >= d ) && ( text <= d + Length() );
+}
+
+ID_INLINE void idStr::Assign( const char *text, int l ) {
+	// text can only overlap this string if it is not longer, so this never reallocates an overlapping buffer
+	char *d = EnsureAlloced( l + 1, false );
+	memmove( d, text, l );
+	d[ l ] = '\0';
+	SetLength( l );
+}
+
+ID_INLINE void idStr::AppendData( const char *text, int l ) {
+	const int oldLen = Length();
+	int aliasOffset = -1;
+
+	// the buffer can move when it grows, so remember where text was in this string
+	if ( IsAliased( text ) ) {
+		aliasOffset = (int)( text - c_str() );
+	}
+
+	char *d = EnsureAlloced( oldLen + l + 1 );
+	if ( aliasOffset >= 0 ) {
+		text = d + aliasOffset;
+	}
+	memmove( d + oldLen, text, l );
+	d[ oldLen + l ] = '\0';
+	SetLength( oldLen + l );
 }
 
 ID_INLINE idStr::idStr( void ) {
@@ -322,138 +412,87 @@ ID_INLINE idStr::idStr( void ) {
 }
 
 ID_INLINE idStr::idStr( const idStr &text ) {
-	int l;
-
 	Init();
-	l = text.Length();
-	EnsureAlloced( l + 1 );
-	strcpy( data, text.data );
-	len = l;
+	Assign( text.c_str(), text.Length() );
 }
 
 ID_INLINE idStr::idStr( const idStr &text, int start, int end ) {
-	int i;
-	int l;
+	const int textLen = text.Length();
 
 	Init();
-	if ( end > text.Length() ) {
-		end = text.Length();
+	if ( end > textLen ) {
+		end = textLen;
 	}
-	if ( start > text.Length() ) {
-		start = text.Length();
+	if ( start > textLen ) {
+		start = textLen;
 	} else if ( start < 0 ) {
 		start = 0;
 	}
 
-	l = end - start;
-	if ( l < 0 ) {
-		l = 0;
-	}
-
-	EnsureAlloced( l + 1 );
-
-	for ( i = 0; i < l; i++ ) {
-		data[ i ] = text[ start + i ];
-	}
-
-	data[ l ] = '\0';
-	len = l;
+	Assign( text.c_str() + start, Max( end - start, 0 ) );
 }
 
 ID_INLINE idStr::idStr( const char *text ) {
-	int l;
-
 	Init();
 	if ( text ) {
-		l = strlen( text );
-		EnsureAlloced( l + 1 );
-		strcpy( data, text );
-		len = l;
+		Assign( text, (int)strlen( text ) );
 	}
 }
 
 ID_INLINE idStr::idStr( const char *text, int start, int end ) {
-	int i;
-	int l = strlen( text );
+	const int textLen = (int)strlen( text );
 
 	Init();
-	if ( end > l ) {
-		end = l;
+	if ( end > textLen ) {
+		end = textLen;
 	}
-	if ( start > l ) {
-		start = l;
+	if ( start > textLen ) {
+		start = textLen;
 	} else if ( start < 0 ) {
 		start = 0;
 	}
 
-	l = end - start;
-	if ( l < 0 ) {
-		l = 0;
-	}
-
-	EnsureAlloced( l + 1 );
-
-	for ( i = 0; i < l; i++ ) {
-		data[ i ] = text[ start + i ];
-	}
-
-	data[ l ] = '\0';
-	len = l;
+	Assign( text + start, Max( end - start, 0 ) );
 }
 
 ID_INLINE idStr::idStr( const bool b ) {
 	Init();
-	EnsureAlloced( 2 );
-	data[ 0 ] = b ? '1' : '0';
-	data[ 1 ] = '\0';
-	len = 1;
+	const char c = b ? '1' : '0';
+	Assign( &c, 1 );
 }
 
 ID_INLINE idStr::idStr( const char c ) {
 	Init();
-	EnsureAlloced( 2 );
-	data[ 0 ] = c;
-	data[ 1 ] = '\0';
-	len = 1;
+	Assign( &c, 1 );
 }
 
 ID_INLINE idStr::idStr( const int i ) {
-	char text[ 64 ];
-	int l;
-
 	Init();
-	l = sprintf( text, "%d", i );
-	EnsureAlloced( l + 1 );
-	strcpy( data, text );
-	len = l;
+	char text[ 64 ];
+	const int l = sprintf( text, "%d", i );
+	Assign( text, l );
 }
 
 ID_INLINE idStr::idStr( const unsigned u ) {
-	char text[ 64 ];
-	int l;
-
 	Init();
-	l = sprintf( text, "%u", u );
-	EnsureAlloced( l + 1 );
-	strcpy( data, text );
-	len = l;
+	char text[ 64 ];
+	const int l = sprintf( text, "%u", u );
+	Assign( text, l );
 }
 
 ID_INLINE idStr::idStr( const float f ) {
-	char text[ 64 ];
-	int l;
-
 	Init();
-	l = idStr::snPrintf( text, sizeof( text ), "%f", f );
+	char text[ 64 ];
+	int l = idStr::snPrintf( text, sizeof( text ), "%f", f );
 	while( l > 0 && text[l-1] == '0' ) text[--l] = '\0';
 	while( l > 0 && text[l-1] == '.' ) text[--l] = '\0';
-	EnsureAlloced( l + 1 );
-	strcpy( data, text );
-	len = l;
+	Assign( text, l );
 }
 
 ID_INLINE idStr::~idStr( void ) {
-	FreeData();
+	if ( !IsSmall() ) {
+		FreeData();
+	}
 }
 
 ID_INLINE size_t idStr::Size( void ) const {
@@ -461,7 +500,7 @@ ID_INLINE size_t idStr::Size( void ) const {
 }
 
 ID_INLINE const char *idStr::c_str( void ) const {
-	return data;
+	return IsSmall() ? smallStr.buffer : largeStr.data;
 }
 
 ID_INLINE idStr::operator const char *( void ) {
@@ -473,23 +512,19 @@ ID_INLINE idStr::operator const char *( void ) const {
 }
 
 ID_INLINE char idStr::operator[]( int index ) const {
-	assert( ( index >= 0 ) && ( index <= len ) );
-	return data[ index ];
+	assert( ( index >= 0 ) && ( index <= Length() ) );
+	return c_str()[ index ];
 }
 
 ID_INLINE char &idStr::operator[]( int index ) {
-	assert( ( index >= 0 ) && ( index <= len ) );
-	return data[ index ];
+	assert( ( index >= 0 ) && ( index <= Length() ) );
+	return Data()[ index ];
 }
 
 ID_INLINE void idStr::operator=( const idStr &text ) {
-	int l;
-
-	l = text.Length();
-	EnsureAlloced( l + 1, false );
-	memcpy( data, text.data, l );
-	data[l] = '\0';
-	len = l;
+	if ( this != &text ) {
+		Assign( text.c_str(), text.Length() );
+	}
 }
 
 ID_INLINE idStr operator+( const idStr &a, const idStr &b ) {
@@ -600,17 +635,17 @@ ID_INLINE idStr &idStr::operator+=( const bool a ) {
 }
 
 ID_INLINE bool operator==( const idStr &a, const idStr &b ) {
-	return ( !idStr::Cmp( a.data, b.data ) );
+	return ( !idStr::Cmp( a.c_str(), b.c_str() ) );
 }
 
 ID_INLINE bool operator==( const idStr &a, const char *b ) {
 	assert( b );
-	return ( !idStr::Cmp( a.data, b ) );
+	return ( !idStr::Cmp( a.c_str(), b ) );
 }
 
 ID_INLINE bool operator==( const char *a, const idStr &b ) {
 	assert( a );
-	return ( !idStr::Cmp( a, b.data ) );
+	return ( !idStr::Cmp( a, b.c_str() ) );
 }
 
 ID_INLINE bool operator!=( const idStr &a, const idStr &b ) {
@@ -627,74 +662,70 @@ ID_INLINE bool operator!=( const char *a, const idStr &b ) {
 
 ID_INLINE int idStr::Cmp( const char *text ) const {
 	assert( text );
-	return idStr::Cmp( data, text );
+	return idStr::Cmp( c_str(), text );
 }
 
 ID_INLINE int idStr::Cmpn( const char *text, int n ) const {
 	assert( text );
-	return idStr::Cmpn( data, text, n );
+	return idStr::Cmpn( c_str(), text, n );
 }
 
 ID_INLINE int idStr::CmpPrefix( const char *text ) const {
 	assert( text );
-	return idStr::Cmpn( data, text, strlen( text ) );
+	return idStr::Cmpn( c_str(), text, strlen( text ) );
 }
 
 ID_INLINE int idStr::Icmp( const char *text ) const {
 	assert( text );
-	return idStr::Icmp( data, text );
+	return idStr::Icmp( c_str(), text );
 }
 
 ID_INLINE int idStr::Icmpn( const char *text, int n ) const {
 	assert( text );
-	return idStr::Icmpn( data, text, n );
+	return idStr::Icmpn( c_str(), text, n );
 }
 
 ID_INLINE int idStr::IcmpPrefix( const char *text ) const {
 	assert( text );
-	return idStr::Icmpn( data, text, strlen( text ) );
+	return idStr::Icmpn( c_str(), text, strlen( text ) );
 }
 
 ID_INLINE int idStr::IcmpNoColor( const char *text ) const {
 	assert( text );
-	return idStr::IcmpNoColor( data, text );
+	return idStr::IcmpNoColor( c_str(), text );
 }
 
 ID_INLINE int idStr::IcmpPath( const char *text ) const {
 	assert( text );
-	return idStr::IcmpPath( data, text );
+	return idStr::IcmpPath( c_str(), text );
 }
 
 ID_INLINE int idStr::IcmpnPath( const char *text, int n ) const {
 	assert( text );
-	return idStr::IcmpnPath( data, text, n );
+	return idStr::IcmpnPath( c_str(), text, n );
 }
 
 ID_INLINE int idStr::IcmpPrefixPath( const char *text ) const {
 	assert( text );
-	return idStr::IcmpnPath( data, text, strlen( text ) );
+	return idStr::IcmpnPath( c_str(), text, strlen( text ) );
 }
 
 ID_INLINE int idStr::Length( void ) const {
-	return len;
+	return IsSmall() ? ( smallStr.lenAndFlag >> 1 ) : largeStr.len;
 }
 
 ID_INLINE int idStr::Allocated( void ) const {
-	if ( data != baseBuffer ) {
-		return alloced;
-	} else {
-		return 0;
-	}
+	// the inline buffer is part of sizeof( idStr ), only heap memory counts
+	return IsSmall() ? 0 : HeapSize();
 }
 
 ID_INLINE void idStr::Empty( void ) {
-	EnsureAlloced( 1 );
-	data[ 0 ] = '\0';
-	len = 0;
+	Data()[ 0 ] = '\0';
+	SetLength( 0 );
 }
 
 ID_INLINE bool idStr::IsEmpty( void ) const {
-	return ( idStr::Cmp( data, "" ) == 0 );
+	return ( c_str()[ 0 ] == '\0' );
 }
 
 ID_INLINE void idStr::Clear( void ) {
@@ -703,137 +734,127 @@ ID_INLINE void idStr::Clear( void ) {
 }
 
 ID_INLINE void idStr::Append( const char a ) {
-	EnsureAlloced( len + 2 );
-	data[ len ] = a;
-	len++;
-	data[ len ] = '\0';
+	const int l = Length();
+
+	char *d = EnsureAlloced( l + 2 );
+	d[ l ] = a;
+	d[ l + 1 ] = '\0';
+	SetLength( l + 1 );
 }
 
 ID_INLINE void idStr::Append( const idStr &text ) {
-	int newLen;
-	int i;
+	const int l = Length();
+	const int textLen = text.Length();
 
-	newLen = len + text.Length();
-	EnsureAlloced( newLen + 1 );
-	for ( i = 0; i < text.len; i++ ) {
-		data[ len + i ] = text[ i ];
-	}
-	len = newLen;
-	data[ len ] = '\0';
+	// read text after growing, text may be this string
+	char *d = EnsureAlloced( l + textLen + 1 );
+	memcpy( d + l, text.c_str(), textLen );
+	d[ l + textLen ] = '\0';
+	SetLength( l + textLen );
 }
 
 ID_INLINE void idStr::Append( const char *text ) {
-	int newLen;
-	int i;
-
 	if ( text ) {
-		newLen = len + strlen( text );
-		EnsureAlloced( newLen + 1 );
-		for ( i = 0; text[ i ]; i++ ) {
-			data[ len + i ] = text[ i ];
-		}
-		len = newLen;
-		data[ len ] = '\0';
+		AppendData( text, (int)strlen( text ) );
 	}
 }
 
 ID_INLINE void idStr::Append( const char *text, int l ) {
-	int newLen;
-	int i;
-
-	if ( text && l ) {
-		newLen = len + l;
-		EnsureAlloced( newLen + 1 );
-		for ( i = 0; text[ i ] && i < l; i++ ) {
-			data[ len + i ] = text[ i ];
+	if ( text && l > 0 ) {
+		// stop at a trailing zero within the first l characters
+		int n = 0;
+		while ( n < l && text[ n ] ) {
+			n++;
 		}
-		len = newLen;
-		data[ len ] = '\0';
+		AppendData( text, n );
 	}
 }
 
 ID_INLINE void idStr::Insert( const char a, int index ) {
-	int i, l;
+	const int l = Length();
 
 	if ( index < 0 ) {
 		index = 0;
-	} else if ( index > len ) {
-		index = len;
+	} else if ( index > l ) {
+		index = l;
 	}
 
-	l = 1;
-	EnsureAlloced( len + l + 1 );
-	for ( i = len; i >= index; i-- ) {
-		data[i+l] = data[i];
-	}
-	data[index] = a;
-	len++;
+	char *d = EnsureAlloced( l + 2 );
+	memmove( d + index + 1, d + index, l - index + 1 );
+	d[ index ] = a;
+	SetLength( l + 1 );
 }
 
 ID_INLINE void idStr::Insert( const char *text, int index ) {
-	int i, l;
+	if ( IsAliased( text ) ) {
+		// text would move while this string grows and shifts
+		const idStr copy( text );
+		Insert( copy.c_str(), index );
+		return;
+	}
+
+	const int l = Length();
+	const int textLen = (int)strlen( text );
 
 	if ( index < 0 ) {
 		index = 0;
-	} else if ( index > len ) {
-		index = len;
+	} else if ( index > l ) {
+		index = l;
 	}
 
-	l = strlen( text );
-	EnsureAlloced( len + l + 1 );
-	for ( i = len; i >= index; i-- ) {
-		data[i+l] = data[i];
-	}
-	for ( i = 0; i < l; i++ ) {
-		data[index+i] = text[i];
-	}
-	len += l;
+	char *d = EnsureAlloced( l + textLen + 1 );
+	memmove( d + index + textLen, d + index, l - index + 1 );
+	memcpy( d + index, text, textLen );
+	SetLength( l + textLen );
 }
 
 ID_INLINE void idStr::ToLower( void ) {
-	for (int i = 0; data[i]; i++ ) {
-		if ( CharIsUpper( data[i] ) ) {
-			data[i] += ( 'a' - 'A' );
+	char *d = Data();
+	for ( int i = 0; d[i]; i++ ) {
+		if ( CharIsUpper( d[i] ) ) {
+			d[i] += ( 'a' - 'A' );
 		}
 	}
 }
 
 ID_INLINE void idStr::ToUpper( void ) {
-	for (int i = 0; data[i]; i++ ) {
-		if ( CharIsLower( data[i] ) ) {
-			data[i] -= ( 'a' - 'A' );
+	char *d = Data();
+	for ( int i = 0; d[i]; i++ ) {
+		if ( CharIsLower( d[i] ) ) {
+			d[i] -= ( 'a' - 'A' );
 		}
 	}
 }
 
 ID_INLINE bool idStr::IsNumeric( void ) const {
-	return idStr::IsNumeric( data );
+	return idStr::IsNumeric( c_str() );
 }
 
 ID_INLINE bool idStr::IsColor( void ) const {
-	return idStr::IsColor( data );
+	return idStr::IsColor( c_str() );
 }
 
 ID_INLINE bool idStr::HasLower( void ) const {
-	return idStr::HasLower( data );
+	return idStr::HasLower( c_str() );
 }
 
 ID_INLINE bool idStr::HasUpper( void ) const {
-	return idStr::HasUpper( data );
+	return idStr::HasUpper( c_str() );
 }
 
 ID_INLINE bool idStr::EndsWith(const char* suffix) const {
+	const int l = Length();
 	int suffixLen = strlen(suffix);
-	if (this->len < suffixLen) {
+	if (l < suffixLen) {
 		return false;
 	}
 
-	return strncmp(c_str() + (this->len - suffixLen), suffix, suffixLen) == 0;
+	return strncmp(c_str() + (l - suffixLen), suffix, suffixLen) == 0;
 }
 
 ID_INLINE bool idStr::StartsWith(const char* prefix) const {
 	int prefixLen = strlen(prefix);
-	if (this->len < prefixLen) {
+	if (Length() < prefixLen) {
 		return false;
 	}
 
@@ -842,46 +863,47 @@ ID_INLINE bool idStr::StartsWith(const char* prefix) const {
 
 
 ID_INLINE idStr &idStr::RemoveColors( void ) {
-	idStr::RemoveColors( data );
-	len = Length( data );
+	char *d = Data();
+	idStr::RemoveColors( d );
+	SetLength( Length( d ) );
 	return *this;
 }
 
 ID_INLINE int idStr::LengthWithoutColors( void ) const {
-	return idStr::LengthWithoutColors( data );
+	return idStr::LengthWithoutColors( c_str() );
 }
 
 ID_INLINE void idStr::CapLength( int newlen ) {
-	if ( len <= newlen ) {
+	if ( Length() <= newlen ) {
 		return;
 	}
-	data[ newlen ] = 0;
-	len = newlen;
+	Data()[ newlen ] = 0;
+	SetLength( newlen );
 }
 
 ID_INLINE void idStr::Fill( const char ch, int newlen ) {
-	EnsureAlloced( newlen + 1 );
-	len = newlen;
-	memset( data, ch, len );
-	data[ len ] = 0;
+	char *d = EnsureAlloced( newlen + 1, false );
+	memset( d, ch, newlen );
+	d[ newlen ] = 0;
+	SetLength( newlen );
 }
 
 ID_INLINE int idStr::Find( const char c, int start, int end ) const {
 	if ( end == -1 ) {
-		end = len;
+		end = Length();
 	}
-	return idStr::FindChar( data, c, start, end );
+	return idStr::FindChar( c_str(), c, start, end );
 }
 
 ID_INLINE int idStr::Find( const char *text, bool casesensitive, int start, int end ) const {
 	if ( end == -1 ) {
-		end = len;
+		end = Length();
 	}
-	return idStr::FindText( data, text, casesensitive, start, end );
+	return idStr::FindText( c_str(), text, casesensitive, start, end );
 }
 
 ID_INLINE bool idStr::Filter( const char *filter, bool casesensitive ) const {
-	return idStr::Filter( filter, data, casesensitive );
+	return idStr::Filter( filter, c_str(), casesensitive );
 }
 
 ID_INLINE const char *idStr::Left( int len, idStr &result ) const {
@@ -918,7 +940,7 @@ ID_INLINE void idStr::Strip( const char *string ) {
 }
 
 ID_INLINE bool idStr::CheckExtension( const char *ext ) {
-	return idStr::CheckExtension( data, ext );
+	return idStr::CheckExtension( c_str(), ext );
 }
 
 ID_INLINE int idStr::Length( const char *s ) {
@@ -1038,7 +1060,7 @@ ID_INLINE char idStr::ColorIndex( int c ) {
 }
 
 ID_INLINE int idStr::DynamicMemoryUsed() const {
-	return ( data == baseBuffer ) ? 0 : alloced;
+	return Allocated();
 }
 
 #endif /* !__STR_H__ */

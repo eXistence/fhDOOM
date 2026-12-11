@@ -158,8 +158,10 @@ ID_INLINE int idToken::WhiteSpaceBeforeToken( void ) const {
 }
 
 ID_INLINE void idToken::AppendDirty( const char a ) {
-	EnsureAlloced( len + 2, true );
-	data[len++] = a;
+	const int l = Length();
+	char *d = EnsureAlloced( l + 2, true );
+	d[l] = a;
+	SetLength( l + 1 );
 }
 
 #endif /* !__TOKEN_H__ */
