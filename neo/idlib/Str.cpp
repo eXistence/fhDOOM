@@ -1665,6 +1665,8 @@ void idStr::ShowMemoryUsage_f( const idCmdArgs &args ) {
 	idLib::common->Printf( "%6d KB string memory (%d KB free in %d blocks, %d empty base blocks)\n",
 		stringDataAllocator.GetBaseBlockMemory() >> 10, stringDataAllocator.GetFreeBlockMemory() >> 10,
 			stringDataAllocator.GetNumFreeBlocks(), stringDataAllocator.GetNumEmptyBaseBlocks() );
+	idLib::common->Printf( "%d string allocations, %d string frees, %d string resizes\n",
+	                       stringDataAllocator.GetNumAllocs(), stringDataAllocator.GetNumFrees(), stringDataAllocator.GetNumResizes() );
 #endif
 }
 

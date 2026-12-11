@@ -403,6 +403,9 @@ public:
 	void							Free( type *ptr );
 	const char *					CheckMemory( const type *ptr ) const;
 
+	int								GetNumAllocs( void ) const { return numAllocs; }
+	int								GetNumFrees( void ) const { return numFrees; }
+	int								GetNumResizes( void ) const { return numResizes; }
 	int								GetNumBaseBlocks( void ) const { return numBaseBlocks; }
 	int								GetBaseBlockMemory( void ) const { return baseBlockMemory; }
 	int								GetNumUsedBlocks( void ) const { return numUsedBlocks; }
