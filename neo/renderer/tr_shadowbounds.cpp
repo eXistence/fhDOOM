@@ -445,13 +445,14 @@ void clip_segments(const polyhedron & ph, MySegments & is, MySegments & os)
                 discard = true;
                 break;
 
+            // vector * scalar, because MSVC 19.52 (/fp:fast) crashes on -db * rdw * a + da * rdw * b
             case 2:
-                c = -db * rdw * a + da * rdw * b;
+                c = a * ( -db * rdw ) + b * ( da * rdw );
                 a = c;
                 break;
 
             case 1:
-                c = -db * rdw * a + da * rdw * b;
+                c = a * ( -db * rdw ) + b * ( da * rdw );
                 b = c;
                 break;
 
