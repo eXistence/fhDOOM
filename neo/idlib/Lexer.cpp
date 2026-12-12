@@ -515,7 +515,8 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::script_p++;
 			} while ( *idLexer::script_p != quote && *idLexer::script_p != '\0' && *idLexer::script_p != '\n' &&
 					( *idLexer::script_p != '\\' || !escapeChars ) );
-			token->Append( run, idLexer::script_p - run );
+			// the run stops at a '\0', so it can skip the check in Append
+			token->AppendData( run, (int)( idLexer::script_p - run ) );
 		}
 	}
 
@@ -558,7 +559,7 @@ int idLexer::ReadName( idToken *token ) {
 				// if special path name characters are allowed
 				((idLexer::flags & LEXFL_ALLOWPATHNAMES) && (c == '/' || c == '\\' || c == ':' || c == '.')) );
 
-	token->Append( firstChar, idLexer::script_p - firstChar );
+	token->AppendData( firstChar, (int)( idLexer::script_p - firstChar ) );
 	
 	//the sub type is the length of the name
 	token->subtype = token->Length();
@@ -691,7 +692,8 @@ int idLexer::ReadNumber( idToken *token ) {
 					token->subtype |= TT_NAN;
 					c2++;
 				}
-				for ( i = 0; i < c2; i++ ) {
+				// stop at the end of the script, the number is appended without checking for a '\0'
+				for ( i = 0; i < c2 && c != '\0'; i++ ) {
 					c = *(++idLexer::script_p);
 				}
 				while( c >= '0' && c <= '9' ) {
@@ -719,7 +721,7 @@ int idLexer::ReadNumber( idToken *token ) {
 	}
 
 	// the number up to here, the precision and type suffixes below are not part of the token
-	token->Append( firstChar, idLexer::script_p - firstChar );
+	token->AppendData( firstChar, (int)( idLexer::script_p - firstChar ) );
 
 	if ( token->subtype & TT_FLOAT ) {
 		if ( c > ' ' ) {
@@ -768,7 +770,7 @@ int idLexer::ReadNumber( idToken *token ) {
 			do {
 				c = *(++idLexer::script_p);
 			} while( c >= '0' && c <= '9' );
-			token->Append( portStart, idLexer::script_p - portStart );
+			token->AppendData( portStart, (int)( idLexer::script_p - portStart ) );
 			token->subtype |= TT_IPPORT;
 		}
 	}

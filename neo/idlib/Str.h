@@ -296,6 +296,7 @@ protected:
 	bool				IsSmall( void ) const;								// true if the string is stored in the inline buffer
 	char *				Data( void );										// writable string data
 	void				SetLength( int newLen );							// set the length, the caller writes the trailing zero
+	void				AppendData( const char *text, int l );				// append l characters of text without a '\0' among them, text may point into this string
 
 private:
 	// The string lives either in the inline buffer (small) or on the heap (large). The lowest bit of the
@@ -320,7 +321,6 @@ private:
 	};
 
 	void				Assign( const char *text, int l );					// replace the string with l characters of text, text may overlap
-	void				AppendData( const char *text, int l );				// append l characters of text, text may point into this string
 	bool				IsAliased( const char *text ) const;				// true if text points into this string
 	int					HeapSize( void ) const;								// size of the heap buffer of a large string
 };
@@ -390,6 +390,7 @@ ID_INLINE void idStr::Assign( const char *text, int l ) {
 }
 
 ID_INLINE void idStr::AppendData( const char *text, int l ) {
+	assert( memchr( text, '\0', l ) == NULL );
 	const int oldLen = Length();
 	int aliasOffset = -1;
 
