@@ -444,16 +444,19 @@ int idLexer::ReadString( idToken *token, int quote ) {
 		token->type = TT_LITERAL;
 	}
 
+	const bool escapeChars = !( idLexer::flags & LEXFL_NOSTRINGESCAPECHARS );
+
 	// leading quote
 	idLexer::script_p++;
 
 	while(1) {
 		// if there is an escape character and escape characters are allowed
-		if (*idLexer::script_p == '\\' && !(idLexer::flags & LEXFL_NOSTRINGESCAPECHARS)) {
+		if ( *idLexer::script_p == '\\' && escapeChars ) {
 			if ( !idLexer::ReadEscapeCharacter( &ch ) ) {
 				return 0;
 			}
-			token->AppendDirty( ch );
+			// Append( char ) also keeps a '\0'
+			token->Append( ch );
 		}
 		// if a trailing quote
 		else if (*idLexer::script_p == quote) {
@@ -506,10 +509,15 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::Error( "newline inside string" );
 				return 0;
 			}
-			token->AppendDirty( *idLexer::script_p++ );
+			// append the run of plain characters up to the next quote, escape character or line end at once
+			const char *run = idLexer::script_p;
+			do {
+				idLexer::script_p++;
+			} while ( *idLexer::script_p != quote && *idLexer::script_p != '\0' && *idLexer::script_p != '\n' &&
+					( *idLexer::script_p != '\\' || !escapeChars ) );
+			token->Append( run, idLexer::script_p - run );
 		}
 	}
-	token->Data()[token->Length()] = '\0';
 
 	if ( token->type == TT_LITERAL ) {
 		if ( !(idLexer::flags & LEXFL_ALLOWMULTICHARLITERALS) ) {
@@ -535,8 +543,11 @@ int idLexer::ReadName( idToken *token ) {
 	char c;
 
 	token->type = TT_NAME;
+
+	const char *firstChar = idLexer::script_p;	
+
 	do {
-		token->AppendDirty( *idLexer::script_p++ );
+		idLexer::script_p++;
 		c = *idLexer::script_p;
 	} while ((c >= 'a' && c <= 'z') ||
 				(c >= 'A' && c <= 'Z') ||
@@ -546,7 +557,9 @@ int idLexer::ReadName( idToken *token ) {
 				((idLexer::flags & LEXFL_ONLYSTRINGS) && (c == '-')) ||
 				// if special path name characters are allowed
 				((idLexer::flags & LEXFL_ALLOWPATHNAMES) && (c == '/' || c == '\\' || c == ':' || c == '.')) );
-	token->Data()[token->Length()] = '\0';
+
+	token->Append( firstChar, idLexer::script_p - firstChar );
+	
 	//the sub type is the length of the name
 	token->subtype = token->Length();
 	return 1;
@@ -584,39 +597,40 @@ int idLexer::ReadNumber( idToken *token ) {
 	token->floatvalue = 0;
 
 	c = *idLexer::script_p;
-	c2 = *(idLexer::script_p + 1);
+	c2 = *(idLexer::script_p + 1);	
+
+	const char * const firstChar = idLexer::script_p;		
 
 	if ( c == '0' && c2 != '.' ) {
 		// check for a hexadecimal number
 		if ( c2 == 'x' || c2 == 'X' ) {
-			token->AppendDirty( *idLexer::script_p++ );
-			token->AppendDirty( *idLexer::script_p++ );
+			idLexer::script_p += 2;
+
 			c = *idLexer::script_p;
 			while((c >= '0' && c <= '9') ||
 						(c >= 'a' && c <= 'f') ||
-						(c >= 'A' && c <= 'F')) {
-				token->AppendDirty( c );
+						(c >= 'A' && c <= 'F')) {				
 				c = *(++idLexer::script_p);
 			}
+			
 			token->subtype = TT_HEX | TT_INTEGER;
 		}
 		// check for a binary number
 		else if ( c2 == 'b' || c2 == 'B' ) {
-			token->AppendDirty( *idLexer::script_p++ );
-			token->AppendDirty( *idLexer::script_p++ );
+			idLexer::script_p += 2;
+
 			c = *idLexer::script_p;
 			while( c == '0' || c == '1' ) {
-				token->AppendDirty( c );
 				c = *(++idLexer::script_p);
 			}
 			token->subtype = TT_BINARY | TT_INTEGER;
 		}
 		// its an octal number
 		else {
-			token->AppendDirty( *idLexer::script_p++ );
+			idLexer::script_p += 1;
+			
 			c = *idLexer::script_p;
-			while( c >= '0' && c <= '7' ) {
-				token->AppendDirty( c );
+			while( c >= '0' && c <= '7' ) {				
 				c = *(++idLexer::script_p);
 			}
 			token->subtype = TT_OCTAL | TT_INTEGER;
@@ -634,7 +648,6 @@ int idLexer::ReadNumber( idToken *token ) {
 			else {
 				break;
 			}
-			token->AppendDirty( c );
 			c = *(++idLexer::script_p);
 		}
 		if( c == 'e' && dot == 0) {
@@ -646,19 +659,15 @@ int idLexer::ReadNumber( idToken *token ) {
 			token->subtype = TT_DECIMAL | TT_FLOAT;
 			// check for floating point exponent
 			if ( c == 'e' ) {
-				//Append the e so that GetFloatValue code works
-				token->AppendDirty( c );
+				// the exponent is part of the token so that GetFloatValue works
 				c = *(++idLexer::script_p);
 				if ( c == '-' ) {
-					token->AppendDirty( c );
 					c = *(++idLexer::script_p);
 				}
 				else if ( c == '+' ) {
-					token->AppendDirty( c );
 					c = *(++idLexer::script_p);
 				}
 				while( c >= '0' && c <= '9' ) {
-					token->AppendDirty( c );
 					c = *(++idLexer::script_p);
 				}
 			}
@@ -683,16 +692,13 @@ int idLexer::ReadNumber( idToken *token ) {
 					c2++;
 				}
 				for ( i = 0; i < c2; i++ ) {
-					token->AppendDirty( c );
 					c = *(++idLexer::script_p);
 				}
 				while( c >= '0' && c <= '9' ) {
-					token->AppendDirty( c );
 					c = *(++idLexer::script_p);
 				}
 				if ( !(idLexer::flags & LEXFL_ALLOWFLOATEXCEPTIONS) ) {
-					token->AppendDirty( 0 );	// zero terminate for c_str
-					idLexer::Error( "parsed %s", token->c_str() );
+					idLexer::Error( "parsed %.*s", (int)( idLexer::script_p - firstChar ), firstChar );
 				}
 			}
 		}
@@ -711,6 +717,9 @@ int idLexer::ReadNumber( idToken *token ) {
 			token->subtype = TT_DECIMAL | TT_INTEGER;
 		}
 	}
+
+	// the number up to here, the precision and type suffixes below are not part of the token
+	token->Append( firstChar, idLexer::script_p - firstChar );
 
 	if ( token->subtype & TT_FLOAT ) {
 		if ( c > ' ' ) {
@@ -754,16 +763,15 @@ int idLexer::ReadNumber( idToken *token ) {
 	}
 	else if ( token->subtype & TT_IPADDRESS ) {
 		if ( c == ':' ) {
-			token->AppendDirty( c );
-			c = *(++idLexer::script_p);
-			while( c >= '0' && c <= '9' ) {
-				token->AppendDirty( c );
+			// the colon and the port number
+			const char * const portStart = idLexer::script_p;
+			do {
 				c = *(++idLexer::script_p);
-			}
+			} while( c >= '0' && c <= '9' );
+			token->Append( portStart, idLexer::script_p - portStart );
 			token->subtype |= TT_IPPORT;
 		}
 	}
-	token->Data()[token->Length()] = '\0';
 	return 1;
 }
 
