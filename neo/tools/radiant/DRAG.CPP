@@ -596,7 +596,7 @@ static void MoveSelection( const idVec3 &orgMove ) {
 		if (g_qeglobals.d_select_mode == sel_vertex) {
 			success = true;
 			for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
-				success &= Brush_MoveVertex(selected_brushes.next, *g_qeglobals.d_move_points[0], move, end, true);
+				success &= Brush_MoveVertex(b, *g_qeglobals.d_move_points[0], move, end, true);
 			}
 
 			// if (success)
