@@ -972,29 +972,16 @@ Brush_MoveVertexes
 #define TINY_EPSILON	0.0325f
 
 int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVec3 &end, bool bSnap) {
-	face_t		*f, *face, *newface, *lastface, *nextface;
-	face_t		*movefaces[MAX_MOVE_FACES];
-	int			movefacepoints[MAX_MOVE_FACES];
-	idWinding	*w, tmpw(3);
-	idVec3		start, mid;
-	idPlane		plane;
-	int			i, j, k, nummovefaces, result, done;
-	float		dot, front, back, frac, smallestfrac;
-
-	result = true;
-	tmpw.SetNumPoints( 3 );
-	VectorCopy(vertex, start);
-	VectorAdd(vertex, delta, end);
+	idVec3 start = vertex;
+	end = vertex + delta;
 
 	// snap or not?
 	//
 	if (bSnap) {
-		for (i = 0; i < 3; i++) {
+		for ( int i = 0; i < 3; i++ ) {
 			end[i] = floor( end[i] / 0.125f + 0.5f ) * 0.125f;
 		}
 	}
-
-	VectorCopy(end, mid);
 
 	// if the start and end are the same
 	if ( start.Compare( end, TINY_EPSILON ) ) {
@@ -1002,34 +989,37 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 	}
 
 	// the end point may not be the same as another vertex
-	for ( face = b->brush_faces; face; face = face->next ) {
-		w = face->face_winding;
+	for ( face_t *face = b->brush_faces; face; face = face->next ) {
+		const idWinding *w = face->face_winding;
 		if (!w) {
 			continue;
 		}
 
-		for (i = 0; i < w->GetNumPoints(); i++) {
+		for ( int i = 0; i < w->GetNumPoints(); i++ ) {
 			if ( end.Compare( (*w)[i].ToVec3(), TINY_EPSILON ) ) {
-				VectorCopy(vertex, end);
+				end = vertex;
 				return false;
 			}
 		}
 	}
 
-	done = false;
+	bool result = true;
+	bool done = false;
 	while (!done) {
 		//
 		// chop off triangles from all brush faces that use the to be moved vertex store
 		// pointers to these chopped off triangles in movefaces[]
 		//
-		nummovefaces = 0;
-		for (face = b->brush_faces; face; face = face->next) {
-			w = face->face_winding;
-			if (!w) {
+		face_t *movefaces[MAX_MOVE_FACES];
+		int movefacepoints[MAX_MOVE_FACES];
+		int nummovefaces = 0;
+		for ( face_t *face = b->brush_faces; face; face = face->next ) {
+			if ( !face->face_winding ) {
 				continue;
-			}
+			};
+			idWinding *w = face->face_winding;			
 
-			for (i = 0; i < w->GetNumPoints(); i++) {
+			for ( int i = 0; i < w->GetNumPoints(); i++ ) {
 				if ( start.Compare( (*w)[i].ToVec3(), TINY_EPSILON ) ) {
 					if (face->face_winding->GetNumPoints() <= 3) {
 						movefacepoints[nummovefaces] = i;
@@ -1037,29 +1027,32 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						break;
 					}
 
-					dot = DotProduct(end, face->plane) + face->plane[3];
+					// get the original
+					face_t *original = face;
+					while ( original->original ) {
+						original = original->original;
+					}
+
+					const float distanceToPlane = face->plane.Distance( end );
 
 					// if the end point is in front of the face plane
-					//if ( dot > 0.1f ) {
-					if ( dot > TINY_EPSILON ) {
+					if ( distanceToPlane > TINY_EPSILON ) {
 						// fanout triangle subdivision
-						for (k = i; k < i + w->GetNumPoints() - 3; k++) {
-							VectorCopy((*w)[i], tmpw[0]);
-							VectorCopy((*w)[(k + 1) % w->GetNumPoints()], tmpw[1]);
-							VectorCopy((*w)[(k + 2) % w->GetNumPoints()], tmpw[2]);
-							newface = Face_Clone(face);
-
-							// get the original
-							for (f = face; f->original; f = f->original) {};
-
-							newface->original = f;
+						for ( int k = i; k < i + w->GetNumPoints() - 3; k++ ) {
+							const idVec3 triangle[3] = {
+								(*w)[i].ToVec3(),
+								(*w)[(k + 1) % w->GetNumPoints()].ToVec3(),
+								(*w)[(k + 2) % w->GetNumPoints()].ToVec3()
+							};
+							face_t *newface = Face_Clone(face);
+							newface->original = original;
 
 							// store the new winding
 							if (newface->face_winding) {
 								delete newface->face_winding;
 							}
 
-							newface->face_winding = tmpw.Copy();
+							newface->face_winding = new idWinding( triangle, 3 );
 
 							// get the texture
 							newface->d_texture = Texture_ForName(newface->texdef.name);
@@ -1074,11 +1067,13 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						}
 
 						// give the original face a new winding
-						VectorCopy((*w)[(i - 2 + w->GetNumPoints()) % w->GetNumPoints()], tmpw[0]);
-						VectorCopy((*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()], tmpw[1]);
-						VectorCopy((*w)[i], tmpw[2]);
+						const idVec3 triangle[3] = {
+							(*w)[(i - 2 + w->GetNumPoints()) % w->GetNumPoints()].ToVec3(),
+							(*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()].ToVec3(),
+							(*w)[i].ToVec3()
+						};
 						delete face->face_winding;
-						face->face_winding = tmpw.Copy();
+						face->face_winding = new idWinding( triangle, 3 );
 
 						// add the original face to the move faces
 						movefacepoints[nummovefaces] = 2;
@@ -1086,33 +1081,31 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 					}
 					else {
 						// chop a triangle off the face
-						VectorCopy((*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()], tmpw[0]);
-						VectorCopy((*w)[i], tmpw[1]);
-						VectorCopy((*w)[(i + 1) % w->GetNumPoints()], tmpw[2]);
+						const idVec3 triangle[3] = {
+							(*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()].ToVec3(),
+							(*w)[i].ToVec3(),
+							(*w)[(i + 1) % w->GetNumPoints()].ToVec3()
+						};
 
 						// remove the point from the face winding
 						w->RemovePoint( i );
 
 						// get texture crap right
 						Face_SetColor(b, face, 1.0);
-						for (j = 0; j < w->GetNumPoints(); j++) {
+						for ( int j = 0; j < w->GetNumPoints(); j++ ) {
 							EmitTextureCoordinates( (*w)[j], face->d_texture, face );
 						}
 
 						// make a triangle face
-						newface = Face_Clone(face);
-
-						// get the original
-						for (f = face; f->original; f = f->original) {};
-
-						newface->original = f;
+						face_t *newface = Face_Clone(face);
+						newface->original = original;
 
 						// store the new winding
 						if (newface->face_winding) {
 							delete newface->face_winding;
 						}
 
-						newface->face_winding = tmpw.Copy();
+						newface->face_winding = new idWinding( triangle, 3 );
 
 						// get the texture
 						newface->d_texture = Texture_ForName(newface->texdef.name);
@@ -1133,10 +1126,11 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		// vertex
 		//
 		done = true;
-		VectorCopy(end, mid);
-		smallestfrac = 1;
-		for (face = b->brush_faces; face; face = face->next) {
+		idVec3 mid = end;
+		float smallestfrac = 1;
+		for ( face_t *face = b->brush_faces; face; face = face->next ) {
 			// check if there is a move face that has this face as the original
+			int i;
 			for (i = 0; i < nummovefaces; i++) {
 				if (movefaces[i]->original == face) {
 					break;
@@ -1148,6 +1142,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			}
 
 			// check if the original is not a move face itself
+			int j;
 			for (j = 0; j < nummovefaces; j++) {
 				if (face == movefaces[j]) {
 					break;
@@ -1155,36 +1150,35 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			}
 
 			// if the original is not a move face itself
+			idPlane plane;
 			if (j >= nummovefaces) {
-				memcpy(&plane, &movefaces[i]->original->plane, sizeof(plane));
+				plane = face->plane;
 			}
 			else {
-				k = movefacepoints[j];
-				w = movefaces[j]->face_winding;
-				VectorCopy((*w)[(k + 1) % w->GetNumPoints()], tmpw[0]);
-				VectorCopy((*w)[(k + 2) % w->GetNumPoints()], tmpw[1]);
+				// the original is cut into move faces too, so rebuild its plane from three of their points that don't move
+				const idWinding *w = movefaces[j]->face_winding;
+				int k = movefacepoints[j];
+				const idVec3 p0 = (*w)[(k + 1) % w->GetNumPoints()].ToVec3();
+				const idVec3 p1 = (*w)[(k + 2) % w->GetNumPoints()].ToVec3();
 
-				k = movefacepoints[i];
 				w = movefaces[i]->face_winding;
-				VectorCopy((*w)[(k + 1) % w->GetNumPoints()], tmpw[2]);
+				k = movefacepoints[i];
+				idVec3 p2 = (*w)[(k + 1) % w->GetNumPoints()].ToVec3();
 
-				if ( !plane.FromPoints( tmpw[0].ToVec3(), tmpw[1].ToVec3(), tmpw[2].ToVec3(), false ) ) {
-					VectorCopy((*w)[(k + 2) % w->GetNumPoints()], tmpw[2]);
-					if ( !plane.FromPoints( tmpw[0].ToVec3(), tmpw[1].ToVec3(), tmpw[2].ToVec3() ), false ) {
+				if ( !plane.FromPoints( p0, p1, p2, false ) ) {
+					p2 = (*w)[(k + 2) % w->GetNumPoints()].ToVec3();
+					if ( !plane.FromPoints( p0, p1, p2 ), false ) {
 						// this should never happen otherwise the face merge did
 						// a crappy job a previous pass
 						continue;
 					}
 				}
-				plane[0] = -plane[0];
-				plane[1] = -plane[1];
-				plane[2] = -plane[2];
-				plane[3] = -plane[3];
+				plane = -plane;
 			}
 
 			// now we've got the plane to check against
-			front = DotProduct(start, plane) + plane[3];
-			back = DotProduct(end, plane) + plane[3];
+			const float front = plane.Distance( start );
+			const float back = plane.Distance( end );
 
 			// if the whole move is at one side of the plane
 			if (front < TINY_EPSILON && back < TINY_EPSILON) {
@@ -1201,11 +1195,9 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			}
 
 			// ok first only move till the plane is hit
-			frac = front / (front - back);
+			const float frac = front / (front - back);
 			if (frac < smallestfrac) {
-				mid[0] = start[0] + (end[0] - start[0]) * frac;
-				mid[1] = start[1] + (end[1] - start[1]) * frac;
-				mid[2] = start[2] + (end[2] - start[2]) * frac;
+				mid = start + ( end - start ) * frac;
 				smallestfrac = frac;
 			}
 
@@ -1213,13 +1205,13 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		}
 
 		// move the vertex
-		for (i = 0; i < nummovefaces; i++) {
+		for ( int i = 0; i < nummovefaces; i++ ) {
 			// move vertex to end position
-			VectorCopy( mid, (*movefaces[i]->face_winding)[movefacepoints[i]] );
+			(*movefaces[i]->face_winding)[movefacepoints[i]].ToVec3() = mid;
 
 			// create new face plane
-			for (j = 0; j < 3; j++) {
-				VectorCopy( (*movefaces[i]->face_winding)[j], movefaces[i]->planepts[j] );
+			for ( int j = 0; j < 3; j++ ) {
+				movefaces[i]->planepts[j] = (*movefaces[i]->face_winding)[j].ToVec3();
 			}
 
 			Face_MakePlane( movefaces[i] );
@@ -1230,37 +1222,38 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 
 		// if the brush is no longer convex
 		if (!result || !Brush_Convex(b)) {
-			for (i = 0; i < nummovefaces; i++) {
+			for ( int i = 0; i < nummovefaces; i++ ) {
 				// move the vertex back to the initial position
-				VectorCopy( start, (*movefaces[i]->face_winding)[movefacepoints[i]] );
+				(*movefaces[i]->face_winding)[movefacepoints[i]].ToVec3() = start;
 
 				// create new face plane
-				for (j = 0; j < 3; j++) {
-					VectorCopy( (*movefaces[i]->face_winding)[j], movefaces[i]->planepts[j] );
+				for ( int j = 0; j < 3; j++ ) {
+					movefaces[i]->planepts[j] = (*movefaces[i]->face_winding)[j].ToVec3();
 				}
 
 				Face_MakePlane(movefaces[i]);
 			}
 
 			result = false;
-			VectorCopy(start, end);
+			end = start;
 			done = true;
 		}
 		else {
-			VectorCopy(mid, start);
+			start = mid;
 		}
 
 		// get texture crap right
-		for (i = 0; i < nummovefaces; i++) {
+		for ( int i = 0; i < nummovefaces; i++ ) {
 			Face_SetColor( b, movefaces[i], 1.0f );
-			for (j = 0; j < movefaces[i]->face_winding->GetNumPoints(); j++) {
+			for ( int j = 0; j < movefaces[i]->face_winding->GetNumPoints(); j++ ) {
 				EmitTextureCoordinates( (*movefaces[i]->face_winding)[j], movefaces[i]->d_texture, movefaces[i] );
 			}
 		}
 
 		// now try to merge faces with their original faces
-		lastface = NULL;
-		for (face = b->brush_faces; face; face = nextface) {
+		face_t *lastface = NULL;
+		face_t *nextface = NULL;
+		for ( face_t *face = b->brush_faces; face; face = nextface ) {
 			nextface = face->next;
 			if (!face->original) {
 				lastface = face;
@@ -1272,18 +1265,18 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 				continue;
 			}
 
-			w = face->face_winding->TryMerge( *face->original->face_winding, face->plane.Normal(), true );
-			if (!w) {
+			idWinding *merged = face->face_winding->TryMerge( *face->original->face_winding, face->plane.Normal(), true );
+			if (!merged) {
 				lastface = face;
 				continue;
 			}
 
 			delete face->original->face_winding;
-			face->original->face_winding = w;
+			face->original->face_winding = merged;
 
 			// get texture crap right
 			Face_SetColor( b, face->original, 1.0f );
-			for (j = 0; j < face->original->face_winding->GetNumPoints(); j++) {
+			for ( int j = 0; j < face->original->face_winding->GetNumPoints(); j++ ) {
 				EmitTextureCoordinates( (*face->original->face_winding)[j], face->original->d_texture, face->original);
 			}
 
@@ -1298,6 +1291,9 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			Face_Free(face);
 		}
 	}
+
+
+
 
 	return result;
 }
