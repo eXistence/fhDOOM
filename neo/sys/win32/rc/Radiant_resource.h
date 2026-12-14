@@ -116,7 +116,6 @@
 #define IDC_EDIT_AUTOSAVE               10248
 #define IDC_CHK_FLAT                    10249
 #define IDC_CHECK_NEWMAPFORMAT          10250
-#define IDC_BTN_APPLYTEXTURESTUFF       10251
 #define IDC_BTN_PLAY                    10253
 #define IDC_BTN_ADD                     10254
 #define IDC_BTN_ADDTARGET               10257
