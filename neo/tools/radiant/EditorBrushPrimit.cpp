@@ -102,17 +102,13 @@ void ComputeAxisBase(idVec3 &normal, idVec3D &texS, idVec3D &texT) {
 	texT[2] = -cos(RotY);
 }
 
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void FaceToBrushPrimitFace(face_t *f) {
-	idVec3D	texX, texY;
-	idVec3D	proj;
-
-	// ST of (0,0) (1,0) (0,1)
-	idVec5	ST[3];	// [ point index ] [ xyz ST ]
-
+//
+// =======================================================================================================================
+//    convert a Quake style shift, rotate and scale on the face to its brush primitive texture matrix, the face's plane
+//    and d_texture must be set
+// =======================================================================================================================
+//
+void FaceToBrushPrimitFace(face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale) {
 #ifdef _DEBUG
 	if (f->plane[0] == 0.0f && f->plane[1] == 0.0f && f->plane[2] == 0.0f) {
 		common->Printf("Warning : f->plane.normal is (0,0,0) in FaceToBrushPrimitFace\n");
@@ -125,35 +121,23 @@ void FaceToBrushPrimitFace(face_t *f) {
 	}
 #endif
 	// compute axis base
+	idVec3D texX, texY;
 	ComputeAxisBase(f->plane.Normal(), texX, texY);
 
-	// compute projection vector
-	VectorCopy( f->plane, proj );
-	VectorScale(proj, -f->plane[3], proj);
+	// the old projection gives S = STfromXYZ[0] * xyz + STfromXYZ[0][3], and T likewise with STfromXYZ[1]
+	float STfromXYZ[2][4];
+	Face_TextureVectors(f, rotate, shift, scale, STfromXYZ);
 
 	//
-	// (0,0) in plane axis base is (0,0,0) in world coordinates + projection on the
-	// affine plane (1,0) in plane axis base is texX in world coordinates + projection
-	// on the affine plane (0,1) in plane axis base is texY in world coordinates +
-	// projection on the affine plane use old texture code to compute the ST coords of
-	// these points
+	// a point on the plane is proj + x * texX + y * texY, where proj is the origin projected onto the plane and
+	// (x, y) are the coordinates EmitBrushPrimitTextureCoordinates uses, so the old projection is linear in x and y
 	//
-	VectorCopy(proj, ST[0]);
-	EmitTextureCoordinates(ST[0], f->d_texture, f);
-	VectorCopy(texX, ST[1]);
-	VectorAdd(ST[1], proj, ST[1]);
-	EmitTextureCoordinates(ST[1], f->d_texture, f);
-	VectorCopy(texY, ST[2]);
-	VectorAdd(ST[2], proj, ST[2]);
-	EmitTextureCoordinates(ST[2], f->d_texture, f);
-
-	// compute texture matrix
-	f->brushprimit_texdef.coords[0][2] = ST[0][3];
-	f->brushprimit_texdef.coords[1][2] = ST[0][4];
-	f->brushprimit_texdef.coords[0][0] = ST[1][3] - f->brushprimit_texdef.coords[0][2];
-	f->brushprimit_texdef.coords[1][0] = ST[1][4] - f->brushprimit_texdef.coords[1][2];
-	f->brushprimit_texdef.coords[0][1] = ST[2][3] - f->brushprimit_texdef.coords[0][2];
-	f->brushprimit_texdef.coords[1][1] = ST[2][4] - f->brushprimit_texdef.coords[1][2];
+	const idVec3 proj = f->plane.Normal() * -f->plane[3];
+	for (int i = 0; i < 2; i++) {
+		f->brushprimit_texdef.coords[i][0] = DotProduct(texX, STfromXYZ[i]);
+		f->brushprimit_texdef.coords[i][1] = DotProduct(texY, STfromXYZ[i]);
+		f->brushprimit_texdef.coords[i][2] = DotProduct(proj, STfromXYZ[i]) + STfromXYZ[i][3];
+	}
 }
 
 //

@@ -645,7 +645,7 @@ void CEntityDlg::AddProp() {
 			VectorAdd(mins, editEntity->origin, mins);
 			VectorAdd(maxs, editEntity->origin, maxs);
 			Brush_RebuildBrush(selected_brushes.next, mins, maxs, false);
-			Brush_Build ( selected_brushes.next , false, false , false, true );
+			Brush_Build ( selected_brushes.next , false, false , true );
 		}
 	}
 

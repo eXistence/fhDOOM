@@ -165,8 +165,7 @@ typedef struct
 
 
 	// used while importing brush data from file or memory buffer
-	// tells if conversion between map format and internal preferences ( m_bBrushPrimitMode ) is needed
-	bool	bNeedConvert;
+	// tells if old format brushes or brush primitives were found
 	bool	bOldBrushes;
 	bool	bPrimitBrushes;
 	float	mapVersion;
@@ -267,9 +266,9 @@ extern void Brush_FlipTexture_BrushPrimit(brush_t *b, bool y);
 // Timo
 // new brush primitive stuff
 //void ComputeAxisBase( idVec3 &normal,idVec3 &texS,idVec3 &texT );
-void FaceToBrushPrimitFace(face_t *f);
+void FaceToBrushPrimitFace(face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale);
 void EmitBrushPrimitTextureCoordinates(face_t *, idWinding *, patchMesh_t *patch = NULL);
-// EmitTextureCoordinates, is old code used for brush to brush primitive conversion
+// EmitTextureCoordinates, emits the brush primitive coordinates of the face's whole winding
 void EmitTextureCoordinates ( idVec5 &xyzst, const idMaterial *q, face_t *f );
 void BrushPrimit_Parse(brush_t *, bool newFormat, const idVec3 origin);
 // compute a fake shift scale rot representation from the texture matrix

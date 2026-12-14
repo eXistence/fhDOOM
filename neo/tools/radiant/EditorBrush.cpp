@@ -408,7 +408,8 @@ static void Face_SetColor(const brush_t *b, face_t *f) {
 Face_TextureVectors
 
   Quake style axial projection of the face's texture from shift, rotate and scale.
-  Faces store their mapping in brushprimit_texdef, this is only used for capping patches.
+  Faces store their mapping in brushprimit_texdef, this is only used for converting
+  old format brushes and for capping patches.
 ================
 */
 void Face_TextureVectors(const face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale, float STfromXYZ[2][4]) {
@@ -690,22 +691,10 @@ idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWindi
 Brush_Build
 
   Builds a brush rendering data and also sets the min/max bounds
-  TTimo added a bConvert flag to convert between old and new brush texture formats
   TTimo brush grouping: update the group treeview if necessary
 ================
 */
-void Brush_Build(brush_t *b, bool bSnap, bool bMarkMap, bool bConvert, bool updateLights) {
-	bool bLocalConvert = false;
-
-	//
-	// if bConvert is set and g_qeglobals.bNeedConvert is not, that just means we need
-	// convert for this brush only
-	//
-	if (bConvert && !g_qeglobals.bNeedConvert) {
-		bLocalConvert = true;
-		g_qeglobals.bNeedConvert = true;
-	}
-
+void Brush_Build(brush_t *b, bool bSnap, bool bMarkMap, bool updateLights) {
 	/* build the windings and generate the bounding box */
 	Brush_BuildWindings(b, bSnap, b->owner && b->owner->HasModel() || b->pPatch, updateLights);
 
@@ -717,10 +706,6 @@ void Brush_Build(brush_t *b, bool bSnap, bool bMarkMap, bool bConvert, bool upda
 	if (bMarkMap) {
 		Sys_MarkMapModified();
 		g_pParentWnd->GetCamera()->MarkWorldDirty();
-	}
-
-	if (bLocalConvert) {
-		g_qeglobals.bNeedConvert = false;
 	}
 }
 
@@ -1409,10 +1394,6 @@ brush_t *Brush_Parse(idVec3 origin) {
 				common->Printf("Warning : old brushes and brush primitive in the same file are not allowed ( Brush_Parse )\n");
 			}
 
-			// set the "need" conversion flag
-			g_qeglobals.bNeedConvert = true;
-
-
 			f = Face_Alloc();
 
 			//
@@ -1461,10 +1442,19 @@ brush_t *Brush_Parse(idVec3 origin) {
 			int i = 32;
 		}
 
-		// skip shift, rotate and scale, they are not kept
-		for (int k = 0; k < 5; k++) {
-			GetToken(false);
-		}
+		// read the Quake style shift, rotate and scale
+		idVec2 shift;
+		GetToken(false);
+		shift[0] = atof(token);
+		GetToken(false);
+		shift[1] = atof(token);
+		GetToken(false);
+		const float rotate = atof(token);
+		idVec2 scale;
+		GetToken(false);
+		scale[0] = atof(token);
+		GetToken(false);
+		scale[1] = atof(token);
 
 		f->d_texture = Texture_ForName(f->texdef.name);
 
@@ -1474,6 +1464,10 @@ brush_t *Brush_Parse(idVec3 origin) {
 			GetToken(false);
 			GetToken(false);
 		}
+
+		// convert to the brush primitive texture matrix while shift, rotate and scale are known
+		Face_MakePlane(f);
+		FaceToBrushPrimitFace(f, rotate, shift, scale);
 	} while (1);
 
 	return b;
@@ -2996,25 +2990,6 @@ void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool u
 			Face_SetColor(b, face);
 
 			// computing ST coordinates for the windings
-
-			if (g_qeglobals.bNeedConvert) {
-				//
-				// we have parsed old brushes format and need conversion convert old brush texture
-				// representation to new format
-				//
-				FaceToBrushPrimitFace(face);
-#ifdef _DEBUG
-				// use old texture coordinates code to check against
-				for (i = 0; i < w->GetNumPoints(); i++) {
-					EmitTextureCoordinates((*w)[i], face->d_texture, face);
-				}
-#endif
-			}
-
-			//
-			// use new texture representation to compute texture coordinates in debug mode we
-			// will check against old code and warn if there are differences
-			//
 			EmitBrushPrimitTextureCoordinates(face, w);
 		}
 
@@ -4389,7 +4364,7 @@ void Brush_Move(brush_t *b, const idVec3 move, bool bSnap, bool updateOrigin) {
 	}
 
 	bool controlDown = Sys_KeyDown(VK_CONTROL);
-	Brush_Build(b, bSnap, true, false, !controlDown);
+	Brush_Build(b, bSnap, true, !controlDown);
 
 	if (b->pPatch) {
 		Patch_Move(b->pPatch, move);

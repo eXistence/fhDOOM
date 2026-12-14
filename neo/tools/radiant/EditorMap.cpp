@@ -114,7 +114,7 @@ void Map_BuildBrushData(void) {
 	int n = 0;
 	for (b = active_brushes.next; b != NULL && b != &active_brushes; b = next) {
 		next = b->next;
-		Brush_Build(b, true, false, false);
+		Brush_Build(b, true, false);
 		if (!b->brush_faces || (g_PrefsDlg.m_bCleanTiny && CheckForTinyBrush(b, n++, g_PrefsDlg.m_fTinySize))) {
 			Brush_Free(b);
 			common->Printf("Removed degenerate brush\n");
@@ -431,7 +431,6 @@ void Map_LoadFile(const char *filename) {
 	strcpy( currentmap, filename );
 
 	if(mapfile.Parse(filename, true, true)) {
-		g_qeglobals.bNeedConvert = false;
 		g_qeglobals.bOldBrushes = false;
 		g_qeglobals.bPrimitBrushes = false;
 		g_qeglobals.mapVersion = 1.0;
@@ -489,12 +488,6 @@ void Map_LoadFile(const char *filename) {
 	dlg.SetText("Building Brush Data");
 	common->Printf("Map_BuildAllDisplayLists\n");
 	Map_BuildBrushData();
-
-	//
-	// reset the "need conversion" flag conversion to the good format done in
-	// Map_BuildBrushData
-	//
-	g_qeglobals.bNeedConvert = false;
 
 	// move the view to a start position
 	ent = AngledEntity();
@@ -1121,11 +1114,7 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 		StartTokenParsing(buf);
 		g_qeglobals.d_num_entities = 0;
 
-		//
-		// Timo will be used in Entity_Parse to detect if a conversion between brush
-		// formats is needed
-		//
-		g_qeglobals.bNeedConvert = false;
+		// used in Entity_Parse to warn about mixed brush formats
 		g_qeglobals.bOldBrushes = false;
 		g_qeglobals.bPrimitBrushes = false;
 		g_qeglobals.mapVersion = 1.0;
@@ -1271,12 +1260,6 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 	g_bScreenUpdates = true;
 
 	ptrs.RemoveAll();
-
-	//
-	// reset the "need conversion" flag conversion to the good format done in
-	// Map_BuildBrushData
-	//
-	g_qeglobals.bNeedConvert = false;
 
 	Sys_UpdateWindows(W_ALL);
 

@@ -744,11 +744,11 @@ void Undo_Undo(void)
 	brush_t *b, *next;
 	for (b = active_brushes.next ; b != NULL && b != &active_brushes ; b=next) {
 		next = b->next;
-		Brush_Build( b, true, false, false );
+		Brush_Build( b, true, false );
 	}
 	for (b = selected_brushes.next ; b != NULL && b != &selected_brushes ; b=next) {
 		next = b->next;
-		Brush_Build( b, true, false, false );
+		Brush_Build( b, true, false );
 	}
 	Sys_EndWait();
 

@@ -690,7 +690,7 @@ void entity_t::PostParse(brush_t *pList) {
 
 			// add in the origin
 			for (b = brushes.onext; b != &brushes; b = b->onext) {
-				Brush_Build(b, true, false, false);
+				Brush_Build(b, true, false);
 				for (i = 0; i < 3; i++) {
 					if (b->mins[i] < mins[i]) {
 						mins[i] = b->mins[i];

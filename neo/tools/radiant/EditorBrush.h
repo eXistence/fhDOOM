@@ -92,7 +92,7 @@ brush_t *	Brush_Parse (const idVec3 origin);
 face_t *	Brush_Ray (idVec3 origin, idVec3 dir, brush_t *b, float *dist, bool testPrimitive = false);
 void		Brush_RemoveFromList (brush_t *b);
 void		Brush_AddToList (brush_t *b, brush_t *list);
-void		Brush_Build(brush_t *b, bool bSnap = true, bool bMarkMap = true, bool bConvert = false, bool updateLights = true);
+void		Brush_Build(brush_t *b, bool bSnap = true, bool bMarkMap = true, bool updateLights = true);
 void		Brush_BuildWindings( brush_t *b, bool bSnap = true, bool keepOnPlaneWinding = false, bool updateLights = true, bool makeFacePlanes = true );
 brush_t *	Brush_Clone (brush_t *b);
 brush_t *	Brush_FullClone(brush_t *b);
