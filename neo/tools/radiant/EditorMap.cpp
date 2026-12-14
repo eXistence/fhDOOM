@@ -501,8 +501,8 @@ void Map_LoadFile(const char *filename) {
 	}
 	else {
 		g_pParentWnd->GetCamera()->Camera().angles[YAW] = 0;
-		VectorCopy(vec3_origin, g_pParentWnd->GetCamera()->Camera().origin);
-		VectorCopy(vec3_origin, g_pParentWnd->GetXYWnd()->GetOrigin());
+		g_pParentWnd->GetCamera()->Camera().origin = vec3_origin;
+		g_pParentWnd->GetXYWnd()->GetOrigin() = vec3_origin;
 	}
 
 	Map_RegionOff();
@@ -718,7 +718,7 @@ bool Map_SaveFile(const char *filename, bool use_region, bool autosave) {
 			idVec3 origin;
 			if (!e->GetVectorForKey("origin", origin)) {
 				idStr text;
-				VectorSubtract(e->brushes.onext->mins, e->eclass->mins, origin);
+				origin = e->brushes.onext->mins - e->eclass->mins;
 				sprintf(text, "%i %i %i", (int)origin[0], (int)origin[1], (int)origin[2]);
 				e->SetKeyValue("origin", text);
 			}
@@ -775,9 +775,9 @@ void Map_New(void) {
 
 	g_pParentWnd->GetCamera()->Camera().angles[YAW] = 0;
 	g_pParentWnd->GetCamera()->Camera().angles[PITCH] = 0;
-	VectorCopy(vec3_origin, g_pParentWnd->GetCamera()->Camera().origin);
+	g_pParentWnd->GetCamera()->Camera().origin = vec3_origin;
 	g_pParentWnd->GetCamera()->Camera().origin[2] = 48;
-	VectorCopy(vec3_origin, g_pParentWnd->GetXYWnd()->GetOrigin());
+	g_pParentWnd->GetXYWnd()->GetOrigin() = vec3_origin;
 
 	Map_RestoreBetween();
 
@@ -1027,8 +1027,8 @@ void Map_RegionTallBrush(void) {
 
 	Map_RegionOff();
 
-	VectorCopy(b->mins, region_mins);
-	VectorCopy(b->maxs, region_maxs);
+	region_mins = b->mins;
+	region_maxs = b->maxs;
 	region_mins[2] = MIN_WORLD_COORD;
 	region_maxs[2] = MAX_WORLD_COORD;
 
@@ -1052,8 +1052,8 @@ void Map_RegionBrush(void) {
 
 	Map_RegionOff();
 
-	VectorCopy(b->mins, region_mins);
-	VectorCopy(b->maxs, region_maxs);
+	region_mins = b->mins;
+	region_maxs = b->maxs;
 
 	Select_Delete();
 	Map_ApplyRegion();

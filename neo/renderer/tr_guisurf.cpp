@@ -113,8 +113,8 @@ void R_SurfaceToTextureAxis( const srfTriangles_t *tri, idVec3 &origin, idVec3 a
 	axis[2][2] = plane[2];
 
 	// take point 0 and project the vectors to the texture origin
-	VectorMA( a->xyz, boundsOrg[0] - a->st[0], axis[0], origin );
-	VectorMA( origin, boundsOrg[1] - a->st[1], axis[1], origin );
+	origin = a->xyz + axis[0] * (boundsOrg[0] - a->st[0]);
+	origin += axis[1] * (boundsOrg[1] - a->st[1]);
 }
 
 /*

@@ -470,7 +470,7 @@ void CCamWnd::Cam_PositionDrag() {
 	Sys_GetCursorPos(&x, &y);
 	if (x != m_ptCursor.x || y != m_ptCursor.y) {
 		x -= m_ptCursor.x;
-		VectorMA(m_Camera.origin, x, m_Camera.vright, m_Camera.origin);
+		m_Camera.origin += m_Camera.vright * x;
 		y -= m_ptCursor.y;
 		m_Camera.origin[2] -= y;
 		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
@@ -547,7 +547,7 @@ void CCamWnd::Cam_MouseControl(float dtime) {
 			}
 		}
 
-		VectorMA(m_Camera.origin, yf * dtime * g_PrefsDlg.m_nMoveSpeed, m_Camera.forward, m_Camera.origin);
+		m_Camera.origin += m_Camera.forward * (yf * dtime * g_PrefsDlg.m_nMoveSpeed);
 		m_Camera.angles[YAW] += xf * -dtime * g_PrefsDlg.m_nAngleSpeed;
 	}
 
@@ -1338,7 +1338,7 @@ int Brush_TransformModel(brush_t *brush, idTriList *tris, idMatList *mats) {
 						v = tri2->verts[j].xyz * brush->owner->rotation + brush->owner->origin;
 					} else {
 						v = tri2->verts[j].xyz;
-						VectorAdd(v, brush->owner->origin, v);
+						v += brush->owner->origin;
 						float x = v[0];
 						float y = v[1];
 						if (a) {

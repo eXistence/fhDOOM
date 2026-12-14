@@ -640,10 +640,10 @@ void CEntityDlg::AddProp() {
 				bo = selected_brushes.next->modelHandle->Bounds( NULL );
 			}
 
-			VectorCopy(bo[0], mins);
-			VectorCopy(bo[1], maxs);
-			VectorAdd(mins, editEntity->origin, mins);
-			VectorAdd(maxs, editEntity->origin, maxs);
+			mins = bo[0];
+			maxs = bo[1];
+			mins += editEntity->origin;
+			maxs += editEntity->origin;
 			Brush_RebuildBrush(selected_brushes.next, mins, maxs, false);
 			Brush_Build ( selected_brushes.next , false, false , true );
 		}

@@ -321,7 +321,7 @@ mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri ) {
 				vec = &((*w)[i]).ToVec3();
 			}
 
-			VectorCopy( *vec, tri->v[j].xyz );
+			tri->v[j].xyz = *vec;
 		}
 		if ( originalTri ) {
 			TriVertsFromOriginal( tri, originalTri );

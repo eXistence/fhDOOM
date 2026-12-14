@@ -132,13 +132,13 @@ void CLightInfo::FromDict( const idDict *e ) {
 			explicitStartEnd = true;
 			if (!e->GetVector("light_end", "", lightEnd)) {
 				// no end, use target
-				VectorCopy(lightTarget, lightEnd);
+				lightEnd = lightTarget;
 			}
 		} else {
 			explicitStartEnd = false;
 			// create a start a quarter of the way to the target
 			lightStart = lightTarget * 0.25;
-			VectorCopy(lightTarget, lightEnd);
+			lightEnd = lightTarget;
 		}
 	} else {
 		pointLight = true;
@@ -490,7 +490,7 @@ void CLightDlg::UpdateDialogFromLightInfo( void ) {
 	m_fUpX = lightInfo.lightUp[0];
 	m_fUpY = lightInfo.lightUp[1];
 	m_fUpZ = lightInfo.lightUp[2];
-	VectorCopy(lightInfo.color, color);
+	color = lightInfo.color;
 	//m_fFogAlpha = lightInfo.fogDensity[3];
 	m_centerX = lightInfo.lightCenter[0];
 	m_centerY = lightInfo.lightCenter[1];
@@ -526,7 +526,7 @@ void CLightDlg::UpdateLightInfoFromDialog( void ) {
 	lightInfo.castShadows = ( m_bShadows != FALSE );
 	lightInfo.castSpecular = ( m_bSpecular != FALSE );
 
-	VectorCopy(color, lightInfo.color);
+	lightInfo.color = color;
     lightInfo.isParallel = (m_bIsParallel == TRUE);
 
 	//lightInfo.fogDensity[3] = m_fFogAlpha;

@@ -448,21 +448,21 @@ static float TraceToMeshFace( const srfTriangles_t *highMesh, int faceNum,
 	}
 
 	// if normal is inside all edge planes, this face is hit
-	VectorSubtract( *v[0], point, dir[0] );
-	VectorSubtract( *v[1], point, dir[1] );
+	dir[0] = *v[0] - point;
+	dir[1] = *v[1] - point;
 	edge = dir[0].Cross( dir[1] );
-	d = DotProduct( normal, edge );
+	d = normal * edge;
 	if ( d > 0.0f ) {
 		return DIST_NO_INTERSECTION;
 	}
-	VectorSubtract( *v[2], point, dir[2] );
+	dir[2] = *v[2] - point;
 	edge = dir[1].Cross( dir[2] );
-	d = DotProduct( normal, edge );
+	d = normal * edge;
 	if ( d > 0.0f ) {
 		return DIST_NO_INTERSECTION;
 	}
 	edge = dir[2].Cross( dir[0] );
-	d = DotProduct( normal, edge );
+	d = normal * edge;
 	if ( d > 0.0f ) {
 		return DIST_NO_INTERSECTION;
 	}

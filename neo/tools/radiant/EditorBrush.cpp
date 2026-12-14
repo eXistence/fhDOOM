@@ -220,8 +220,8 @@ static void TextureAxisFromPlane( const idPlane &pln, idVec3 &xv, idVec3 &yv) {
 		}
 	}
 
-	VectorCopy(baseaxis[bestaxis * 3 + 1], xv);
-	VectorCopy(baseaxis[bestaxis * 3 + 2], yv);
+	xv = baseaxis[bestaxis * 3 + 1];
+	yv = baseaxis[bestaxis * 3 + 2];
 }
 
 /*
@@ -745,9 +745,9 @@ void Brush_SplitBrushByFace(brush_t *in, face_t *f, brush_t **front, brush_t **b
 	nf = Face_Clone(f);
 
 	// swap the plane winding
-	VectorCopy(nf->planepts[0], temp);
-	VectorCopy(nf->planepts[1], nf->planepts[0]);
-	VectorCopy(temp, nf->planepts[1]);
+	temp = nf->planepts[0];
+	nf->planepts[0] = nf->planepts[1];
+	nf->planepts[1] = temp;
 
 	nf->material_name = b->brush_faces->material_name;
 	nf->brushprimit_texdef = b->brush_faces->brushprimit_texdef;
@@ -1255,8 +1255,8 @@ int Brush_InsertVertexBetween(brush_t *b, idVec3 p1, idVec3 p2) {
 		return false;
 	}
 
-	VectorAdd( p1, p2, point );
-	VectorScale( point, 0.5f, point );
+	point = p1 + p2;
+	point *= 0.5f;
 	insert = false;
 
 	// the end point may not be the same as another vertex
@@ -1782,9 +1782,9 @@ brush_t *Brush_Create(idVec3 mins, idVec3 maxs, const char *material_name) {
 		b->brush_faces = f;
 		j = (i + 1) % 4;
 
-		VectorCopy(pts[j][1], f->planepts[0]);
-		VectorCopy(pts[i][1], f->planepts[1]);
-		VectorCopy(pts[i][0], f->planepts[2]);
+		f->planepts[0] = pts[j][1];
+		f->planepts[1] = pts[i][1];
+		f->planepts[2] = pts[i][0];
 	}
 
 	f = Face_Alloc();
@@ -1792,18 +1792,18 @@ brush_t *Brush_Create(idVec3 mins, idVec3 maxs, const char *material_name) {
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
-	VectorCopy(pts[0][1], f->planepts[0]);
-	VectorCopy(pts[1][1], f->planepts[1]);
-	VectorCopy(pts[2][1], f->planepts[2]);
+	f->planepts[0] = pts[0][1];
+	f->planepts[1] = pts[1][1];
+	f->planepts[2] = pts[2][1];
 
 	f = Face_Alloc();
 	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
-	VectorCopy(pts[2][0], f->planepts[0]);
-	VectorCopy(pts[1][0], f->planepts[1]);
-	VectorCopy(pts[0][0], f->planepts[2]);
+	f->planepts[0] = pts[2][0];
+	f->planepts[1] = pts[1][0];
+	f->planepts[2] = pts[0][0];
 
 	return b;
 }
@@ -1816,7 +1816,7 @@ Brush_Scale
 void Brush_Scale(brush_t* b) {
 	for ( face_t *f = b->brush_faces; f; f = f->next ) {
 		for ( int i = 0; i < 3; i++ ) {
-			VectorScale( f->planepts[i], g_qeglobals.d_gridsize, f->planepts[i] );
+			f->planepts[i] *= g_qeglobals.d_gridsize;
 		}
 	}
 }
@@ -1867,7 +1867,7 @@ brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, const char *material_name
 	top[1] = idMath::Rint(mins[1] + ((maxs[1] - mins[1]) / 2));
 	top[2] = idMath::Rint(maxs[2]);
 
-	VectorCopy(top, bottom);
+	bottom = top;
 	bottom[2] = mins[2];
 
 	// sides
@@ -1879,18 +1879,18 @@ brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, const char *material_name
 
 		int j = (i + 1) % 4;
 
-		VectorCopy(top, f->planepts[0]);
-		VectorCopy(corners[i], f->planepts[1]);
-		VectorCopy(corners[j], f->planepts[2]);
+		f->planepts[0] = top;
+		f->planepts[1] = corners[i];
+		f->planepts[2] = corners[j];
 
 		f = Face_Alloc();
 		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 
-		VectorCopy(bottom, f->planepts[2]);
-		VectorCopy(corners[i], f->planepts[1]);
-		VectorCopy(corners[j], f->planepts[0]);
+		f->planepts[2] = bottom;
+		f->planepts[1] = corners[i];
+		f->planepts[0] = corners[j];
 	}
 
 	return b;
@@ -1928,8 +1928,8 @@ void Brush_MakeSided(int sides) {
 	}
 
 	b = selected_brushes.next;
-	VectorCopy(b->mins, mins);
-	VectorCopy(b->maxs, maxs);
+	mins = b->mins;
+	maxs = b->maxs;
 	const idStr &material_name = g_qeglobals.d_texturewin.material_name;
 
 	Brush_Free(b);
@@ -2193,8 +2193,8 @@ brush_t *Brush_FullClone(brush_t *b) {
 		n->lightUp = b->lightUp;
 		n->modelHandle = b->modelHandle;
 		n->pointLight = b->pointLight;
-		VectorCopy(b->mins, n->mins);
-		VectorCopy(b->maxs, n->maxs);
+		n->mins = b->mins;
+		n->maxs = b->maxs;
 		for (f = b->brush_faces; f; f = f->next) {
 			if (f->original) {
 				continue;
@@ -2399,7 +2399,7 @@ face_t *Brush_Ray(idVec3 origin, idVec3 dir, brush_t *b, float *dist, bool testP
 	float	frac, d1, d2;
 	int		i;
     float scale = HUGE_DISTANCE * 2;
-	VectorCopy(origin, p1);
+	p1 = origin;
 	for (i = 0; i < 3; i++) {
 		p2[i] = p1[i] + dir[i] * HUGE_DISTANCE * 2;
 	}
@@ -2432,8 +2432,8 @@ face_t *Brush_Ray(idVec3 origin, idVec3 dir, brush_t *b, float *dist, bool testP
 	}
 
 	// find distance p1 is along dir
-	VectorSubtract(p1, origin, p1);
-	d1 = DotProduct(p1, dir);
+	p1 -= origin;
+	d1 = p1 * dir;
 
 	if (testPrimitive && !g_PrefsDlg.m_selectByBoundingBrush) {
 		if (b->pPatch) {
@@ -2784,8 +2784,8 @@ void Brush_SideSelect(brush_t *b, idVec3 origin, idVec3 dir, bool shear) {
 
 	// if (b->pPatch) return; Patch_SideSelect(b->nPatchID, origin, dir);
 	for (f = b->brush_faces; f; f = f->next) {
-		VectorCopy(origin, p1);
-		VectorMA(origin, MAX_WORLD_SIZE, dir, p2);
+		p1 = origin;
+		p2 = origin + dir * MAX_WORLD_SIZE;
 
 		for (f2 = b->brush_faces; f2; f2 = f2->next) {
 			if (f2 == f) {
@@ -2880,9 +2880,9 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 			}
 
 
-			VectorAdd(b->lightEnd, *origin, b->lightEnd);
-			VectorAdd(b->lightStart, *origin, b->lightStart);
-			VectorAdd(b->lightStart, offset, b->lightStart);
+			b->lightEnd += *origin;
+			b->lightStart += *origin;
+			b->lightStart += offset;
 		}
 		else {
 			b->startEnd = false;
@@ -2893,13 +2893,13 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 		b->owner->GetVectorForKey("light_target", vTarget);
 		if (offset.x || offset.y || offset.z) {
 			CString str;
-			VectorAdd(vTarget, offset, vTarget);
+			vTarget += offset;
 			b->owner->SetKeyVec3("light_target", vTarget);
 		}
 
-		VectorAdd(vTarget, *origin, b->lightTarget);
-		VectorAdd(b->lightTarget, vRight, b->lightRight);
-		VectorAdd(b->lightTarget, vUp, b->lightUp);
+		b->lightTarget = vTarget + *origin;
+		b->lightRight = b->lightTarget + vRight;
+		b->lightUp = b->lightTarget + vUp;
 
 		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightUp), LightPoint::Up);
 		UpdateSelectablePoint(b, Brush_TransformedPoint(b, b->lightRight), LightPoint::Right);
@@ -2915,11 +2915,11 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 
 			if (offset.x || offset.y || offset.z) {
 				CString str;
-				VectorAdd(vCenter, offset, vCenter);
+				vCenter += offset;
 				b->owner->SetKeyVec3("light_center", vCenter);
 			}
 
-			VectorAdd(vCenter, *origin, b->lightCenter);
+			b->lightCenter = vCenter + *origin;
 			UpdateSelectablePoint(b, b->lightCenter, LightPoint::Center);
 		}
 
@@ -3208,12 +3208,12 @@ static void Brush_DrawFacingAngle( const brush_t *b, entity_t *e, bool particle,
 	float dist = (b->maxs[0] - start[0]) * 2.5f;
 
 	FacingVectors(e, forward, right, up);
-	VectorMA(start, dist, ( particle ) ? up : forward, endpoint);
+	endpoint = start + ( particle ? up : forward ) * dist;
 
 	dist = (b->maxs[0] - start[0]) * 0.5f;
-	VectorMA(endpoint, -dist, ( particle ) ? up : forward, tip1);
-	VectorMA(tip1, -dist, ( particle ) ? forward : up, tip1);
-	VectorMA(tip1, 2 * dist, ( particle ) ? forward : up, tip2);
+	tip1 = endpoint + ( particle ? up : forward ) * (-dist);
+	tip1 += ( particle ? forward : up ) * (-dist);
+	tip2 = tip1 + ( particle ? forward : up ) * (2 * dist);
 	globalImages->BindNull();
 
 	//TODO(johl): linewidth should be 2, but linewidth>1 is deprecated. WTF?
@@ -4346,14 +4346,14 @@ void Brush_Move(brush_t *b, const idVec3 move, bool bSnap, bool updateOrigin) {
 
 	for (f = b->brush_faces; f; f = f->next) {
 		idVec3	vTemp;
-		VectorCopy(move, vTemp);
+		vTemp = move;
 
 		if (g_PrefsDlg.m_bTextureLock) {
 			Face_MoveTexture(f, vTemp);
 		}
 
 		for (i = 0; i < 3; i++) {
-			VectorAdd(f->planepts[i], move, f->planepts[i]);
+			f->planepts[i] += move;
 		}
 	}
 
@@ -4468,8 +4468,8 @@ void Brush_MakeSidedCone(int sides) {
 	}
 
 	b = selected_brushes.next;
-	VectorCopy(b->mins, mins);
-	VectorCopy(b->maxs, maxs);
+	mins = b->mins;
+	maxs = b->maxs;
 	const idStr &material_name = g_qeglobals.d_texturewin.material_name;
 
 	Brush_Free(b);

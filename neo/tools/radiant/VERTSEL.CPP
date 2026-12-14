@@ -50,7 +50,7 @@ static int FindPoint(idVec3 point) {
 		}
 	}
 
-	VectorCopy(point, g_qeglobals.d_points[g_qeglobals.d_numpoints]);
+	g_qeglobals.d_points[g_qeglobals.d_numpoints] = point;
 	if (g_qeglobals.d_numpoints < MAX_POINTS - 1) {
 		g_qeglobals.d_numpoints++;
 	}
@@ -137,9 +137,9 @@ static void SelectFaceEdge (brush_t * b, face_t * f, int p1, int p2)
 	}
 	for (i = 0; i < w->GetNumPoints(); i++) {
 		if (pnum[i] == p1 && pnum[(i + 1) % w->GetNumPoints()] == p2) {
-			VectorCopy(g_qeglobals.d_points[pnum[i]], f->planepts[0]);
-			VectorCopy(g_qeglobals.d_points[pnum[(i + 1) % w->GetNumPoints()]], f->planepts[1]);
-			VectorCopy(g_qeglobals.d_points[pnum[(i + 2) % w->GetNumPoints()]], f->planepts[2]);
+			f->planepts[0] = g_qeglobals.d_points[pnum[i]];
+			f->planepts[1] = g_qeglobals.d_points[pnum[(i + 1) % w->GetNumPoints()]];
+			f->planepts[2] = g_qeglobals.d_points[pnum[(i + 2) % w->GetNumPoints()]];
 			for (j = 0; j < 3; j++) {
 				for (k = 0; k < 3; k++) {
 					f->planepts[j][k] =
@@ -275,8 +275,8 @@ void SelectCurvePointByRay(const idVec3 &org, const idVec3 &dir, int buttons) {
 	if (besti == -1) {
 		if (g_pParentWnd->ActiveXY()->AreaSelectOK()) {
 			g_qeglobals.d_select_mode = sel_area;
-			VectorCopy(org, g_qeglobals.d_vAreaTL);
-			VectorCopy(org, g_qeglobals.d_vAreaBR);
+			g_qeglobals.d_vAreaTL = org;
+			g_qeglobals.d_vAreaBR = org;
 		}
 
 		return;

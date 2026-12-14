@@ -196,7 +196,7 @@ mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 					dv->xyz[k] = SNAP_INT_TO_FLOAT * floor( vec[k] * SNAP_FLOAT_TO_INT + 0.5 );
 				}
 #else
-				VectorCopy( *vec, dv->xyz );
+				dv->xyz = *vec;
 #endif
 
 				// calculate texture s/t from brush primitive texture matrix
@@ -234,7 +234,7 @@ mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 
 				dv = tri->v + j;
 
-				VectorCopy( *vec, dv->xyz );
+				dv->xyz = *vec;
 
 				// calculate texture s/t from brush primitive texture matrix
 				dv->st[0] = DotProduct( dv->xyz, s->texVec.v[0] ) + s->texVec.v[0][3];

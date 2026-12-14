@@ -260,7 +260,7 @@ void UpdateSelectablePoint(brush_t *b, idVec3 v, LightPoint type) {
 	for (int i = 0; i < count; i++) {
 		CDragPoint	*drag = reinterpret_cast < CDragPoint * > (dragPoints.GetAt(i));
 		if (b == drag->pBrush && type == drag->type) {
-			VectorCopy(v, drag->vec);
+			drag->vec = v;
 			return;
 		}
 	}
@@ -828,9 +828,9 @@ void CXYWnd::ProduceSplits(brush_t **pFront, brush_t **pBack) {
 	if (ClipMode()) {
 		if (g_Clip1.Set() && g_Clip2.Set()) {
 			face_t	face;
-			VectorCopy(g_Clip1.m_ptClip, face.planepts[0]);
-			VectorCopy(g_Clip2.m_ptClip, face.planepts[1]);
-			VectorCopy(g_Clip3.m_ptClip, face.planepts[2]);
+			face.planepts[0] = g_Clip1.m_ptClip;
+			face.planepts[1] = g_Clip2.m_ptClip;
+			face.planepts[2] = g_Clip3.m_ptClip;
 			if (selected_brushes.next && (selected_brushes.next->next == &selected_brushes)) {
 				if (g_Clip3.Set() == false) {
 					if (m_nViewType == ViewType::XY) {
@@ -906,9 +906,9 @@ void CXYWnd::ProduceSplitLists() {
 		if (ClipMode()) {
 			if (g_Clip1.Set() && g_Clip2.Set()) {
 				face_t	face;
-				VectorCopy(g_Clip1.m_ptClip, face.planepts[0]);
-				VectorCopy(g_Clip2.m_ptClip, face.planepts[1]);
-				VectorCopy(g_Clip3.m_ptClip, face.planepts[2]);
+				face.planepts[0] = g_Clip1.m_ptClip;
+				face.planepts[1] = g_Clip2.m_ptClip;
+				face.planepts[2] = g_Clip3.m_ptClip;
 				if (g_Clip3.Set() == false) {
 					if (g_pParentWnd->ActiveXY()->GetViewType() == ViewType::XY) {
 						face.planepts[0][2] = pBrush->mins[2];
@@ -1489,8 +1489,8 @@ void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 
 					origin[i] = b->mins[i] - pecNew->mins[i];
 				}
 
-				VectorAdd(pecNew->mins, origin, mins);
-				VectorAdd(pecNew->maxs, origin, maxs);
+				mins = pecNew->mins + origin;
+				maxs = pecNew->maxs + origin;
 
 				brush_t *nb = Brush_Create(mins, maxs, "");
 				Entity_LinkBrush(b->owner, nb);
@@ -2000,13 +2000,13 @@ void CXYWnd::XY_MouseDown(int x, int y, int buttons) {
 	m_nButtonstate = buttons;
 	m_nPressx = x;
 	m_nPressy = y;
-	VectorCopy(vec3_origin, m_vPressdelta);
+	m_vPressdelta = vec3_origin;
 
 	point.Zero();
 
 	XY_ToPoint(x, y, point);
 
-	VectorCopy(point, origin);
+	origin = point;
 
 	dir.Zero();
 	if (m_nViewType == ViewType::XY) {
@@ -2096,7 +2096,7 @@ void CXYWnd::XY_MouseDown(int x, int y, int buttons) {
 		(g_PrefsDlg.m_nMouseButtons == 3 && m_nButtonstate == MK_MBUTTON) ||
 		(g_PrefsDlg.m_nMouseButtons == 2 && m_nButtonstate == (MK_SHIFT | MK_CONTROL | MK_RBUTTON))
 	) {
-		VectorSubtract(point, g_pParentWnd->GetCamera()->Camera().origin, point);
+		point -= g_pParentWnd->GetCamera()->Camera().origin;
 
 		int n1 = (m_nViewType == ViewType::XY) ? 1 : 2;
 		int n2 = (m_nViewType == ViewType::YZ) ? 1 : 0;
@@ -2113,7 +2113,7 @@ void CXYWnd::XY_MouseDown(int x, int y, int buttons) {
 			SnapToPoint(x, y, point);
 			VectorCopyXY(point, g_vRotateOrigin);
 			if (g_bPatchBendMode) {
-				VectorCopy(point, g_vBendOrigin);
+				g_vBendOrigin = point;
 			}
 
 			Sys_UpdateWindows(W_XY);
@@ -2176,8 +2176,8 @@ bool CXYWnd::DragDelta(int x, int y, idVec3 &move) {
 		}
 	}
 
-	VectorSubtract(delta, m_vPressdelta, move);
-	VectorCopy(delta, m_vPressdelta);
+	move = delta - m_vPressdelta;
+	m_vPressdelta = delta;
 
 
 	if (move[0] || move[1] || move[2]) {
@@ -2240,7 +2240,7 @@ void CXYWnd::NewBrushDrag(int x, int y) {
 	}
 
 	idVec3	vSize;
-	VectorSubtract(maxs, mins, vSize);
+	vSize = maxs - mins;
 	g_strStatus.Format("Size X:: %.1f  Y:: %.1f  Z:: %.1f", vSize[0], vSize[1], vSize[2]);
 	g_pParentWnd->SetStatusText(2, g_strStatus);
 
@@ -2305,7 +2305,7 @@ bool CXYWnd::XY_MouseMoved(int x, int y, int buttons) {
 			SnapToPoint(x, y, point);
 			VectorCopyXY(point, g_vRotateOrigin);
 			if (g_bPatchBendMode) {
-				VectorCopy(point, g_vBendOrigin);
+				g_vBendOrigin = point;
 			}
 
 			Sys_UpdateWindows(W_XY);
@@ -2338,7 +2338,7 @@ bool CXYWnd::XY_MouseMoved(int x, int y, int buttons) {
 		(g_PrefsDlg.m_nMouseButtons == 2 && m_nButtonstate == (MK_SHIFT | MK_CONTROL | MK_RBUTTON))
 	) {
 		SnapToPoint(x, y, point);
-		VectorSubtract(point, g_pParentWnd->GetCamera()->Camera().origin, point);
+		point -= g_pParentWnd->GetCamera()->Camera().origin;
 
 		int n1 = (m_nViewType == ViewType::XY) ? 1 : 2;
 		int n2 = (m_nViewType == ViewType::YZ) ? 1 : 0;

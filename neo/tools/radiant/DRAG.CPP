@@ -86,7 +86,7 @@ static void AxializeVector( idVec3 &v ) {
 	}
 
 	o = v[i];
-	VectorCopy(vec3_origin, v);
+	v = vec3_origin;
 	if (o < 0) {
 		v[i] = -1;
 	}
@@ -107,13 +107,13 @@ static void Drag_Setup( int x, int y, int buttons,
 
 	drag_first = true;
 
-	VectorCopy(vec3_origin, pressdelta);
+	pressdelta = vec3_origin;
 	pressx = x;
 	pressy = y;
 
-	VectorCopy(xaxis, drag_xvec);
+	drag_xvec = xaxis;
 	AxializeVector(drag_xvec);
-	VectorCopy(yaxis, drag_yvec);
+	drag_yvec = yaxis;
 	AxializeVector(drag_yvec);
 
 	if (g_qeglobals.d_select_mode == sel_addpoint) {
@@ -286,8 +286,8 @@ void Drag_Begin( int x, int y, int buttons,
 	qertrace_t	t;
 
 	drag_ok = false;
-	VectorCopy(vec3_origin, pressdelta);
-	VectorCopy(vec3_origin, vPressStart);
+	pressdelta = vec3_origin;
+	vPressStart = vec3_origin;
 
 	drag_first = true;
 
@@ -560,7 +560,7 @@ static void MoveSelection( const idVec3 &orgMove ) {
 	}
 
 	idVec3	vDistance;
-	VectorSubtract(pressdelta, vPressStart, vDistance);
+	vDistance = pressdelta - vPressStart;
 	strStatus.Format("Distance x: %.3f  y: %.3f  z: %.3f", vDistance[0], vDistance[1], vDistance[2]);
 	g_pParentWnd->SetStatusText(3, strStatus);
 
@@ -577,7 +577,7 @@ static void MoveSelection( const idVec3 &orgMove ) {
 	if (g_qeglobals.d_num_move_points || g_qeglobals.d_num_move_planes || g_qeglobals.d_select_mode == sel_area) {
 		// area selection
 		if (g_qeglobals.d_select_mode == sel_area) {
-			VectorAdd(g_qeglobals.d_vAreaBR, move, g_qeglobals.d_vAreaBR);
+			g_qeglobals.d_vAreaBR += move;
 			return;
 		}
 
@@ -595,13 +595,13 @@ static void MoveSelection( const idVec3 &orgMove ) {
 			}
 
 			// if (success)
-			VectorCopy(end, *g_qeglobals.d_move_points[0]);
+			*g_qeglobals.d_move_points[0] = end;
 			return;
 		}
 
 		// all other selection types
 		for (i = 0; i < g_qeglobals.d_num_move_points; i++) {
-			VectorAdd(*g_qeglobals.d_move_points[i], move, *g_qeglobals.d_move_points[i]);
+			*g_qeglobals.d_move_points[i] += move;
 		}
 
 		if ( g_qeglobals.d_select_mode == sel_editpoint ) {
@@ -613,8 +613,8 @@ static void MoveSelection( const idVec3 &orgMove ) {
 		// VectorAdd (g_qeglobals.d_move_points2[i], move, g_qeglobals.d_move_points2[i]);
 		//
 		for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
-			VectorCopy(b->maxs, vTemp);
-			VectorSubtract(vTemp, b->mins, vTemp);
+			vTemp = b->maxs;
+			vTemp -= b->mins;
 			Brush_Build(b);
 			for (i = 0; i < 3; i++) {
 				if
@@ -632,9 +632,9 @@ static void MoveSelection( const idVec3 &orgMove ) {
 			}
 
 			if (b->pPatch) {
-				VectorCopy(b->maxs, vTemp2);
-				VectorSubtract(vTemp2, b->mins, vTemp2);
-				VectorSubtract(vTemp2, vTemp, vTemp2);
+				vTemp2 = b->maxs;
+				vTemp2 -= b->mins;
+				vTemp2 -= vTemp;
 
 				// if (!Patch_DragScale(b->nPatchID, vTemp2, move))
 				if (!Patch_DragScale(b->pPatch, vTemp2, move)) {
@@ -648,7 +648,7 @@ static void MoveSelection( const idVec3 &orgMove ) {
 		if (b != &selected_brushes) {
 			Sys_Status("Brush dragged backwards, move canceled\n");
 			for (i = 0; i < g_qeglobals.d_num_move_points; i++) {
-				VectorSubtract(*g_qeglobals.d_move_points[i], move, *g_qeglobals.d_move_points[i]);
+				*g_qeglobals.d_move_points[i] -= move;
 			}
 
 			for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
@@ -701,8 +701,8 @@ void Drag_MouseMoved(int x, int y, int buttons) {
 		}
 	}
 
-	VectorSubtract(move, pressdelta, delta);
-	VectorCopy(move, pressdelta);
+	delta = move - pressdelta;
+	pressdelta = move;
 
 	if (buttons & MK_CONTROL && g_pParentWnd->ActiveXY()->RotateMode()) {
 		for (i = 0; i < 3; i++) {
@@ -736,7 +736,7 @@ void Drag_MouseUp(int nButtons) {
 
 	if (g_qeglobals.d_select_translate[0] || g_qeglobals.d_select_translate[1] || g_qeglobals.d_select_translate[2]) {
 		Select_Move(g_qeglobals.d_select_translate);
-		VectorCopy(vec3_origin, g_qeglobals.d_select_translate);
+		g_qeglobals.d_select_translate = vec3_origin;
 		Sys_UpdateWindows(W_CAMERA);
 	}
 

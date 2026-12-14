@@ -275,7 +275,7 @@ singleselect:
 	if (bStatus) {
 		idVec3	vMin, vMax, vSize;
 		Select_GetBounds(vMin, vMax);
-		VectorSubtract(vMax, vMin, vSize);
+		vSize = vMax - vMin;
 
 		CString strStatus;
 		strStatus.Format("Selection X:: %.1f  Y:: %.1f  Z:: %.1f", vSize[0], vSize[1], vSize[2]);
@@ -827,9 +827,9 @@ void Select_ApplyMatrix(bool bSnap, bool rotateOrigins) {
 				}
 
 				if ( select_fliporder ) {
-					VectorCopy(f->planepts[0], temp);
-					VectorCopy(f->planepts[2], f->planepts[0]);
-					VectorCopy(temp, f->planepts[2]);
+					temp = f->planepts[0];
+					f->planepts[0] = f->planepts[2];
+					f->planepts[2] = temp;
 				}
 			}
 		}
@@ -908,7 +908,7 @@ void Select_RotateAxis(int axis, float deg, bool bPaint, bool bMouse) {
 		if (g_qeglobals.flatRotation == 2) {
 			Select_GetTrueMid(select_origin);
 		} else {
-			VectorCopy(g_pParentWnd->ActiveXY()->RotateOrigin(), select_origin);
+			select_origin = g_pParentWnd->ActiveXY()->RotateOrigin();
 		}
 	} else {
 		Select_GetMid(select_origin);
@@ -985,7 +985,7 @@ void Select_FlipAxis(int axis) {
 	Select_GetMid( select_origin );
 
 	for ( int i = 0; i < 3; i++) {
-		VectorCopy(vec3_origin, select_matrix[i]);
+		select_matrix[i] = vec3_origin;
 		select_matrix[i][i] = 1;
 	}
 
@@ -1072,8 +1072,8 @@ void Select_CompleteTall(void) {
 
 	g_qeglobals.d_select_mode = sel_brush;
 
-	VectorCopy(selected_brushes.next->mins, mins);
-	VectorCopy(selected_brushes.next->maxs, maxs);
+	mins = selected_brushes.next->mins;
+	maxs = selected_brushes.next->maxs;
 	Select_Delete();
 
 	int nDim1 = (g_pParentWnd->ActiveXY()->GetViewType() == ViewType::YZ) ? 1 : 0;
@@ -1118,8 +1118,8 @@ void Select_PartialTall(void) {
 
 	g_qeglobals.d_select_mode = sel_brush;
 
-	VectorCopy(selected_brushes.next->mins, mins);
-	VectorCopy(selected_brushes.next->maxs, maxs);
+	mins = selected_brushes.next->mins;
+	maxs = selected_brushes.next->maxs;
 	Select_Delete();
 
 	int nDim1 = (g_pParentWnd->ActiveXY()->GetViewType() == ViewType::YZ) ? 1 : 0;
@@ -1176,8 +1176,8 @@ void Select_Touching(void) {
 
 	g_qeglobals.d_select_mode = sel_brush;
 
-	VectorCopy(selected_brushes.next->mins, mins);
-	VectorCopy(selected_brushes.next->maxs, maxs);
+	mins = selected_brushes.next->mins;
+	maxs = selected_brushes.next->maxs;
 
 	for (b = active_brushes.next; b != &active_brushes; b = next) {
 		next = b->next;
@@ -1216,8 +1216,8 @@ void Select_Inside(void) {
 
 	g_qeglobals.d_select_mode = sel_brush;
 
-	VectorCopy(selected_brushes.next->mins, mins);
-	VectorCopy(selected_brushes.next->maxs, maxs);
+	mins = selected_brushes.next->mins;
+	maxs = selected_brushes.next->maxs;
 	Select_Delete();
 
 	for (b = active_brushes.next; b != &active_brushes; b = next) {
@@ -1681,7 +1681,7 @@ void Select_CenterOrigin() {
 			char	text[1024];
 			sprintf(text, "%i %i %i", (int)mid[0], (int)mid[1], (int)mid[2]);
 			e->SetKeyValue("origin", text);
-			VectorCopy(mid, e->origin);
+			e->origin = mid;
 		}
 	}
 

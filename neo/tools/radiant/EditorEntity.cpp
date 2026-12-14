@@ -614,16 +614,16 @@ void entity_t::PostParse(brush_t *pList) {
 				bo = modelHandle->Bounds( NULL );
 			}
 
-			VectorCopy(bo[0], mins);
-			VectorCopy(bo[1], maxs);
+			mins = bo[0];
+			maxs = bo[1];
 			for (int i = 0; i < 3; i++) {
 				if (mins[i] == maxs[i]) {
 					mins[i]--;
 					maxs[i]++;
 				}
 			}
-			VectorAdd(mins, origin, mins);
-			VectorAdd(maxs, origin, maxs);
+			mins += origin;
+			maxs += origin;
 			b = Brush_Create(mins, maxs, "");
 			b->modelHandle = modelHandle;
 
@@ -839,7 +839,7 @@ void entity_t::WriteSelected(FILE *file) {
 
 		if (!GetVectorForKey("origin", origin)) {
 			char text[128];
-			VectorSubtract(brushes.onext->mins, eclass->mins, origin);
+			origin = brushes.onext->mins - eclass->mins;
 			sprintf(text, "%i %i %i", (int)origin[0], (int)origin[1], (int)origin[2]);
 			SetKeyValue("origin", text);
 		}
@@ -892,7 +892,7 @@ void entity_t::WriteSelected(CMemFile *pMemFile) {
 	// if fixedsize, calculate a new origin based on the current brush position
 	if (eclass->fixedsize || HasModel()) {
 		if (!GetVectorForKey("origin", origin)) {
-			VectorSubtract(brushes.onext->mins, eclass->mins, origin);
+			origin = brushes.onext->mins - eclass->mins;
 			sprintf(text, "%i %i %i", (int)origin[0], (int)origin[1], (int)origin[2]);
 			SetKeyValue("origin", text);
 		}
@@ -1023,11 +1023,11 @@ entity_t *Entity_Create(eclass_t *entityClass, bool forceFixed) {
 		// i<3 ; i++) { e->origin[i] = b->mins[i] - c->mins[i]; }
 		//
 		Select_GetMid(e->origin);
-		VectorCopy(e->origin, origin);
+		origin = e->origin;
 
 		// create a custom brush
-		VectorAdd(entityClass->mins, e->origin, mins);
-		VectorAdd(entityClass->maxs, e->origin, maxs);
+		mins = entityClass->mins + e->origin;
+		maxs = entityClass->maxs + e->origin;
 
 		b = Brush_Create(mins, maxs, "");
 
@@ -1073,7 +1073,7 @@ entity_t *Entity_Create(eclass_t *entityClass, bool forceFixed) {
 
 	sprintf(text, "%i %i %i", (int)origin[0], (int)origin[1], (int)origin[2]);
 	e->SetKeyValue("origin", text);
-	VectorCopy(origin, e->origin);
+	e->origin = origin;
 
 	Sys_UpdateWindows(W_ALL);
 	return e;

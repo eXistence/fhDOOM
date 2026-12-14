@@ -828,7 +828,7 @@ void Patch_MeshNormals( patchMesh_t *in ) {
 
 	wrapWidth = false;
 	for ( i = 0 ; i < in->height ; i++ ) {
-		VectorSubtract(in->ctrl(0, i).xyz, in->ctrl(in->width - 1, i).xyz, delta);
+		delta = in->ctrl(0, i).xyz - in->ctrl(in->width - 1, i).xyz;
 		len = delta.Length();
 		if ( len > 1.0f ) {
 			break;
@@ -840,7 +840,7 @@ void Patch_MeshNormals( patchMesh_t *in ) {
 
 	wrapHeight = false;
 	for ( i = 0 ; i < in->width ; i++ ) {
-		VectorSubtract(in->ctrl(i, 0).xyz, in->ctrl(i, in->height - 1).xyz, delta);
+		delta = in->ctrl(i, 0).xyz - in->ctrl(i, in->height - 1).xyz;
 		len = delta.Length();
 		if ( len > 1.0f ) {
 			break;
@@ -856,7 +856,7 @@ void Patch_MeshNormals( patchMesh_t *in ) {
 			count = 0;
 			//--dv = reinterpret_cast<idDrawVert*>(in.ctrl[j*in.width+i]);
 			dv = &in->ctrl(i, j);
-			VectorCopy(dv->xyz, base);
+			base = dv->xyz;
 			for ( k = 0 ; k < 8 ; k++ ) {
 				around[k] = vec3_origin;
 				good[k] = false;
@@ -883,12 +883,12 @@ void Patch_MeshNormals( patchMesh_t *in ) {
 						break;					// edge of patch
 					}
 					//--VectorSubtract( in.ctrl[y*in.width+x]->xyz, base, temp );
-					VectorSubtract(in->ctrl(x, y).xyz, base, temp);
+					temp = in->ctrl(x, y).xyz - base;
 					if ( temp.Normalize() == 0 ) {
 						continue;				// degenerate edge, get more dist
 					} else {
 						good[k] = true;
-						VectorCopy(temp, around[k]);
+						around[k] = temp;
 						break;					// good edge
 					}
 				}
@@ -903,7 +903,7 @@ void Patch_MeshNormals( patchMesh_t *in ) {
 				if ( normal.Normalize() == 0 ) {
 					continue;
 				}
-				VectorAdd(normal, sum, sum);
+				sum += normal;
 				count++;
 			}
 			if ( count == 0 ) {
@@ -1023,9 +1023,9 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 		b->brush_faces = f;
 		j = (i + 1) % 4;
 
-		VectorCopy(pts[j][1], f->planepts[0]);
-		VectorCopy(pts[i][1], f->planepts[1]);
-		VectorCopy(pts[i][0], f->planepts[2]);
+		f->planepts[0] = pts[j][1];
+		f->planepts[1] = pts[i][1];
+		f->planepts[2] = pts[i][0];
 	}
 
 	f = Face_Alloc();
@@ -1033,18 +1033,18 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
-	VectorCopy(pts[0][1], f->planepts[0]);
-	VectorCopy(pts[1][1], f->planepts[1]);
-	VectorCopy(pts[2][1], f->planepts[2]);
+	f->planepts[0] = pts[0][1];
+	f->planepts[1] = pts[1][1];
+	f->planepts[2] = pts[2][1];
 
 	f = Face_Alloc();
 	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
-	VectorCopy(pts[2][0], f->planepts[0]);
-	VectorCopy(pts[1][0], f->planepts[1]);
-	VectorCopy(pts[0][0], f->planepts[2]);
+	f->planepts[0] = pts[2][0];
+	f->planepts[1] = pts[1][0];
+	f->planepts[2] = pts[0][0];
 
 	Brush_Build(b);
 }
@@ -1337,7 +1337,7 @@ void Patch_CapTexture( patchMesh_t *p,bool bFaceCycle = false,bool alt = false )
 void FillPatch( patchMesh_t *p,idVec3 v ) {
 	for ( int i = 0; i < p->width; i++ ) {
 		for ( int j = 0; j < p->height; j++ ) {
-			VectorCopy(v, p->ctrl(i, j).xyz);
+			p->ctrl(i, j).xyz = v;
 		}
 	}
 }
@@ -1378,15 +1378,15 @@ brush_t * Cap( patchMesh_t *pParent,bool bByColumn,bool bFirst ) {
 	for ( i = 0; i < nSize; i++ ) {
 		if ( bByColumn ) {
 			if ( bSmall ) {
-				VectorCopy(pParent->ctrl(i, nIndex).xyz, p->ctrl(Index3By[i][0], Index3By[i][1]).xyz);
+				p->ctrl(Index3By[i][0], Index3By[i][1]).xyz = pParent->ctrl(i, nIndex).xyz;
 			} else {
-				VectorCopy(pParent->ctrl(i, nIndex).xyz, p->ctrl(Index5By[i][0], Index5By[i][1]).xyz);
+				p->ctrl(Index5By[i][0], Index5By[i][1]).xyz = pParent->ctrl(i, nIndex).xyz;
 			}
 		} else {
 			if ( bSmall ) {
-				VectorCopy(pParent->ctrl(nIndex, i).xyz, p->ctrl(Index3By[i][0], Index3By[i][1]).xyz);
+				p->ctrl(Index3By[i][0], Index3By[i][1]).xyz = pParent->ctrl(nIndex, i).xyz;
 			} else {
-				VectorCopy(pParent->ctrl(nIndex, i).xyz, p->ctrl(Index5By[i][0], Index5By[i][1]).xyz);
+				p->ctrl(Index5By[i][0], Index5By[i][1]).xyz = pParent->ctrl(nIndex, i).xyz;
 			}
 		}
 
@@ -1407,9 +1407,9 @@ brush_t * Cap( patchMesh_t *pParent,bool bByColumn,bool bFirst ) {
 	int	nCount	= (bSmall) ? Interior3ByCount : Interior5ByCount;
 	for ( j = 0; j < nCount; j++ ) {
 		if ( bSmall ) {
-			VectorCopy(vTemp, p->ctrl(Interior3By[j][0], Interior3By[j][1]).xyz);
+			p->ctrl(Interior3By[j][0], Interior3By[j][1]).xyz = vTemp;
 		} else {
-			VectorCopy(vTemp, p->ctrl(Interior5By[j][0], Interior5By[j][1]).xyz);
+			p->ctrl(Interior5By[j][0], Interior5By[j][1]).xyz = vTemp;
 		}
 	}
 
@@ -1463,76 +1463,76 @@ brush_t * CapSpecial( patchMesh_t *pParent,int nType,bool bFirst ) {
 	}
 
 	if ( nType == CCapDialog::IBEVEL ) {
-		VectorCopy(pParent->ctrl(0, nIndex).xyz, p->ctrl(0, 0).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(0, 2).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(0, 1).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(2, 2).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 0).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 1).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 2).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(2, 0).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(2, 1).xyz);
+		p->ctrl(0, 0).xyz = pParent->ctrl(0, nIndex).xyz;
+		p->ctrl(0, 2).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(0, 1).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 2).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(1, 0).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(1, 1).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(1, 2).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 0).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 1).xyz = pParent->ctrl(1, nIndex).xyz;
 	} else if ( nType == CCapDialog::BEVEL ) {
 		idVec3	p1, p2, p3, p4, temp, dir;
 
-		VectorCopy(pParent->ctrl(0, nIndex).xyz, p3);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p1);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p2);
+		p3 = pParent->ctrl(0, nIndex).xyz;
+		p1 = pParent->ctrl(1, nIndex).xyz;
+		p2 = pParent->ctrl(2, nIndex).xyz;
 
-		VectorSubtract(p3, p2, dir);
+		dir = p3 - p2;
 		dir.Normalize();
-		VectorSubtract(p1, p2, temp);
-		float	dist	= DotProduct(temp, dir);
+		temp = p1 - p2;
+		float	dist	= temp * dir;
 
-		VectorScale(dir, dist, temp);
+		temp = dir * dist;
 
-		VectorAdd(p2, temp, temp);
+		temp += p2;
 
-		VectorSubtract(temp, p1, temp);
-		VectorScale(temp, 2, temp);
-		VectorAdd(p1, temp, p4);
+		temp -= p1;
+		temp *= 2;
+		p4 = p1 + temp;
 
-		VectorCopy(p4, p->ctrl(0, 0).xyz);
-		VectorCopy(p4, p->ctrl(1, 0).xyz);
-		VectorCopy(p4, p->ctrl(0, 1).xyz);
-		VectorCopy(p4, p->ctrl(1, 1).xyz);
-		VectorCopy(p4, p->ctrl(0, 2).xyz);
-		VectorCopy(p4, p->ctrl(1, 2).xyz);
-		VectorCopy(p3, p->ctrl(2, 0).xyz);
-		VectorCopy(p1, p->ctrl(2, 1).xyz);
-		VectorCopy(p2, p->ctrl(2, 2).xyz);
+		p->ctrl(0, 0).xyz = p4;
+		p->ctrl(1, 0).xyz = p4;
+		p->ctrl(0, 1).xyz = p4;
+		p->ctrl(1, 1).xyz = p4;
+		p->ctrl(0, 2).xyz = p4;
+		p->ctrl(1, 2).xyz = p4;
+		p->ctrl(2, 0).xyz = p3;
+		p->ctrl(2, 1).xyz = p1;
+		p->ctrl(2, 2).xyz = p2;
 	} else if ( nType == CCapDialog::ENDCAP ) {
-		VectorAdd(pParent->ctrl(4, nIndex).xyz, pParent->ctrl(0, nIndex).xyz, vTemp);
-		VectorScale(vTemp, 0.5, vTemp);
-		VectorCopy(pParent->ctrl(0, nIndex).xyz, p->ctrl(0, 0).xyz);
-		VectorCopy(vTemp, p->ctrl(1, 0).xyz);
-		VectorCopy(pParent->ctrl(4, nIndex).xyz, p->ctrl(2, 0).xyz);
+		vTemp = pParent->ctrl(4, nIndex).xyz + pParent->ctrl(0, nIndex).xyz;
+		vTemp *= 0.5;
+		p->ctrl(0, 0).xyz = pParent->ctrl(0, nIndex).xyz;
+		p->ctrl(1, 0).xyz = vTemp;
+		p->ctrl(2, 0).xyz = pParent->ctrl(4, nIndex).xyz;
 
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(0, 2).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(1, 2).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(2, 2).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(1, 1).xyz);
+		p->ctrl(0, 2).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(1, 2).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(2, 2).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(1, 1).xyz = pParent->ctrl(2, nIndex).xyz;
 
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(0, 1).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(2, 1).xyz);
+		p->ctrl(0, 1).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 1).xyz = pParent->ctrl(3, nIndex).xyz;
 	} else {
-		VectorCopy(pParent->ctrl(0, nIndex).xyz, p->ctrl(0, 0).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 0).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(2, 0).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(3, 0).xyz);
-		VectorCopy(pParent->ctrl(4, nIndex).xyz, p->ctrl(4, 0).xyz);
+		p->ctrl(0, 0).xyz = pParent->ctrl(0, nIndex).xyz;
+		p->ctrl(1, 0).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 0).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(3, 0).xyz = pParent->ctrl(3, nIndex).xyz;
+		p->ctrl(4, 0).xyz = pParent->ctrl(4, nIndex).xyz;
 
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(0, 1).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 1).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(2, 1).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(3, 1).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(4, 1).xyz);
+		p->ctrl(0, 1).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(1, 1).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 1).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(3, 1).xyz = pParent->ctrl(3, nIndex).xyz;
+		p->ctrl(4, 1).xyz = pParent->ctrl(3, nIndex).xyz;
 
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(0, 2).xyz);
-		VectorCopy(pParent->ctrl(1, nIndex).xyz, p->ctrl(1, 2).xyz);
-		VectorCopy(pParent->ctrl(2, nIndex).xyz, p->ctrl(2, 2).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(3, 2).xyz);
-		VectorCopy(pParent->ctrl(3, nIndex).xyz, p->ctrl(4, 2).xyz);
+		p->ctrl(0, 2).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(1, 2).xyz = pParent->ctrl(1, nIndex).xyz;
+		p->ctrl(2, 2).xyz = pParent->ctrl(2, nIndex).xyz;
+		p->ctrl(3, 2).xyz = pParent->ctrl(3, nIndex).xyz;
+		p->ctrl(4, 2).xyz = pParent->ctrl(3, nIndex).xyz;
 	}
 
 
@@ -1654,7 +1654,7 @@ void GenerateEndCaps( brush_t *brushParent,bool bBevel,bool bEndcap,bool bInvert
 	vMax[0] = vMax[1] = vMax[2] = -99999;
 
 	for ( i = 0; i < pParent->width; i++ ) {
-		VectorCopy(pParent->ctrl(i, 0).xyz, p->ctrl(Index3By[i][0], Index3By[i][1]).xyz);
+		p->ctrl(Index3By[i][0], Index3By[i][1]).xyz = pParent->ctrl(i, 0).xyz;
 		for ( j = 0; j < 3; j++ ) {
 			if ( pParent->ctrl(i, 0).xyz[j] < vMin[j] )
 				vMin[j] = pParent->ctrl(i, 0).xyz[j];
@@ -1668,7 +1668,7 @@ void GenerateEndCaps( brush_t *brushParent,bool bBevel,bool bEndcap,bool bInvert
 	}
 
 	for ( i = 0; i < Interior3ByCount; i++ ) {
-		VectorCopy(vTemp, p->ctrl(Interior3By[i][0], Interior3By[i][1]).xyz);
+		p->ctrl(Interior3By[i][0], Interior3By[i][1]).xyz = vTemp;
 	}
 
 	Patch_CalcBounds(p, vMin, vMax);
@@ -1682,59 +1682,59 @@ void GenerateEndCaps( brush_t *brushParent,bool bBevel,bool bEndcap,bool bInvert
 		if ( bBevel ) {
 			b = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p = b->pPatch;
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(1, 2).xyz);
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(2, 1).xyz);
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(0, 1).xyz);
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(1, 0).xyz);
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(1, 1).xyz);
-			VectorCopy(p->ctrl(2, 0).xyz, p->ctrl(0, 0).xyz);
+			p->ctrl(1, 2).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(2, 1).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(0, 1).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(1, 0).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(1, 1).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(0, 0).xyz = p->ctrl(2, 0).xyz;
 
 			b2 = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p2 = b2->pPatch;
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(1, 2).xyz);
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(2, 1).xyz);
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(0, 1).xyz);
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(1, 0).xyz);
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(1, 1).xyz);
-			VectorCopy(p2->ctrl(2, 0).xyz, p2->ctrl(0, 0).xyz);
+			p2->ctrl(1, 2).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(2, 1).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(0, 1).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(1, 0).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(1, 1).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(0, 0).xyz = p2->ctrl(2, 0).xyz;
 
 
 			bCreated = true;
 		} else if ( bEndcap ) {
 			b = Patch_GenericMesh(5, 5, 2, false, false, pParent);
 			p = b->pPatch;
-			VectorCopy(p->ctrl(4, 4).xyz, p->ctrl(4, 3).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(1, 4).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(2, 4).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(3, 4).xyz);
+			p->ctrl(4, 3).xyz = p->ctrl(4, 4).xyz;
+			p->ctrl(1, 4).xyz = p->ctrl(0, 4).xyz;
+			p->ctrl(2, 4).xyz = p->ctrl(0, 4).xyz;
+			p->ctrl(3, 4).xyz = p->ctrl(0, 4).xyz;
 
-			VectorCopy(p->ctrl(4, 0).xyz, p->ctrl(4, 1).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(1, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(2, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(3, 0).xyz);
+			p->ctrl(4, 1).xyz = p->ctrl(4, 0).xyz;
+			p->ctrl(1, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(2, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(3, 0).xyz = p->ctrl(0, 0).xyz;
 
 			for ( i = 1; i < 4; i++ ) {
 				for ( j = 0; j < 4; j++ ) {
-					VectorCopy(p->ctrl(4, i).xyz, p->ctrl(j, i).xyz);
+					p->ctrl(j, i).xyz = p->ctrl(4, i).xyz;
 				}
 			}
 
 
 			b2 = Patch_GenericMesh(5, 5, 2, false, false, pParent);
 			p2 = b2->pPatch;
-			VectorCopy(p2->ctrl(4, 4).xyz, p2->ctrl(4, 3).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(1, 4).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(2, 4).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(3, 4).xyz);
+			p2->ctrl(4, 3).xyz = p2->ctrl(4, 4).xyz;
+			p2->ctrl(1, 4).xyz = p2->ctrl(0, 4).xyz;
+			p2->ctrl(2, 4).xyz = p2->ctrl(0, 4).xyz;
+			p2->ctrl(3, 4).xyz = p2->ctrl(0, 4).xyz;
 
-			VectorCopy(p2->ctrl(4, 0).xyz, p2->ctrl(4, 1).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(1, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(2, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(3, 0).xyz);
+			p2->ctrl(4, 1).xyz = p2->ctrl(4, 0).xyz;
+			p2->ctrl(1, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(2, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(3, 0).xyz = p2->ctrl(0, 0).xyz;
 
 			for ( i = 1; i < 4; i++ ) {
 				for ( j = 0; j < 4; j++ ) {
-					VectorCopy(p2->ctrl(4, i).xyz, p2->ctrl(j, i).xyz);
+					p2->ctrl(j, i).xyz = p2->ctrl(4, i).xyz;
 				}
 			}
 
@@ -1745,70 +1745,70 @@ void GenerateEndCaps( brush_t *brushParent,bool bBevel,bool bEndcap,bool bInvert
 		if ( bBevel ) {
 			b = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p = b->pPatch;
-			VectorCopy(p->ctrl(2, 0).xyz, p->ctrl(2, 1).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(1, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(2, 0).xyz);
+			p->ctrl(2, 1).xyz = p->ctrl(2, 0).xyz;
+			p->ctrl(1, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(2, 0).xyz = p->ctrl(0, 0).xyz;
 
 			b2 = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p2 = b2->pPatch;
-			VectorCopy(p2->ctrl(2, 0).xyz, p2->ctrl(2, 1).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(1, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(2, 0).xyz);
+			p2->ctrl(2, 1).xyz = p2->ctrl(2, 0).xyz;
+			p2->ctrl(1, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(2, 0).xyz = p2->ctrl(0, 0).xyz;
 			bCreated = true;
 		} else if ( bEndcap ) {
 			b = Patch_GenericMesh(5, 5, 2, false, false, pParent);
 			p = b->pPatch;
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(1, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(2, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(3, 0).xyz);
-			VectorCopy(p->ctrl(4, 0).xyz, p->ctrl(4, 1).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(4, 0).xyz);
+			p->ctrl(1, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(2, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(3, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(4, 1).xyz = p->ctrl(4, 0).xyz;
+			p->ctrl(4, 0).xyz = p->ctrl(0, 0).xyz;
 
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(1, 4).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(2, 4).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(3, 4).xyz);
-			VectorCopy(p->ctrl(4, 4).xyz, p->ctrl(4, 3).xyz);
-			VectorCopy(p->ctrl(0, 4).xyz, p->ctrl(4, 4).xyz);
+			p->ctrl(1, 4).xyz = p->ctrl(0, 4).xyz;
+			p->ctrl(2, 4).xyz = p->ctrl(0, 4).xyz;
+			p->ctrl(3, 4).xyz = p->ctrl(0, 4).xyz;
+			p->ctrl(4, 3).xyz = p->ctrl(4, 4).xyz;
+			p->ctrl(4, 4).xyz = p->ctrl(0, 4).xyz;
 
 			b2 = Patch_GenericMesh(5, 5, 2, false, false, pParent);
 			p2 = b2->pPatch;
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(1, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(2, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(3, 0).xyz);
-			VectorCopy(p2->ctrl(4, 0).xyz, p2->ctrl(4, 1).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(4, 0).xyz);
+			p2->ctrl(1, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(2, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(3, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(4, 1).xyz = p2->ctrl(4, 0).xyz;
+			p2->ctrl(4, 0).xyz = p2->ctrl(0, 0).xyz;
 
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(1, 4).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(2, 4).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(3, 4).xyz);
-			VectorCopy(p2->ctrl(4, 4).xyz, p2->ctrl(4, 3).xyz);
-			VectorCopy(p2->ctrl(0, 4).xyz, p2->ctrl(4, 4).xyz);
+			p2->ctrl(1, 4).xyz = p2->ctrl(0, 4).xyz;
+			p2->ctrl(2, 4).xyz = p2->ctrl(0, 4).xyz;
+			p2->ctrl(3, 4).xyz = p2->ctrl(0, 4).xyz;
+			p2->ctrl(4, 3).xyz = p2->ctrl(4, 4).xyz;
+			p2->ctrl(4, 4).xyz = p2->ctrl(0, 4).xyz;
 			bCreated = true;
 		} else {
 			b = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p = b->pPatch;
 
-			VectorCopy(p->ctrl(0, 1).xyz, vTemp);
-			VectorCopy(p->ctrl(0, 2).xyz, p->ctrl(0, 1).xyz);
-			VectorCopy(p->ctrl(1, 2).xyz, p->ctrl(0, 2).xyz);
-			VectorCopy(p->ctrl(2, 2).xyz, p->ctrl(1, 2).xyz);
-			VectorCopy(p->ctrl(2, 1).xyz, p->ctrl(2, 2).xyz);
-			VectorCopy(p->ctrl(2, 0).xyz, p->ctrl(2, 1).xyz);
-			VectorCopy(p->ctrl(1, 0).xyz, p->ctrl(2, 0).xyz);
-			VectorCopy(p->ctrl(0, 0).xyz, p->ctrl(1, 0).xyz);
-			VectorCopy(vTemp, p->ctrl(0, 0).xyz);
+			vTemp = p->ctrl(0, 1).xyz;
+			p->ctrl(0, 1).xyz = p->ctrl(0, 2).xyz;
+			p->ctrl(0, 2).xyz = p->ctrl(1, 2).xyz;
+			p->ctrl(1, 2).xyz = p->ctrl(2, 2).xyz;
+			p->ctrl(2, 2).xyz = p->ctrl(2, 1).xyz;
+			p->ctrl(2, 1).xyz = p->ctrl(2, 0).xyz;
+			p->ctrl(2, 0).xyz = p->ctrl(1, 0).xyz;
+			p->ctrl(1, 0).xyz = p->ctrl(0, 0).xyz;
+			p->ctrl(0, 0).xyz = vTemp;
 
 			b2 = Patch_GenericMesh(3, 3, 2, false, false, pParent);
 			p2 = b2->pPatch;
-			VectorCopy(p2->ctrl(0, 1).xyz, vTemp);
-			VectorCopy(p2->ctrl(0, 2).xyz, p2->ctrl(0, 1).xyz);
-			VectorCopy(p2->ctrl(1, 2).xyz, p2->ctrl(0, 2).xyz);
-			VectorCopy(p2->ctrl(2, 2).xyz, p2->ctrl(1, 2).xyz);
-			VectorCopy(p2->ctrl(2, 1).xyz, p2->ctrl(2, 2).xyz);
-			VectorCopy(p2->ctrl(2, 0).xyz, p2->ctrl(2, 1).xyz);
-			VectorCopy(p2->ctrl(1, 0).xyz, p2->ctrl(2, 0).xyz);
-			VectorCopy(p2->ctrl(0, 0).xyz, p2->ctrl(1, 0).xyz);
-			VectorCopy(vTemp, p2->ctrl(0, 0).xyz);
+			vTemp = p2->ctrl(0, 1).xyz;
+			p2->ctrl(0, 1).xyz = p2->ctrl(0, 2).xyz;
+			p2->ctrl(0, 2).xyz = p2->ctrl(1, 2).xyz;
+			p2->ctrl(1, 2).xyz = p2->ctrl(2, 2).xyz;
+			p2->ctrl(2, 2).xyz = p2->ctrl(2, 1).xyz;
+			p2->ctrl(2, 1).xyz = p2->ctrl(2, 0).xyz;
+			p2->ctrl(2, 0).xyz = p2->ctrl(1, 0).xyz;
+			p2->ctrl(1, 0).xyz = p2->ctrl(0, 0).xyz;
+			p2->ctrl(0, 0).xyz = vTemp;
 			bCreated = true;
 		}
 	}
@@ -1931,7 +1931,7 @@ void Patch_BrushToMesh( bool bCone,bool bBevel,bool bEndcap,bool bSquare,int nHe
 		for ( i = 1 ; i < p->width - 1 ; i += 2 ) {
 			p->ctrl(i, 0).xyz[2] = b->mins[2];
 
-			VectorCopy(p->ctrl(i, 0).xyz, p->ctrl(i, 2).xyz);
+			p->ctrl(i, 2).xyz = p->ctrl(i, 0).xyz;
 
 			p->ctrl(i, 2).xyz[2] = b->maxs[2];
 
@@ -1945,25 +1945,25 @@ void Patch_BrushToMesh( bool bCone,bool bBevel,bool bEndcap,bool bSquare,int nHe
 			if ( bBevel || bEndcap ) {
 				if ( bBevel ) {
 					for ( i = 0; i < p->height; i++ ) {
-						VectorCopy(p->ctrl(1, i).xyz, p->ctrl(2, i).xyz);
-						VectorCopy(p->ctrl(7, i).xyz, p->ctrl(6, i).xyz);
+						p->ctrl(2, i).xyz = p->ctrl(1, i).xyz;
+						p->ctrl(6, i).xyz = p->ctrl(7, i).xyz;
 					}
 				} else {
 					for ( i = 0; i < p->height; i++ ) {
-						VectorCopy(p->ctrl(5, i).xyz, p->ctrl(4, i).xyz);
-						VectorCopy(p->ctrl(1, i).xyz, p->ctrl(2, i).xyz);
-						VectorCopy(p->ctrl(7, i).xyz, p->ctrl(6, i).xyz);
-						VectorCopy(p->ctrl(8, i).xyz, p->ctrl(7, i).xyz);
+						p->ctrl(4, i).xyz = p->ctrl(5, i).xyz;
+						p->ctrl(2, i).xyz = p->ctrl(1, i).xyz;
+						p->ctrl(6, i).xyz = p->ctrl(7, i).xyz;
+						p->ctrl(7, i).xyz = p->ctrl(8, i).xyz;
 					}
 				}
 			} else {
 				for ( i = 0; i < p->width - 1; i ++ ) {
 					for ( j = 0; j < p->height; j++ ) {
-						VectorCopy(p->ctrl(i + 1, j).xyz, p->ctrl(i, j).xyz);
+						p->ctrl(i, j).xyz = p->ctrl(i + 1, j).xyz;
 					}
 				}
 				for ( j = 0; j < p->height; j++ ) {
-					VectorCopy(p->ctrl(0, j).xyz, p->ctrl(8, j).xyz);
+					p->ctrl(8, j).xyz = p->ctrl(0, j).xyz;
 				}
 			}
 		}
@@ -2280,7 +2280,7 @@ Patch_UpdateSelected
 void Patch_UpdateSelected( idVec3 vMove ) {
 	int	i, j;
 	for ( i = 0 ; i < g_qeglobals.d_num_move_points ; i++ ) {
-		VectorAdd(*g_qeglobals.d_move_points[i], vMove, *g_qeglobals.d_move_points[i]);
+		*g_qeglobals.d_move_points[i] += vMove;
 		if ( g_qeglobals.d_num_move_points == 1 ) {
 		}
 	}
@@ -2294,7 +2294,7 @@ void Patch_UpdateSelected( idVec3 vMove ) {
 			g_qeglobals.d_numpoints = 0;
 			for ( i = 0 ; i < p->width ; i++ ) {
 				for ( j = 0 ; j < p->height ; j++ ) {
-					VectorCopy(p->ctrl(i, j).xyz, g_qeglobals.d_points[g_qeglobals.d_numpoints]);
+					g_qeglobals.d_points[g_qeglobals.d_numpoints] = p->ctrl(i, j).xyz;
 					if ( g_qeglobals.d_numpoints < MAX_POINTS - 1 ) {
 						g_qeglobals.d_numpoints++;
 					}
@@ -2620,7 +2620,7 @@ void Patch_Move( patchMesh_t *pm,const idVec3 vMove,bool bRebuild ) {
 	Patch_MakeDirty(pm);
 	for ( int w = 0; w < pm->width; w++ ) {
 		for ( int h = 0; h < pm->height; h++ ) {
-			VectorAdd(pm->ctrl(w, h).xyz, vMove, pm->ctrl(w, h).xyz);
+			pm->ctrl(w, h).xyz += vMove;
 		}
 	}
 	if ( bRebuild ) {
@@ -2669,7 +2669,7 @@ void Patch_EditPatch() {
 			patchMesh_t	*p	= pb->pPatch;
 			for ( int i = 0 ; i < p->width ; i++ ) {
 				for ( int j = 0 ; j < p->height ; j++ ) {
-					VectorCopy(p->ctrl(i, j).xyz, g_qeglobals.d_points[g_qeglobals.d_numpoints]);
+					g_qeglobals.d_points[g_qeglobals.d_numpoints] = p->ctrl(i, j).xyz;
 					if ( g_qeglobals.d_numpoints < MAX_POINTS - 1 ) {
 						g_qeglobals.d_numpoints++;
 					}
@@ -2828,7 +2828,7 @@ bool Patch_DragScale( patchMesh_t *p,idVec3 vAmt,idVec3 vMove ) {
 
 	Patch_CalcBounds(p, vMin, vMax);
 
-	VectorSubtract(vMax, vMin, vTemp);
+	vTemp = vMax - vMin;
 
 	// if we are scaling in the same dimension the patch has no depth
 	for ( i = 0; i < 3; i ++ ) {
@@ -2851,15 +2851,15 @@ bool Patch_DragScale( patchMesh_t *p,idVec3 vAmt,idVec3 vMove ) {
 
 	Patch_Scale(p, vMid, vScale, false);
 
-	VectorSubtract(vMax, vMin, vTemp);
+	vTemp = vMax - vMin;
 
 	Patch_CalcBounds(p, vMin, vMax);
 
-	VectorSubtract(vMax, vMin, vMid);
+	vMid = vMax - vMin;
 
-	VectorSubtract(vMid, vTemp, vTemp);
+	vTemp = vMid - vTemp;
 
-	VectorScale(vTemp, 0.5, vTemp);
+	vTemp *= 0.5;
 
 	// abs of both should always be equal
 	if ( !vMove.Compare(vAmt) ) {
@@ -2898,7 +2898,7 @@ void Patch_InsertColumn( patchMesh_t *p,bool bAdd ) {
 		for ( h = 0; h < p->height; h++ ) {
 			j = p->width - 3;
 
-			VectorSubtract(p->ctrl(j, h).xyz, p->ctrl(j - 1, h).xyz, vTemp);
+			vTemp = p->ctrl(j, h).xyz - p->ctrl(j - 1, h).xyz;
 
 			for ( i = 0; i < 3; i++ ) {
 				vTemp[i] /= 3;
@@ -2907,9 +2907,9 @@ void Patch_InsertColumn( patchMesh_t *p,bool bAdd ) {
 			memcpy(&p->ctrl(j + 2, h), &p->ctrl(j, h), sizeof(idDrawVert));
 			memcpy(&p->ctrl(j, h), &p->ctrl(j - 1, h), sizeof(idDrawVert));
 
-			VectorAdd(p->ctrl(j, h).xyz, vTemp, p->ctrl(j, h).xyz);
+			p->ctrl(j, h).xyz += vTemp;
 			memcpy(&p->ctrl(j + 1, h), &p->ctrl(j, h), sizeof(idDrawVert));
-			VectorAdd(p->ctrl(j + 1, h).xyz, vTemp, p->ctrl(j + 1, h).xyz);
+			p->ctrl(j + 1, h).xyz += vTemp;
 		}
 	} else {
 		for ( h = 0; h < p->height; h++ ) {
@@ -2918,14 +2918,14 @@ void Patch_InsertColumn( patchMesh_t *p,bool bAdd ) {
 				memcpy(&p->ctrl(w + 2, h), &p->ctrl(w, h), sizeof(idDrawVert));
 				w--;
 			}
-			VectorSubtract(p->ctrl(1, h).xyz, p->ctrl(0, h).xyz, vTemp);
+			vTemp = p->ctrl(1, h).xyz - p->ctrl(0, h).xyz;
 			for ( i = 0; i < 3; i++ ) {
 				vTemp[i] /= 3;
 			}
-			VectorCopy(p->ctrl(0, h).xyz, p->ctrl(1, h).xyz);
-			VectorAdd(p->ctrl(1, h).xyz, vTemp, p->ctrl(1, h).xyz);
-			VectorCopy(p->ctrl(1, h).xyz, p->ctrl(2, h).xyz);
-			VectorAdd(p->ctrl(2, h).xyz, vTemp, p->ctrl(2, h).xyz);
+			p->ctrl(1, h).xyz = p->ctrl(0, h).xyz;
+			p->ctrl(1, h).xyz += vTemp;
+			p->ctrl(2, h).xyz = p->ctrl(1, h).xyz;
+			p->ctrl(2, h).xyz += vTemp;
 		}
 	}
 	//p->width += 2;
@@ -2952,7 +2952,7 @@ void Patch_InsertRow( patchMesh_t *p,bool bAdd ) {
 		// add column?
 		for ( w = 0; w < p->width; w++ ) {
 			j = p->height - 3;
-			VectorSubtract(p->ctrl(w, j).xyz, p->ctrl(w, j - 1).xyz, vTemp);
+			vTemp = p->ctrl(w, j).xyz - p->ctrl(w, j - 1).xyz;
 			for ( i = 0; i < 3; i++ ) {
 				vTemp[i] /= 3;
 			}
@@ -2960,9 +2960,9 @@ void Patch_InsertRow( patchMesh_t *p,bool bAdd ) {
 			memcpy(&p->ctrl(w, j + 2), &p->ctrl(w, j), sizeof(idDrawVert));
 			memcpy(&p->ctrl(w, j), &p->ctrl(w, j - 1), sizeof(idDrawVert));
 
-			VectorAdd(p->ctrl(w, j).xyz, vTemp, p->ctrl(w, j).xyz);
+			p->ctrl(w, j).xyz += vTemp;
 			memcpy(&p->ctrl(w, j + 1), &p->ctrl(w, j), sizeof(idDrawVert));
-			VectorAdd(p->ctrl(w, j + 1).xyz, vTemp, p->ctrl(w, j + 1).xyz);
+			p->ctrl(w, j + 1).xyz += vTemp;
 		}
 	} else {
 		for ( w = 0; w < p->width; w++ ) {
@@ -2971,15 +2971,15 @@ void Patch_InsertRow( patchMesh_t *p,bool bAdd ) {
 				memcpy(&p->ctrl(w, h + 2), &p->ctrl(w, h), sizeof(idDrawVert));
 				h--;
 			}
-			VectorSubtract(p->ctrl(w, 1).xyz, p->ctrl(w, 0).xyz, vTemp);
+			vTemp = p->ctrl(w, 1).xyz - p->ctrl(w, 0).xyz;
 			for ( i = 0; i < 3; i++ ) {
 				vTemp[i] /= 3;
 			}
 
-			VectorCopy(p->ctrl(w, 0).xyz, p->ctrl(w, 1).xyz);
-			VectorAdd(p->ctrl(w, 1).xyz, vTemp, p->ctrl(w, 1).xyz);
-			VectorCopy(p->ctrl(w, 1).xyz, p->ctrl(w, 2).xyz);
-			VectorAdd(p->ctrl(w, 2).xyz, vTemp, p->ctrl(w, 2).xyz);
+			p->ctrl(w, 1).xyz = p->ctrl(w, 0).xyz;
+			p->ctrl(w, 1).xyz += vTemp;
+			p->ctrl(w, 2).xyz = p->ctrl(w, 1).xyz;
+			p->ctrl(w, 2).xyz += vTemp;
 		}
 	}
 
@@ -3049,7 +3049,7 @@ void Patch_DisperseRows() {
 				// of points across the old bounds
 
 				// calc total distance to interpolate
-				VectorSubtract(p->ctrl(w, p->height - 1).xyz, p->ctrl(w, 0).xyz, vTemp);
+				vTemp = p->ctrl(w, p->height - 1).xyz - p->ctrl(w, 0).xyz;
 
 				//vTemp[0] = vTemp[1] = vTemp[2] = 0;
 				//for (h = 0; h < p->height - nRows; h ++)
@@ -3064,7 +3064,7 @@ void Patch_DisperseRows() {
 
 				// move along
 				for ( h = 0; h < p->height - 1; h++ ) {
-					VectorAdd(p->ctrl(w, h).xyz, vTemp2, p->ctrl(w, h + 1).xyz);
+					p->ctrl(w, h + 1).xyz = p->ctrl(w, h).xyz + vTemp2;
 				}
 				Patch_Naturalize(p);
 			}
@@ -3092,7 +3092,7 @@ void Patch_DisperseColumns() {
 				// of points across the old bounds
 
 				// calc total distance to interpolate
-				VectorSubtract(p->ctrl(p->width - 1, h).xyz, p->ctrl(0, h).xyz, vTemp);
+				vTemp = p->ctrl(p->width - 1, h).xyz - p->ctrl(0, h).xyz;
 
 				// amount per cycle
 				for ( i = 0; i < 3; i ++ ) {
@@ -3101,7 +3101,7 @@ void Patch_DisperseColumns() {
 
 				// move along
 				for ( w = 0; w < p->width - 1; w++ ) {
-					VectorAdd(p->ctrl(w, h).xyz, vTemp2, p->ctrl(w + 1, h).xyz);
+					p->ctrl(w + 1, h).xyz = p->ctrl(w, h).xyz + vTemp2;
 				}
 			}
 			Patch_Naturalize(p);
@@ -3690,7 +3690,7 @@ void Patch_BendHandleTAB() {
 				if ( g_nBendOriginIndex > p->width - 1 )
 					g_nBendOriginIndex = 0;
 			}
-			VectorCopy(p->ctrl(g_nBendOriginIndex, g_nPatchAxisIndex).xyz, g_vBendOrigin);
+			g_vBendOrigin = p->ctrl(g_nBendOriginIndex, g_nPatchAxisIndex).xyz;
 		} else {
 			if ( bShift ) {
 				if ( g_nBendOriginIndex < 0 )
@@ -3699,7 +3699,7 @@ void Patch_BendHandleTAB() {
 				if ( g_nBendOriginIndex > p->height - 1 )
 					g_nBendOriginIndex = 0;
 			}
-			VectorCopy(p->ctrl(g_nPatchAxisIndex, g_nBendOriginIndex).xyz, g_vBendOrigin);
+			g_vBendOrigin = p->ctrl(g_nPatchAxisIndex, g_nBendOriginIndex).xyz;
 		}
 	} else if ( g_nPatchBendState == BEND_SELECT_EDGE ) {
 		g_bPatchLowerEdge ^= 1;
@@ -3748,7 +3748,7 @@ void Patch_SetBendRotateOrigin( patchMesh_t *p ) {
 	ViewType	nType	= g_pParentWnd->ActiveXY()->GetViewType();
 	int	nDim3	= (nType == ViewType::XY) ? 2 : (nType == ViewType::YZ) ? 0 : 1;
 	g_vBendOrigin[nDim3] = 0;
-	VectorCopy(g_vBendOrigin, g_pParentWnd->ActiveXY()->RotateOrigin());
+	g_pParentWnd->ActiveXY()->RotateOrigin() = g_vBendOrigin;
 	return;
 }
 
@@ -4059,7 +4059,7 @@ void Patch_Thicken( int nAmount,bool bSeam ) {
 		patchMesh_t	*pNew	= Patch_Duplicate(p);
 		for ( i = 0; i < p->width; i++ ) {
 			for ( j = 0; j < p->height; j++ ) {
-				VectorMA(p->ctrl(i, j).xyz, nAmount, p->ctrl(i, j).normal, pNew->ctrl(i, j).xyz);
+				pNew->ctrl(i, j).xyz = p->ctrl(i, j).xyz + p->ctrl(i, j).normal * nAmount;
 			}
 		}
 
@@ -4075,10 +4075,10 @@ void Patch_Thicken( int nAmount,bool bSeam ) {
 				pSeam = b->pPatch;
 				pSeam->type |= PATCH_SEAM;
 				for ( i = 0; i < p->height; i++ ) {
-					VectorCopy(p->ctrl(0, i).xyz, pSeam->ctrl(0, i).xyz);
-					VectorCopy(pNew->ctrl(0, i).xyz, pSeam->ctrl(2, i).xyz);
-					VectorAdd(pSeam->ctrl(0, i).xyz, pSeam->ctrl(2, i).xyz, pSeam->ctrl(1, i).xyz);
-					VectorScale(pSeam->ctrl(1, i).xyz, 0.5, pSeam->ctrl(1, i).xyz);
+					pSeam->ctrl(0, i).xyz = p->ctrl(0, i).xyz;
+					pSeam->ctrl(2, i).xyz = pNew->ctrl(0, i).xyz;
+					pSeam->ctrl(1, i).xyz = pSeam->ctrl(0, i).xyz + pSeam->ctrl(2, i).xyz;
+					pSeam->ctrl(1, i).xyz *= 0.5;
 				}
 
 
@@ -4094,10 +4094,10 @@ void Patch_Thicken( int nAmount,bool bSeam ) {
 				pSeam = b->pPatch;
 				pSeam->type |= PATCH_SEAM;
 				for ( i = 0; i < p->height; i++ ) {
-					VectorCopy(p->ctrl(w, i).xyz, pSeam->ctrl(0, i).xyz);
-					VectorCopy(pNew->ctrl(w, i).xyz, pSeam->ctrl(2, i).xyz);
-					VectorAdd(pSeam->ctrl(0, i).xyz, pSeam->ctrl(2, i).xyz, pSeam->ctrl(1, i).xyz);
-					VectorScale(pSeam->ctrl(1, i).xyz, 0.5, pSeam->ctrl(1, i).xyz);
+					pSeam->ctrl(0, i).xyz = p->ctrl(w, i).xyz;
+					pSeam->ctrl(2, i).xyz = pNew->ctrl(w, i).xyz;
+					pSeam->ctrl(1, i).xyz = pSeam->ctrl(0, i).xyz + pSeam->ctrl(2, i).xyz;
+					pSeam->ctrl(1, i).xyz *= 0.5;
 				}
 				Patch_CalcBounds(pSeam, vMin, vMax);
 				Brush_RebuildBrush(pSeam->pSymbiot, vMin, vMax);
@@ -4112,10 +4112,10 @@ void Patch_Thicken( int nAmount,bool bSeam ) {
 			pSeam = b->pPatch;
 			pSeam->type |= PATCH_SEAM;
 			for ( i = 0; i < p->width; i++ ) {
-				VectorCopy(p->ctrl(i, 0).xyz, pSeam->ctrl(i, 0).xyz);
-				VectorCopy(pNew->ctrl(i, 0).xyz, pSeam->ctrl(i, 2).xyz);
-				VectorAdd(pSeam->ctrl(i, 0).xyz, pSeam->ctrl(i, 2).xyz, pSeam->ctrl(i, 1).xyz);
-				VectorScale(pSeam->ctrl(i, 1).xyz, 0.5, pSeam->ctrl(i, 1).xyz);
+				pSeam->ctrl(i, 0).xyz = p->ctrl(i, 0).xyz;
+				pSeam->ctrl(i, 2).xyz = pNew->ctrl(i, 0).xyz;
+				pSeam->ctrl(i, 1).xyz = pSeam->ctrl(i, 0).xyz + pSeam->ctrl(i, 2).xyz;
+				pSeam->ctrl(i, 1).xyz *= 0.5;
 			}
 
 
@@ -4131,10 +4131,10 @@ void Patch_Thicken( int nAmount,bool bSeam ) {
 			pSeam = b->pPatch;
 			pSeam->type |= PATCH_SEAM;
 			for ( i = 0; i < p->width; i++ ) {
-				VectorCopy(p->ctrl(i, h).xyz, pSeam->ctrl(i, 0).xyz);
-				VectorCopy(pNew->ctrl(i, h).xyz, pSeam->ctrl(i, 2).xyz);
-				VectorAdd(pSeam->ctrl(i, 0).xyz, pSeam->ctrl(i, 2).xyz, pSeam->ctrl(i, 1).xyz);
-				VectorScale(pSeam->ctrl(i, 1).xyz, 0.5, pSeam->ctrl(i, 1).xyz);
+				pSeam->ctrl(i, 0).xyz = p->ctrl(i, h).xyz;
+				pSeam->ctrl(i, 2).xyz = pNew->ctrl(i, h).xyz;
+				pSeam->ctrl(i, 1).xyz = pSeam->ctrl(i, 0).xyz + pSeam->ctrl(i, 2).xyz;
+				pSeam->ctrl(i, 1).xyz *= 0.5;
 			}
 			Patch_CalcBounds(pSeam, vMin, vMax);
 			Brush_RebuildBrush(pSeam->pSymbiot, vMin, vMax);

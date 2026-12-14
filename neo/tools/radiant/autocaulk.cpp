@@ -204,7 +204,7 @@ void Select_AutoCaulk()
 							idVec3 v3ZeroTest;
 							idVec3 v3Zero;v3Zero.Zero();	//static idVec3 v3Zero={0,0,0};
 
-							VectorAdd(pSelectedFace->plane.Normal(),pScannedFace->plane.Normal(),v3ZeroTest);
+							v3ZeroTest = pSelectedFace->plane.Normal() + pScannedFace->plane.Normal();
 							if (v3ZeroTest == v3Zero)
 							{
 								// planes are facing each other...

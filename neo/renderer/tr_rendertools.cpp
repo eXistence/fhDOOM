@@ -1118,17 +1118,17 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		for (j = 0; j < tri->numVerts; j++) {
 			im.Color3f(0, 0, 1);
 			im.Vertex3fv(tri->verts[j].xyz.ToFloatPtr());
-			VectorMA(tri->verts[j].xyz, size, tri->verts[j].normal, end);
+			end = tri->verts[j].xyz + tri->verts[j].normal * size;
 			im.Vertex3fv(end.ToFloatPtr());
 
 			im.Color3f(1, 0, 0);
 			im.Vertex3fv(tri->verts[j].xyz.ToFloatPtr());
-			VectorMA(tri->verts[j].xyz, size, tri->verts[j].tangents[0], end);
+			end = tri->verts[j].xyz + tri->verts[j].tangents[0] * size;
 			im.Vertex3fv(end.ToFloatPtr());
 
 			im.Color3f(0, 1, 0);
 			im.Vertex3fv(tri->verts[j].xyz.ToFloatPtr());
-			VectorMA(tri->verts[j].xyz, size, tri->verts[j].tangents[1], end);
+			end = tri->verts[j].xyz + tri->verts[j].tangents[1] * size;
 			im.Vertex3fv(end.ToFloatPtr());
 		}
 		im.End();
@@ -1209,17 +1209,17 @@ static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 				im.Color3f( 0, 0, 1 );
 				im.Vertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->normal, end );
+				end = pos + v[k]->normal * r_showNormals.GetFloat();
 				im.Vertex3fv( end.ToFloatPtr() );
 
 				im.Color3f( 1, 0, 0 );
 				im.Vertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->tangents[0], end );
+				end = pos + v[k]->tangents[0] * r_showNormals.GetFloat();
 				im.Vertex3fv( end.ToFloatPtr() );
 
 				im.Color3f( 0, 1, 0 );
 				im.Vertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->tangents[1], end );
+				end = pos + v[k]->tangents[1] * r_showNormals.GetFloat();
 				im.Vertex3fv( end.ToFloatPtr() );
 
 				im.Color3f( 1, 1, 1 );

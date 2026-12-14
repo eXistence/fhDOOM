@@ -52,14 +52,14 @@ public:
 	CDragPoint() {};
 	CDragPoint(brush_t *b, idVec3 v, LightPoint t, bool p) {
 		pBrush = b;
-		VectorCopy(v, vec);
+		vec = v;
 		type = t;
 		priority = p;
 	}
 
 	void Set(brush_t *b, idVec3 v, LightPoint t) {
 		pBrush = b;
-		VectorCopy(v, vec);
+		vec = v;
 		type = t;
 	}
 

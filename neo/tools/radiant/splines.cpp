@@ -131,8 +131,8 @@ int idPointListInterface::selectPointByRay(const idVec3 &origin, const idVec3 &d
 		temp = *getPoint(i);
 		temp2 = temp;
 		temp -= origin;
-		d = DotProduct(temp, direction);
-		VectorMA (origin, d, direction, temp);
+		d = temp * direction;
+		temp = origin + direction * d;
 		temp2 -= temp;
 		d = temp2.Length();
 		if (d <= bestd) {
@@ -328,8 +328,8 @@ void idSplineList::addToRenderer() {
 	}
 
 	for(i = 0; i < controlPoints.Num(); i++) {
-		VectorCopy(*controlPoints[i], mins);
-		VectorCopy(mins, maxs);
+		mins = *controlPoints[i];
+		maxs = mins;
 		mins[0] -= 8;
 		mins[1] += 8;
 		mins[2] -= 8;
@@ -548,7 +548,7 @@ idSplineList::updateSelection
 void idSplineList::updateSelection(const idVec3 &move) {
 	if (selected) {
 		dirty = true;
-		VectorAdd(*selected, move, *selected);
+		*selected += move;
 	}
 }
 

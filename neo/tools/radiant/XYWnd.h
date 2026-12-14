@@ -55,7 +55,7 @@ public:
   void Reset(){ m_ptClip[0] = m_ptClip[1] = m_ptClip[2] = 0.0; m_bSet = false; m_pVec3 = NULL;};
   bool Set(){ return m_bSet; };
   void Set(bool b) { m_bSet = b; };
-  void UpdatePointPtr() { if (m_pVec3) VectorCopy(m_ptClip, *m_pVec3); };
+  void UpdatePointPtr() { if (m_pVec3) *m_pVec3 = m_ptClip; };
   void SetPointPtr(idVec3* p) { m_pVec3 = p; };
   idVec3 m_ptClip;      // the 3d point
   idVec3* m_pVec3;      // optional ptr for 3rd party updates
