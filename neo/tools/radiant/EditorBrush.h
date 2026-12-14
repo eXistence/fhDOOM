@@ -134,7 +134,7 @@ void		Face_Draw( const face_t *face, const idVec4& color );
 void		Face_DrawOutline( const face_t *face, const idVec3& color );
 void		Brush_AddBrushLines(fhImmediateMode& im, const brush_t* brush, const brush_t* end, ViewType viewType);
 
-void		Face_TextureVectors (face_t *f, float STfromXYZ[2][4]);
+void		Face_TextureVectors (const face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale, float STfromXYZ[2][4]);
 void		Face_FitTexture( face_t * face, float height, float width );
 void		SetFaceTexdef (brush_t *b, face_t *f, texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale = false);
 

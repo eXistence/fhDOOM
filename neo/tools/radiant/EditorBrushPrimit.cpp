@@ -113,13 +113,6 @@ void FaceToBrushPrimitFace(face_t *f) {
 	// ST of (0,0) (1,0) (0,1)
 	idVec5	ST[3];	// [ point index ] [ xyz ST ]
 
-	//
-	// ++timo not used as long as brushprimit_texdef and texdef are static
-	// f->brushprimit_texdef.contents=f->texdef.contents;
-	// f->brushprimit_texdef.flags=f->texdef.flags;
-	// f->brushprimit_texdef.value=f->texdef.value;
-	// strcpy(f->brushprimit_texdef.name,f->texdef.name);
-	//
 #ifdef _DEBUG
 	if (f->plane[0] == 0.0f && f->plane[1] == 0.0f && f->plane[2] == 0.0f) {
 		common->Printf("Warning : f->plane.normal is (0,0,0) in FaceToBrushPrimitFace\n");
@@ -361,11 +354,11 @@ void BrushPrimit_Parse(brush_t *b, bool newFormat, const idVec3 origin) {
 				f->texdef.SetName(token);
 			}
 
+			// skip contents, flags and value, they aren't necessarily present
 			if (TokenAvailable()) {
 				GetToken(false);
 				GetToken(false);
 				GetToken(false);
-				f->texdef.value = atoi(token);
 			}
 		}
 	} while (1);

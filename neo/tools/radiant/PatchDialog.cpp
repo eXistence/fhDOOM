@@ -304,54 +304,50 @@ void CPatchDialog::OnApply()
 
 void CPatchDialog::UpdateSpinners(bool bUp, int nID)
 {
-  texdef_t td;
-
-  td.rotate = 0.0;
-  td.scale[0] = td.scale[1] = 0.0;
-  td.shift[0] = td.shift[1] = 0.0;
-  td.value = 0;
-
+  float rotate = 0.0f;
+  idVec2 shift = vec2_origin;
+  idVec2 scale = vec2_origin;
 
   UpdateData(TRUE);
 
   if (nID == IDC_SPIN_ROTATE)
   {
 	  if (bUp)
-		  td.rotate = m_fRotate;
+		  rotate = m_fRotate;
 		else
-		  td.rotate = -m_fRotate;
+		  rotate = -m_fRotate;
 	}
   else if (nID == IDC_SPIN_HSCALE)
 	{
 	  if (bUp)
-	    td.scale[0] = 1 - m_fHScale;
+	    scale[0] = 1 - m_fHScale;
 	  else
-		  td.scale[0] = 1 + m_fHScale;
+		  scale[0] = 1 + m_fHScale;
   }
   else if (nID == IDC_SPIN_VSCALE)
 	{
 	  if (bUp)
-		  td.scale[1] = 1 - m_fVScale;
+		  scale[1] = 1 - m_fVScale;
 		else
-		  td.scale[1] = 1 + m_fVScale;
+		  scale[1] = 1 + m_fVScale;
   }
 
   else if (nID == IDC_SPIN_HSHIFT)
 	{
 	  if (bUp)
-		  td.shift[0] = m_fHShift;
+		  shift[0] = m_fHShift;
 		else
-		  td.shift[0] = -m_fHShift;
+		  shift[0] = -m_fHShift;
 	}
   else if (nID == IDC_SPIN_VSHIFT)
 	{
 	  if (bUp)
-	    td.shift[1] = m_fVShift;
+	    shift[1] = m_fVShift;
 		else
-		  td.shift[1] = -m_fVShift;
+		  shift[1] = -m_fVShift;
 	}
 
-  Patch_SetTextureInfo(&td);
+  Patch_SetTextureInfo(rotate, shift, scale);
   Sys_UpdateWindows(W_CAMERA);
 }
 

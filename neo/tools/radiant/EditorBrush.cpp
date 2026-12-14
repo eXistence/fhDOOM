@@ -407,98 +407,69 @@ static void Face_SetColor(const brush_t *b, face_t *f) {
 ================
 Face_TextureVectors
 
-  NOTE: this is never to get called while in brush primitives mode
+  Quake style axial projection of the face's texture from shift, rotate and scale.
+  Faces store their mapping in brushprimit_texdef, this is only used for capping patches.
 ================
 */
-void Face_TextureVectors(face_t *f, float STfromXYZ[2][4]) {
-	idVec3		pvecs[2];
-	int			sv, tv;
-	float		ang, sinv, cosv;
-	float		ns, nt;
-	int			i, j;
-	const idMaterial	*q;
-	texdef_t	*td;
-
-	td = &f->texdef;
-	q = f->d_texture;
-
+void Face_TextureVectors(const face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale, float STfromXYZ[2][4]) {
 	memset(STfromXYZ, 0, 8 * sizeof (float));
 
-	if (!td->scale[0]) {
-		td->scale[0] = (g_PrefsDlg.m_bHiColorTextures) ? 2 : 1;
-	}
-
-	if (!td->scale[1]) {
-		td->scale[1] = (g_PrefsDlg.m_bHiColorTextures) ? 2 : 1;
-	}
+	const float defaultScale = (g_PrefsDlg.m_bHiColorTextures) ? 2.0f : 1.0f;
+	const idVec2 axisScale( scale[0] ? scale[0] : defaultScale, scale[1] ? scale[1] : defaultScale );
 
 	// get natural texture axis
+	idVec3 pvecs[2];
 	TextureAxisFromPlane( f->plane, pvecs[0], pvecs[1]);
 
 	// rotate axis
-	if (td->rotate == 0) {
+	float sinv, cosv;
+	if (rotate == 0) {
 		sinv = 0;
 		cosv = 1;
 	}
-	else if (td->rotate == 90) {
+	else if (rotate == 90) {
 		sinv = 1;
 		cosv = 0;
 	}
-	else if (td->rotate == 180) {
+	else if (rotate == 180) {
 		sinv = 0;
 		cosv = -1;
 	}
-	else if (td->rotate == 270) {
+	else if (rotate == 270) {
 		sinv = -1;
 		cosv = 0;
 	}
 	else {
-		ang = DEG2RAD( td->rotate );
+		const float ang = DEG2RAD( rotate );
 		sinv = sin(ang);
 		cosv = cos(ang);
 	}
 
-	if (pvecs[0][0]) {
-		sv = 0;
-	}
-	else if (pvecs[0][1]) {
-		sv = 1;
-	}
-	else {
-		sv = 2;
-	}
+	const int sv = pvecs[0][0] ? 0 : ( pvecs[0][1] ? 1 : 2 );
+	const int tv = pvecs[1][0] ? 0 : ( pvecs[1][1] ? 1 : 2 );
 
-	if (pvecs[1][0]) {
-		tv = 0;
-	}
-	else if (pvecs[1][1]) {
-		tv = 1;
-	}
-	else {
-		tv = 2;
-	}
-
-	for (i = 0; i < 2; i++) {
-		ns = cosv * pvecs[i][sv] - sinv * pvecs[i][tv];
-		nt = sinv * pvecs[i][sv] + cosv * pvecs[i][tv];
+	for (int i = 0; i < 2; i++) {
+		const float ns = cosv * pvecs[i][sv] - sinv * pvecs[i][tv];
+		const float nt = sinv * pvecs[i][sv] + cosv * pvecs[i][tv];
 		STfromXYZ[i][sv] = ns;
 		STfromXYZ[i][tv] = nt;
 	}
 
 	// scale
-	for (i = 0; i < 2; i++) {
-		for (j = 0; j < 3; j++) {
-			STfromXYZ[i][j] = STfromXYZ[i][j] / td->scale[i];
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j < 3; j++) {
+			STfromXYZ[i][j] = STfromXYZ[i][j] / axisScale[i];
 		}
 	}
 
 	// shift
-	STfromXYZ[0][3] = td->shift[0];
-	STfromXYZ[1][3] = td->shift[1];
+	STfromXYZ[0][3] = shift[0];
+	STfromXYZ[1][3] = shift[1];
 
-	for (j = 0; j < 4; j++) {
-		STfromXYZ[0][j] /= q->GetEditorImage()->uploadWidth;
-		STfromXYZ[1][j] /= q->GetEditorImage()->uploadHeight;
+	const idImage *image = f->d_texture->GetEditorImage();
+	for (int j = 0; j < 4; j++) {
+		STfromXYZ[0][j] /= image->uploadWidth;
+		STfromXYZ[1][j] /= image->uploadHeight;
 	}
 }
 
@@ -538,17 +509,8 @@ void Face_MakePlane(face_t *f) {
 EmitTextureCoordinates
 ================
 */
-void EmitTextureCoordinates(idVec5 &xyzst, const idMaterial *q, face_t *f, bool force) {
-	float	STfromXYZ[2][4];
-
-	if (!force) {
-		EmitBrushPrimitTextureCoordinates(f, f->face_winding);
-	}
-	else {
-		Face_TextureVectors(f, STfromXYZ);
-		xyzst[3] = DotProduct(xyzst, STfromXYZ[0]) + STfromXYZ[0][3];
-		xyzst[4] = DotProduct(xyzst, STfromXYZ[1]) + STfromXYZ[1][3];
-	}
+void EmitTextureCoordinates(idVec5 &xyzst, const idMaterial *q, face_t *f) {
+	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
 }
 
 /*
@@ -1499,29 +1461,18 @@ brush_t *Brush_Parse(idVec3 origin) {
 			int i = 32;
 		}
 
-		GetToken(false);
-		f->texdef.shift[0] = atoi(token);
-		GetToken(false);
-		f->texdef.shift[1] = atoi(token);
-		GetToken(false);
-		f->texdef.rotate = atoi(token);
-		GetToken(false);
-		f->texdef.scale[0] = atof(token);
-		GetToken(false);
-		f->texdef.scale[1] = atof(token);
+		// skip shift, rotate and scale, they are not kept
+		for (int k = 0; k < 5; k++) {
+			GetToken(false);
+		}
 
-		// the flags and value field aren't necessarily present
 		f->d_texture = Texture_ForName(f->texdef.name);
 
-		//
-		// FIXME: idMaterial f->texdef.flags = f->d_texture->flags; f->texdef.value =
-		// f->d_texture->value; f->texdef.contents = f->d_texture->contents;
-		//
+		// skip contents, flags and value, they aren't necessarily present
 		if (TokenAvailable()) {
 			GetToken(false);
 			GetToken(false);
 			GetToken(false);
-			f->texdef.value = atoi(token);
 		}
 	} while (1);
 

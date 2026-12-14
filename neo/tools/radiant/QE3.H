@@ -270,7 +270,7 @@ extern void Brush_FlipTexture_BrushPrimit(brush_t *b, bool y);
 void FaceToBrushPrimitFace(face_t *f);
 void EmitBrushPrimitTextureCoordinates(face_t *, idWinding *, patchMesh_t *patch = NULL);
 // EmitTextureCoordinates, is old code used for brush to brush primitive conversion
-void EmitTextureCoordinates ( idVec5 &xyzst, const idMaterial *q, face_t *f, bool force = false);
+void EmitTextureCoordinates ( idVec5 &xyzst, const idMaterial *q, face_t *f );
 void BrushPrimit_Parse(brush_t *, bool newFormat, const idVec3 origin);
 // compute a fake shift scale rot representation from the texture matrix
 void TexMatToFakeTexCoords( float texMat[2][3], float shift[2], float *rot, float scale[2] );

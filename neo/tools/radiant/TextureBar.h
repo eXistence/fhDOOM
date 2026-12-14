@@ -41,8 +41,6 @@ class CTextureBar : public CDialogBar
 {
 // Construction
 public:
-	void GetSurfaceAttributes();
-	void SetSurfaceAttributes();
 	CTextureBar();
 
 // Dialog Data
@@ -53,11 +51,6 @@ public:
 	CSpinButtonCtrl	m_spinVShift;
 	CSpinButtonCtrl	m_spinHScale;
 	CSpinButtonCtrl	m_spinHShift;
-	int	m_nHShift;
-	int	m_nHScale;
-	int	m_nRotate;
-	int	m_nVShift;
-	int	m_nVScale;
 	int		m_nRotateAmt;
 	//}}AFX_DATA
 
@@ -79,7 +72,6 @@ protected:
 	afx_msg void OnDeltaposSpinVScale(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg void OnDeltaposSpinRotate(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-	afx_msg void OnBtnApplytexturestuff();
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };

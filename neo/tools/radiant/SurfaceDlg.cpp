@@ -145,7 +145,6 @@ END_MESSAGE_MAP()
 */
 
 texdef_t	g_old_texdef;
-texdef_t	g_patch_texdef;
 HWND		g_surfwin = NULL;
 bool	g_changed_surface;
 
@@ -268,7 +267,6 @@ void UpdateSurfaceDialog() {
 	if (g_surfwin)  {
 		g_dlgSurface.SetTexMods();
 	}
-	g_pParentWnd->UpdateTextureBar();
 }
 
 bool ByeByeSurfaceDialog();
@@ -281,13 +279,6 @@ void DoSurface (void) {
 	g_changed_surface = false;
 
 	if (g_surfwin == NULL && g_dlgSurface.GetSafeHwnd() == NULL) {
-		g_patch_texdef.scale[0] = 0.05f;
-		g_patch_texdef.scale[1] = 0.05f;
-		g_patch_texdef.shift[0] = 0.05f;
-		g_patch_texdef.shift[1] = 0.05f;
-		// use rotation increment from preferences
-		g_patch_texdef.rotate = g_PrefsDlg.m_nRotation;
-
 		g_dlgSurface.Create(IDD_SURFACE);
 		CRect rct;
 		LONG lSize = sizeof(rct);

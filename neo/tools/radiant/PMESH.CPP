@@ -1316,40 +1316,23 @@ void Patch_CapTexture( patchMesh_t *p,bool bFaceCycle = false,bool alt = false )
 	face_t	*f	= (bFaceCycle) ? nextFace(p) : Patch_GetAxisFace(p);
 	idVec3	vSave;
 	VectorCopy(f->plane, vSave);
-	float	fRotate	= f->texdef.rotate;
-	f->texdef.rotate = 0;
-	float	fScale[2];
-	fScale[0] = f->texdef.scale[0];
-	fScale[1] = f->texdef.scale[1];
-	f->texdef.scale[0] = (float) p->d_texture->GetEditorImage()->uploadWidth / 32.0f;
-	f->texdef.scale[1] = (float) p->d_texture->GetEditorImage()->uploadHeight / 32.0f;
-	float	fShift[2];
-	fShift[0] = f->texdef.shift[0];
-	fShift[1] = f->texdef.shift[1];
-	f->texdef.shift[0] = 0;
-	f->texdef.shift[1] = 0;
+	const idImage *image = p->d_texture->GetEditorImage();
+	const idVec2 scale( image->uploadWidth / 32.0f, image->uploadHeight / 32.0f );
 
 	for ( int i = 0 ; i < p->width; i++ ) {
 		for ( int j = 0 ; j < p->height ; j++ ) {
 			if ( !bFaceCycle ) {
 				VectorCopy(p->ctrl(i, j).normal, f->plane);
 			}
-			idVec5	temp;
-			temp.x = p->ctrl(i, j).xyz.x;
-			temp.y = p->ctrl(i, j).xyz.y;
-			temp.z = p->ctrl(i, j).xyz.z;
-			EmitTextureCoordinates(temp, f->d_texture, f, true);
-			p->ctrl(i, j).st.x = temp.s;
-			p->ctrl(i, j).st.y = temp.t;
+			float STfromXYZ[2][4];
+			Face_TextureVectors(f, 0.0f, vec2_origin, scale, STfromXYZ);
+			const idVec3 &xyz = p->ctrl(i, j).xyz;
+			p->ctrl(i, j).st.x = DotProduct(xyz, STfromXYZ[0]) + STfromXYZ[0][3];
+			p->ctrl(i, j).st.y = DotProduct(xyz, STfromXYZ[1]) + STfromXYZ[1][3];
 		}
 	}
 
 	VectorCopy(vSave, f->plane);
-	f->texdef.rotate = fRotate;
-	f->texdef.scale[0] = fScale[0];
-	f->texdef.scale[1] = fScale[1];
-	f->texdef.shift[0] = fShift[0];
-	f->texdef.shift[1] = fShift[1];
 	Patch_ScaleTexture(p, 1.0f, -1.0f, false);
 	Patch_MakeDirty(p);
 }
@@ -3612,20 +3595,17 @@ void Patch_FitTexturing() {
 	}
 }
 
-void Patch_SetTextureInfo( texdef_t *pt ) {
+void Patch_SetTextureInfo( float rotate, const idVec2 &shift, const idVec2 &scale ) {
 	for ( brush_t*pb = selected_brushes.next ; pb != &selected_brushes ; pb = pb->next ) {
 		if ( pb->pPatch ) {
-			if ( pt->rotate )
-				Patch_RotateTexture(pb->pPatch, pt->rotate);
+			if ( rotate )
+				Patch_RotateTexture(pb->pPatch, rotate);
 
-			if ( pt->shift[0] || pt->shift[1] )
-				Patch_ShiftTexture(pb->pPatch, pt->shift[0], pt->shift[1], false);
+			if ( shift[0] || shift[1] )
+				Patch_ShiftTexture(pb->pPatch, shift[0], shift[1], false);
 
-			if ( pt->scale[0] || pt->scale[1] )
-				Patch_ScaleTexture(pb->pPatch, pt->scale[0], pt->scale[1], false);
-
-			patchMesh_t	*p	= pb->pPatch;
-			p->value = pt->value;
+			if ( scale[0] || scale[1] )
+				Patch_ScaleTexture(pb->pPatch, scale[0], scale[1], false);
 		}
 	}
 }

@@ -28,16 +28,13 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef _QERTYPE_H
 #define _QERTYPE_H
 
+// name of the material on a face; the texture mapping is in brushprimit_texdef_t
 class texdef_t
 {
 public:
 	texdef_t()
 	{
 		name = "";
-		shift[0] = shift[1] = 0.0;
-		rotate = 0;
-		scale[0] = scale[1] = 0;
-		value = 0;
 	}
 	~texdef_t()
 	{
@@ -64,21 +61,10 @@ public:
 	{
 		if ( &rhs != this ) {
 			SetName(rhs.name);
-			shift[0] = rhs.shift[0];
-			shift[1] = rhs.shift[1];
-			rotate = rhs.rotate;
-			scale[0] = rhs.scale[0];
-			scale[1] = rhs.scale[1];
-			value = rhs.value;
 		}
 		return *this;
 	}
-	//char	name[128];
 	char *	name;
-	float	shift[2];
-	float	rotate;
-	float	scale[2];
-	int		value;
 };
 
 // Timo

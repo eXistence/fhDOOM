@@ -77,7 +77,7 @@ void Patch_RemoveColumn(patchMesh_t *p, bool bFirst);
 void Patch_ToggleInverted();
 void Patch_Restore(patchMesh_t *p);
 void Patch_Save(patchMesh_t *p);
-void Patch_SetTextureInfo(texdef_t* pt);
+void Patch_SetTextureInfo(float rotate, const idVec2 &shift, const idVec2 &scale);
 void Patch_NaturalTexturing();
 void Patch_ResetTexturing(float fx, float fy);
 void Patch_FitTexture(patchMesh_t *p, float fx, float fy);

@@ -1353,10 +1353,6 @@ void Select_ScaleTexture(float x, float y, bool update, bool absolute) {
 					Face_ScaleTexture_BrushPrimit(f, x, y);
 				}
 			}
-			else {
-				f->texdef.scale[0] += x;
-				f->texdef.scale[1] += y;
-			}
 		}
 
 		Brush_Build(b);

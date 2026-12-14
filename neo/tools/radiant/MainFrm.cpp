@@ -4529,16 +4529,6 @@ void CMainFrame::OnSelectionPrint() {
 	}
 }
 
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::UpdateTextureBar() {
-	if (m_wndTextureBar.GetSafeHwnd()) {
-		m_wndTextureBar.GetSurfaceAttributes();
-	}
-}
-
 bool	g_bTABDown = false;
 bool	g_bOriginalFlag;
 

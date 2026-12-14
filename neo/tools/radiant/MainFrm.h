@@ -98,7 +98,6 @@ protected:
 public:
 	void UpdatePatchToolbarButtons();
 	void NudgeSelection(int nDirection, float fAmount);
-	void UpdateTextureBar();
 	void SetButtonMenuStates();
 	void SetTexValStatus();
 	void SetGridStatus();

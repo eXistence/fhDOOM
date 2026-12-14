@@ -49,11 +49,6 @@ CTextureBar::CTextureBar()
 	: CDialogBar()
 {
 	//{{AFX_DATA_INIT(CTextureBar)
-	m_nHShift = 0;
-	m_nHScale = 0;
-	m_nRotate = 0;
-	m_nVShift = 0;
-	m_nVScale = 0;
 	m_nRotateAmt = 45;
 	//}}AFX_DATA_INIT
 }
@@ -68,11 +63,6 @@ void CTextureBar::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_SPIN_VSHIFT, m_spinVShift);
 	DDX_Control(pDX, IDC_SPIN_HSCALE, m_spinHScale);
 	DDX_Control(pDX, IDC_SPIN_HSHIFT, m_spinHShift);
-	DDX_Text(pDX, IDC_HSHIFT, m_nHShift);
-	DDX_Text(pDX, IDC_HSCALE, m_nHScale);
-	DDX_Text(pDX, IDC_ROTATE, m_nRotate);
-	DDX_Text(pDX, IDC_VSHIFT, m_nVShift);
-	DDX_Text(pDX, IDC_VSCALE, m_nVScale);
 	DDX_Text(pDX, IDC_EDIT_ROTATEAMT, m_nRotateAmt);
 	//}}AFX_DATA_MAP
 }
@@ -86,7 +76,6 @@ BEGIN_MESSAGE_MAP(CTextureBar, CDialogBar)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPIN_VSCALE, OnDeltaposSpinVScale)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPIN_ROTATE, OnDeltaposSpinRotate)
 	ON_WM_CREATE()
-	ON_BN_CLICKED(IDC_BTN_APPLYTEXTURESTUFF, OnBtnApplytexturestuff)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -102,7 +91,6 @@ void CTextureBar::OnDeltaposSpinHshift(NMHDR* pNMHDR, LRESULT* pResult)
     Select_ShiftTexture(abs(g_qeglobals.d_savedinfo.m_nTextureTweak), 0);
   else
     Select_ShiftTexture(-abs(g_qeglobals.d_savedinfo.m_nTextureTweak), 0);
-  GetSurfaceAttributes();
 }
 
 void CTextureBar::OnDeltaposSpinVshift(NMHDR* pNMHDR, LRESULT* pResult)
@@ -115,7 +103,6 @@ void CTextureBar::OnDeltaposSpinVshift(NMHDR* pNMHDR, LRESULT* pResult)
     Select_ShiftTexture(0, abs(g_qeglobals.d_savedinfo.m_nTextureTweak));
   else
     Select_ShiftTexture(0, -abs(g_qeglobals.d_savedinfo.m_nTextureTweak));
-  GetSurfaceAttributes();
 }
 
 void CTextureBar::OnDeltaposSpinHScale(NMHDR* pNMHDR, LRESULT* pResult)
@@ -128,7 +115,6 @@ void CTextureBar::OnDeltaposSpinHScale(NMHDR* pNMHDR, LRESULT* pResult)
 	  Select_ScaleTexture((float)abs(g_qeglobals.d_savedinfo.m_nTextureTweak),0);
   else
 	  Select_ScaleTexture((float)-abs(g_qeglobals.d_savedinfo.m_nTextureTweak),0);
-  GetSurfaceAttributes();
 }
 
 void CTextureBar::OnDeltaposSpinVScale(NMHDR* pNMHDR, LRESULT* pResult)
@@ -141,7 +127,6 @@ void CTextureBar::OnDeltaposSpinVScale(NMHDR* pNMHDR, LRESULT* pResult)
 	  Select_ScaleTexture(0, (float)abs(g_qeglobals.d_savedinfo.m_nTextureTweak));
   else
 	  Select_ScaleTexture(0, (float)-abs(g_qeglobals.d_savedinfo.m_nTextureTweak));
-  GetSurfaceAttributes();
 }
 
 void CTextureBar::OnDeltaposSpinRotate(NMHDR* pNMHDR, LRESULT* pResult)
@@ -153,7 +138,6 @@ void CTextureBar::OnDeltaposSpinRotate(NMHDR* pNMHDR, LRESULT* pResult)
     Select_RotateTexture(abs(m_nRotateAmt));
   else
     Select_RotateTexture(-abs(m_nRotateAmt));
-  GetSurfaceAttributes();
 }
 
 
@@ -162,45 +146,4 @@ int CTextureBar::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if (CDialogBar::OnCreate(lpCreateStruct) == -1)
 		return -1;
 	return 0;
-}
-
-
-void CTextureBar::OnBtnApplytexturestuff()
-{
-  SetSurfaceAttributes();
-}
-
-void CTextureBar::GetSurfaceAttributes()
-{
-	texdef_t* pt = (g_selectedFaces.Num() > 0) ? &g_selectedFaces[0].GetFace()->texdef : &g_qeglobals.d_texturewin.texdef;
-
-	if (pt)
-	{
-		m_nHShift = pt->shift[0];
-		m_nVShift = pt->shift[1];
-		m_nHScale = pt->scale[0];
-		m_nVScale = pt->scale[1];
-		m_nRotate = pt->rotate;
-		UpdateData(FALSE);
-	}
-}
-
-//++timo implement brush primitive here
-void CTextureBar::SetSurfaceAttributes()
-{
-	if (g_selectedFaces.Num() > 0)
-	{
-		common->Printf("Warning : brush primitive mode not implemented in CTextureBar");
-
-		face_t *selFace = g_selectedFaces[0].GetFace();
-
-		texdef_t* pt = &selFace->texdef;
-		UpdateData(TRUE);
-		pt->shift[0] = m_nHShift;
-		pt->shift[1] = m_nVShift;
-		pt->scale[0] = m_nHScale;
-		pt->scale[1] = m_nVScale;
-		pt->rotate = m_nRotate;
-		Sys_UpdateWindows(W_CAMERA);
-	}
 }
