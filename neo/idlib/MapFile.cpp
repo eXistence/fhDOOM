@@ -388,74 +388,6 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 }
 
 /*
-=================
-idMapBrush::ParseQ3
-=================
-*/
-idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
-	int i, shift[2], rotate;
-	float scale[2];
-	idVec3 planepts[3];
-	idToken token;	
-	idDict epairs;
-
-	auto brush = std::make_unique<idMapBrush>();
-
-	do {
-		if ( src.CheckTokenString( "}" ) ) {
-			break;
-		}
-
-		auto side = brush->AddSide();
-
-		// read the three point plane definition
-		if (!src.Parse1DMatrix( 3, planepts[0].ToFloatPtr() ) ||
-			!src.Parse1DMatrix( 3, planepts[1].ToFloatPtr() ) ||
-			!src.Parse1DMatrix( 3, planepts[2].ToFloatPtr() ) ) {
-			src.Error( "idMapBrush::ParseQ3: unable to read brush side plane definition" );			
-			return NULL;
-		}
-
-		planepts[0] -= origin;
-		planepts[1] -= origin;
-		planepts[2] -= origin;
-
-		side->plane.FromPoints( planepts[0], planepts[1], planepts[2] );
-
-		// read the material
-		if ( !src.ReadTokenOnLine( &token ) ) {
-			src.Error( "idMapBrush::ParseQ3: unable to read brush side material" );			
-			return NULL;
-		}
-
-		// we have an implicit 'textures/' in the old format
-		side->material = "textures/" + token;
-
-		// read the texture shift, rotate and scale
-		shift[0] = src.ParseInt();
-		shift[1] = src.ParseInt();
-		rotate = src.ParseInt();
-		scale[0] = src.ParseFloat();
-		scale[1] = src.ParseFloat();
-		side->texMat[0] = idVec3( 0.03125f, 0.0f, 0.0f );
-		side->texMat[1] = idVec3( 0.0f, 0.03125f, 0.0f );
-		side->origin = origin;
-
-		// Q2 allowed override of default flags and values, but we don't any more
-		if ( src.ReadTokenOnLine( &token ) ) {
-			if ( src.ReadTokenOnLine( &token ) ) {
-				if ( src.ReadTokenOnLine( &token ) ) {
-				}
-			}
-		}
-	} while( 1 );	
-
-	brush->epairs = epairs;
-
-	return brush.release();
-}
-
-/*
 ============
 idMapBrush::Write
 ============
@@ -573,14 +505,10 @@ idMapEntity *idMapEntity::Parse( idLexer &src, bool worldSpawn, float version ) 
 				}
 				mapEnt->AddPrimitive( mapPatch );
 			}
-			// assume it's a brush in Q3 or older style
+			// Q3 and older style brushes are not supported
 			else {
-				src.UnreadToken( &token );
-				mapBrush = idMapBrush::ParseQ3( src, origin );
-				if ( !mapBrush ) {
-					return NULL;
-				}
-				mapEnt->AddPrimitive( mapBrush );
+				src.Error( "idMapEntity::Parse: unknown primitive type %s", token.c_str() );
+				return NULL;
 			}
 		} else {
 			idStr key, value;

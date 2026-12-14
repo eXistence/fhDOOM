@@ -101,7 +101,6 @@ public:
 							idMapBrush( void ) { type = TYPE_BRUSH; }
 							~idMapBrush( void ) { }
 	static idMapBrush *		Parse( idLexer &src, const idVec3 &origin, bool newFormat = true, float version = CURRENT_MAP_VERSION );
-	static idMapBrush *		ParseQ3( idLexer &src, const idVec3 &origin );
 	bool					Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const;
 	int						GetNumSides( void ) const { return sides.Num(); }	
 
