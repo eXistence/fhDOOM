@@ -109,7 +109,7 @@ void		Brush_Rotate(brush_t *b, idMat3 matrix, idVec3 origin, bool bBuild);
 void		Brush_MakeSidedSphere(int sides);
 void		Brush_Write (brush_t *b, FILE *f, const idVec3 &origin, bool newFormat);
 void		Brush_Write (brush_t *b, CMemFile* pMemFile, const idVec3 &origin, bool NewFormat);
-idWinding *	Brush_MakeFaceWinding (brush_t *b, face_t *face, bool keepOnPlaneWinding = false);
+bool		Brush_MakeFaceWinding (brush_t *b, face_t *face, idWinding &w, bool keepOnPlaneWinding = false);
 void		Brush_SetMaterialName(brush_t *b, const char *name);
 void		Brush_Print(brush_t* b);
 void		Brush_FitTexture( brush_t *b, float height, float width );

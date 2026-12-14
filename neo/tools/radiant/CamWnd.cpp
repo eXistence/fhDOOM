@@ -51,10 +51,10 @@ void ValidateAxialPoints() {
 	int faceCount = g_selectedFaces.Num();
 	if (faceCount > 0) {
 		face_t	*selFace = g_selectedFaces[0].GetFace();
-		if (g_axialAnchor >= selFace->face_winding->GetNumPoints()) {
+		if (g_axialAnchor >= selFace->face_winding.GetNumPoints()) {
 			g_axialAnchor = 0;
 		}
-		if (g_axialDest >= selFace->face_winding->GetNumPoints()) {
+		if (g_axialDest >= selFace->face_winding.GetNumPoints()) {
 			g_axialDest = 0;
 		}
 	} else {
@@ -844,15 +844,15 @@ static void DrawAxial(face_t *selFace) {
 	if (g_bAxialMode) {
 		idVec3 points[4];
 
-		for (int j = 0; j < selFace->face_winding->GetNumPoints(); j++) {
-			glLabeledPoint(idVec4(1, 1, 1, 1), (*selFace->face_winding)[j].ToVec3(), 3, va("%i", j));
+		for (int j = 0; j < selFace->face_winding.GetNumPoints(); j++) {
+			glLabeledPoint(idVec4(1, 1, 1, 1), selFace->face_winding[j].ToVec3(), 3, va("%i", j));
 		}
 
 		ValidateAxialPoints();
-		points[0] = (*selFace->face_winding)[g_axialAnchor].ToVec3();
+		points[0] = selFace->face_winding[g_axialAnchor].ToVec3();
 		VectorMA (points[0], 1, selFace->plane, points[0]);
 		VectorMA (points[0], 4, selFace->plane, points[1]);
-		points[3] = (*selFace->face_winding)[g_axialDest].ToVec3();
+		points[3] = selFace->face_winding[g_axialDest].ToVec3();
 		VectorMA (points[3], 1, selFace->plane, points[3]);
 		VectorMA (points[3], 4, selFace->plane, points[2]);
 		glLabeledPoint(idVec4(1, 0, 0, 1), points[1], 3, "Anchor");
@@ -1447,8 +1447,8 @@ int Brush_ToTris(brush_t *brush, idTriList *tris, idMatList *mats, bool models, 
 	for ( face_t *face = brush->brush_faces ; face; face = face->next ) {
 		idWinding *w;
 
-		w = face->face_winding;
-		if (!w) {
+		w = &face->face_winding;
+		if (w->GetNumPoints() == 0) {
 			continue;	// freed or degenerate face
 		}
 

@@ -149,7 +149,7 @@ void EmitBrushPrimitTextureCoordinates(face_t *f, idWinding *w, patchMesh_t *pat
 	idVec3D	texX, texY;
 	double	x, y;
 
-	if (f== NULL || (w == NULL && patch == NULL)) {
+	if (f== NULL || ((w == NULL || w->GetNumPoints() == 0) && patch == NULL)) {
 		return;
 	}
 
@@ -506,7 +506,7 @@ void Select_ShiftTexture_BrushPrimit(face_t *f, float x, float y, bool autoAdjus
 	}
 	f->brushprimit_texdef.coords[0][2] += x;
 	f->brushprimit_texdef.coords[1][2] += y;
-	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
+	EmitBrushPrimitTextureCoordinates(f, &f->face_winding);
 #endif
 }
 
@@ -586,23 +586,21 @@ void Face_FitTexture_BrushPrimit(face_t *f, idVec3 mins, idVec3 maxs, float heig
 	// &f->brushprimit_texdef, f->material, &f->brushprimit_texdef, NULL ); compute
 	// the BBox in ST coords
 	//
-	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
+	EmitBrushPrimitTextureCoordinates(f, &f->face_winding);
 	BBoxSTMin[0] = BBoxSTMin[1] = BBoxSTMin[2] = 999999;
 	BBoxSTMax[0] = BBoxSTMax[1] = BBoxSTMax[2] = -999999;
 
-	w = f->face_winding;
-	if (w) {
-		for (i = 0; i < w->GetNumPoints(); i++) {
-			// AddPointToBounds in 2D on (S,T) coordinates
-			for (j = 0; j < 2; j++) {
-				val = (*w)[i][j + 3];
-				if (val < BBoxSTMin[j]) {
-					BBoxSTMin[j] = val;
-				}
+	w = &f->face_winding;
+	for (i = 0; i < w->GetNumPoints(); i++) {
+		// AddPointToBounds in 2D on (S,T) coordinates
+		for (j = 0; j < 2; j++) {
+			val = (*w)[i][j + 3];
+			if (val < BBoxSTMin[j]) {
+				BBoxSTMin[j] = val;
+			}
 
-				if (val > BBoxSTMax[j]) {
-					BBoxSTMax[j] = val;
-				}
+			if (val > BBoxSTMax[j]) {
+				BBoxSTMax[j] = val;
 			}
 		}
 	}
@@ -692,7 +690,7 @@ void Face_ScaleTexture_BrushPrimit(face_t *face, float sS, float sT) {
 	BPMatScale(pBP->coords, sS, sT);
 
 	// now emit the coordinates on the winding
-	EmitBrushPrimitTextureCoordinates(face, face->face_winding);
+	EmitBrushPrimitTextureCoordinates(face, &face->face_winding);
 }
 
 /*
@@ -712,7 +710,7 @@ void Face_RotateTexture_BrushPrimit(face_t *face, float amount, idVec3 origin) {
 		pBP->coords[0][1] = (((x - origin[0]) * s) + ((y - origin[1]) * c)) + origin[1];
 		pBP->coords[1][0] = (((x1 - origin[0]) * c) - ((y1 - origin[1]) * s)) + origin[0];
 		pBP->coords[1][1] = (((x1 - origin[0]) * s) + ((y1 - origin[1]) * c)) + origin[1];
-		EmitBrushPrimitTextureCoordinates(face, face->face_winding);
+		EmitBrushPrimitTextureCoordinates(face, &face->face_winding);
 	}
 }
 
@@ -910,18 +908,18 @@ void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot) {
 	idVec3D	texS, texT;
 	ComputeAxisBase(face->plane.Normal(), texS, texT);
 
-	if (face == NULL || face->face_winding == NULL) {
+	if (face == NULL || face->face_winding.GetNumPoints() == 0) {
 		return;
 	}
 	// find ST coordinates for the center of the face
 	double	Os = 0, Ot = 0;
-	for (int i = 0; i < face->face_winding->GetNumPoints(); i++) {
-		Os += DotProduct((*face->face_winding)[i], texS);
-		Ot += DotProduct((*face->face_winding)[i], texT);
+	for (int i = 0; i < face->face_winding.GetNumPoints(); i++) {
+		Os += DotProduct(face->face_winding[i], texS);
+		Ot += DotProduct(face->face_winding[i], texT);
 	}
 
-	Os /= face->face_winding->GetNumPoints();
-	Ot /= face->face_winding->GetNumPoints();
+	Os /= face->face_winding.GetNumPoints();
+	Ot /= face->face_winding.GetNumPoints();
 
 	brushprimit_texdef_t	*pBP = &face->brushprimit_texdef;
 
@@ -974,13 +972,13 @@ void Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t) {
 	// find ST coordinates for the center of the face
 	double	Os = 0, Ot = 0;
 
-	for (int i = 0; i < face->face_winding->GetNumPoints(); i++) {
-		Os += DotProduct((*face->face_winding)[i], texS);
-		Ot += DotProduct((*face->face_winding)[i], texT);
+	for (int i = 0; i < face->face_winding.GetNumPoints(); i++) {
+		Os += DotProduct(face->face_winding[i], texS);
+		Ot += DotProduct(face->face_winding[i], texT);
 	}
 
-	Os /= face->face_winding->GetNumPoints();
-	Ot /= face->face_winding->GetNumPoints();
+	Os /= face->face_winding.GetNumPoints();
+	Ot /= face->face_winding.GetNumPoints();
 
 	brushprimit_texdef_t	*pBP = &face->brushprimit_texdef;
 
@@ -1029,7 +1027,7 @@ void Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t) {
 	BPMatMul(aux, m, pBP->coords);
 
 	// now emit the coordinates on the winding
-	EmitBrushPrimitTextureCoordinates(face, face->face_winding);
+	EmitBrushPrimitTextureCoordinates(face, &face->face_winding);
 }
 
 
@@ -1066,7 +1064,7 @@ void Face_FlipTexture_BrushPrimit(face_t *f, bool y) {
 	} else {
 		Face_FitTexture_BrushPrimit(f, texS, texT, 1.0, -Os);
 	}
-	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
+	EmitBrushPrimitTextureCoordinates(f, &f->face_winding);
 #endif
 }
 
@@ -1082,7 +1080,7 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 		return;
 	}
 
-	if (!face->face_winding) {
+	if (face->face_winding.GetNumPoints() == 0) {
 		return;
 	}
 
@@ -1092,13 +1090,13 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 	idVec3D min, max;
 	min.x = min.y = min.z = 999999.0;
 	max.x = max.y = max.z = -999999.0;
-	for (int i = 0; i < face->face_winding->GetNumPoints(); i++) {
+	for (int i = 0; i < face->face_winding.GetNumPoints(); i++) {
 		for (int j = 0; j < 3; j++) {
-			if ((*face->face_winding)[i][j] < min[j]) {
-				min[j] = (*face->face_winding)[i][j];
+			if (face->face_winding[i][j] < min[j]) {
+				min[j] = face->face_winding[i][j];
 			}
-			if ((*face->face_winding)[i][j] > max[j]) {
-				max[j] = (*face->face_winding)[i][j];
+			if (face->face_winding[i][j] > max[j]) {
+				max[j] = face->face_winding[i][j];
 			}
 		}
 	}
@@ -1106,18 +1104,18 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 	idVec3 len;
 
 	if (g_bAxialMode) {
-		if (g_axialAnchor >= 0 && g_axialAnchor < face->face_winding->GetNumPoints() &&
-			g_axialDest >= 0 && g_axialDest < face->face_winding->GetNumPoints() &&
+		if (g_axialAnchor >= 0 && g_axialAnchor < face->face_winding.GetNumPoints() &&
+			g_axialDest >= 0 && g_axialDest < face->face_winding.GetNumPoints() &&
 			g_axialAnchor != g_axialDest) {
-				len = (*face->face_winding)[g_axialDest].ToVec3() - (*face->face_winding)[g_axialAnchor].ToVec3();
+				len = face->face_winding[g_axialDest].ToVec3() - face->face_winding[g_axialAnchor].ToVec3();
 		} else {
 			return;
 		}
 	} else {
 		if (y) {
-			len = (*face->face_winding)[2].ToVec3() - (*face->face_winding)[1].ToVec3();
+			len = face->face_winding[2].ToVec3() - face->face_winding[1].ToVec3();
 		} else {
-			len = (*face->face_winding)[1].ToVec3() - (*face->face_winding)[0].ToVec3();
+			len = face->face_winding[1].ToVec3() - face->face_winding[0].ToVec3();
 		}
 	}
 

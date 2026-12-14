@@ -1346,7 +1346,7 @@ void Select_ScaleTexture(float x, float y, bool update, bool absolute) {
 	Undo_Start("Select_SetExplicitScale_BrushPrimit");
 	for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
 		for (f = b->brush_faces; f; f = f->next) {
-			if (f->face_winding) {
+			if (f->face_winding.GetNumPoints() > 0) {
 				if (absolute) {
 					Face_SetExplicitScale_BrushPrimit(f, x, y);
 				} else {

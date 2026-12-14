@@ -163,9 +163,9 @@ void Select_AutoCaulk()
 				//
 				for (pSelectedFace = pSelectedBrush->brush_faces; pSelectedFace; pSelectedFace = pSelectedFace->next)
 				{
-					idWinding *pSelectedWinding = pSelectedFace->face_winding;
+					idWinding *pSelectedWinding = &pSelectedFace->face_winding;
 
-					if (!pSelectedWinding)
+					if (pSelectedWinding->GetNumPoints() == 0)
 						continue;	// freed face, probably won't happen here, but who knows with this program?
 
 	//				SquaredFace_t SelectedSquaredFace;
@@ -183,9 +183,9 @@ void Select_AutoCaulk()
 						if (pScannedFace->material->TestMaterialFlag(QER_TRANS))
 							continue;
 
-						idWinding *pScannedWinding = pScannedFace->face_winding;
+						idWinding *pScannedWinding = &pScannedFace->face_winding;
 
-						if (!pScannedWinding)
+						if (pScannedWinding->GetNumPoints() == 0)
 							continue;	// freed face, probably won't happen here, but who knows with this program?
 
 	//					SquaredFace_t ScannedSquaredFace;

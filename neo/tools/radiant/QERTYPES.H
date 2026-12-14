@@ -75,7 +75,7 @@ struct face_t
 	idPlane					originalPlane;
 	bool					dirty;
 
-	idWinding				*face_winding;
+	fhSmallWinding<4>		face_winding;	// no points if the face is degenerate or the winding wasn't built yet
 
 	idVec3					d_color;
 	const idMaterial		*material;

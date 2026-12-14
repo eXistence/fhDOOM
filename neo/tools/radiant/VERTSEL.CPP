@@ -85,22 +85,19 @@ static int FindEdge(int p1, int p2, face_t *f) {
 
 
 static void MakeFace (brush_t * b, face_t * f) {
-	idWinding	*w;
 	int			i;
 	int			pnum[128];
 
-	w = Brush_MakeFaceWinding(b, f);
-
-	if (!w) {
+	fhSmallWinding<4> w;
+	if (!Brush_MakeFaceWinding(b, f, w)) {
 		return;
 	}
-	for (i = 0; i < w->GetNumPoints(); i++) {
-		pnum[i] = FindPoint( (*w)[i].ToVec3() );
+	for (i = 0; i < w.GetNumPoints(); i++) {
+		pnum[i] = FindPoint( w[i].ToVec3() );
 	}
-	for (i = 0; i < w->GetNumPoints(); i++) {
-		FindEdge(pnum[i], pnum[(i + 1) % w->GetNumPoints()], f);
+	for (i = 0; i < w.GetNumPoints(); i++) {
+		FindEdge(pnum[i], pnum[(i + 1) % w.GetNumPoints()], f);
 	}
-	delete w;
 }
 
 /*
@@ -123,23 +120,21 @@ void SetupVertexSelection(void) {
 
 static void SelectFaceEdge (brush_t * b, face_t * f, int p1, int p2)
 {
-	idWinding	*w;
 	int			i, j, k;
 	int			pnum[128];
 
-	w = Brush_MakeFaceWinding(b, f);
-
-	if (!w) {
+	fhSmallWinding<4> w;
+	if (!Brush_MakeFaceWinding(b, f, w)) {
 		return;
 	}
-	for (i = 0; i < w->GetNumPoints(); i++) {
-		pnum[i] = FindPoint( (*w)[i].ToVec3() );
+	for (i = 0; i < w.GetNumPoints(); i++) {
+		pnum[i] = FindPoint( w[i].ToVec3() );
 	}
-	for (i = 0; i < w->GetNumPoints(); i++) {
-		if (pnum[i] == p1 && pnum[(i + 1) % w->GetNumPoints()] == p2) {
+	for (i = 0; i < w.GetNumPoints(); i++) {
+		if (pnum[i] == p1 && pnum[(i + 1) % w.GetNumPoints()] == p2) {
 			f->planepts[0] = g_qeglobals.d_points[pnum[i]];
-			f->planepts[1] = g_qeglobals.d_points[pnum[(i + 1) % w->GetNumPoints()]];
-			f->planepts[2] = g_qeglobals.d_points[pnum[(i + 2) % w->GetNumPoints()]];
+			f->planepts[1] = g_qeglobals.d_points[pnum[(i + 1) % w.GetNumPoints()]];
+			f->planepts[2] = g_qeglobals.d_points[pnum[(i + 2) % w.GetNumPoints()]];
 			for (j = 0; j < 3; j++) {
 				for (k = 0; k < 3; k++) {
 					f->planepts[j][k] =
@@ -151,10 +146,9 @@ static void SelectFaceEdge (brush_t * b, face_t * f, int p1, int p2)
 			break;
 		}
 	}
-	if ( i == w->GetNumPoints() ) {
+	if ( i == w.GetNumPoints() ) {
 		Sys_Status("SelectFaceEdge: failed\n");
 	}
-	delete w;
 }
 
 

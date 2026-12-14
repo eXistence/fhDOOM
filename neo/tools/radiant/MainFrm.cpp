@@ -5109,7 +5109,7 @@ void CMainFrame::OnPatchTab() {
 			face_t	*selFace = g_selectedFaces[0].GetFace();
 			int *ip = (Sys_KeyDown(VK_SHIFT)) ? &g_axialAnchor : &g_axialDest;
 			(*ip)++;
-			if ( *ip >= selFace->face_winding->GetNumPoints() ) {
+			if ( *ip >= selFace->face_winding.GetNumPoints() ) {
 				*ip = 0;
 			}
 		}

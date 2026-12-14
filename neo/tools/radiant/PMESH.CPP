@@ -1266,7 +1266,7 @@ face_t * Patch_GetAxisFace( patchMesh_t *p ) {
 	brush_t	*b	= p->pSymbiot;
 
 	for ( f = b->brush_faces ; f ; f = f->next ) {
-		vTemp = (*f->face_winding)[1].ToVec3() - (*f->face_winding)[0].ToVec3();
+		vTemp = f->face_winding[1].ToVec3() - f->face_winding[0].ToVec3();
 		int	nScore	= 0;
 
 		// default edge faces on caps are 8 high so

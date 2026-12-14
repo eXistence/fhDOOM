@@ -139,7 +139,7 @@ brush_t *Brush_Merge(brush_t *brush1, brush_t *brush2, int onlyshape)
 				continue;
 			}
 			//
-			if ( face1->face_winding->PlanesConcave( *face2->face_winding,
+			if ( face1->face_winding.PlanesConcave( face2->face_winding,
 							face1->plane.Normal(), face2->plane.Normal(), -face1->plane[3], -face2->plane[3]))
 			{
 				return NULL;
@@ -357,7 +357,7 @@ brush_t *Brush_MergeList(brush_t *brushlist, int onlyshape)
 						continue;
 					}
 					//
-					if ( face1->face_winding->PlanesConcave( *face2->face_winding,
+					if ( face1->face_winding.PlanesConcave( face2->face_winding,
 							face1->plane.Normal(), face2->plane.Normal(), -face1->plane[3], -face2->plane[3]))
 					{
 						return NULL;

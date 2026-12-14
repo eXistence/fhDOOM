@@ -239,7 +239,7 @@ static void Brush_RemoveEmptyFaces(brush_t *b) {
 
 	for (; f; f = next) {
 		next = f->next;
-		if (!f->face_winding) {
+		if (f->face_winding.GetNumPoints() == 0) {
 			Face_Free(f);
 		}
 		else {
@@ -289,14 +289,12 @@ Face_Alloc
 ================
 */
 face_t *Face_Alloc(void) {
-	brushprimit_texdef_t	bp;
+	// value-initialized: the members without a constructor are zero
+	face_t *f = new face_t();
 
-	// no constructor runs: all zero bytes are a valid empty idStr for the material name, Face_Free destroys it
-	face_t *f = (face_t *) Mem_ClearedAlloc(sizeof(*f));
-
-	bp.coords[0][0] = 0.0f;
-	bp.coords[1][1] = 0.0f;
-	f->brushprimit_texdef = bp;
+	// an all-zero texture matrix, EmitBrushPrimitTextureCoordinates replaces it by a default one
+	f->brushprimit_texdef.coords[0][0] = 0.0f;
+	f->brushprimit_texdef.coords[1][1] = 0.0f;
 	f->dirty = true;
 	return f;
 }
@@ -309,13 +307,7 @@ Face_Free
 void Face_Free(face_t *f) {
 	assert(f != 0);
 
-	if (f->face_winding) {
-		delete f->face_winding;
-	}
-
-	f->material_name.~idStr();
-
-	Mem_Free(f);
+	delete f;
 }
 
 /*
@@ -357,12 +349,7 @@ face_t *Face_FullClone(face_t *f) {
 	n->plane = f->plane;
 	n->originalPlane = f->originalPlane;
 	n->dirty = f->dirty;
-	if (f->face_winding) {
-		n->face_winding = f->face_winding->Copy();
-	}
-	else {
-		n->face_winding = NULL;
-	}
+	n->face_winding = f->face_winding;
 
 	n->material = Texture_ForName(n->material_name);
 	return n;
@@ -512,7 +499,7 @@ EmitTextureCoordinates
 ================
 */
 void EmitTextureCoordinates(idVec5 &xyzst, const idMaterial *q, face_t *f) {
-	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
+	EmitBrushPrimitTextureCoordinates(f, &f->face_winding);
 }
 
 /*
@@ -636,21 +623,17 @@ void DrawBrushEntityName(brush_t *b, const idVec3& color) {
 ================
 Brush_MakeFaceWinding
 
-  returns the visible winding
+  builds the visible winding of the face in w
+  returns false if the face has none, w has no points then
 ================
 */
-idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWinding) {
-	idWinding	*w;
-	face_t		*clip;
-	idPlane		plane;
-	bool		past;
-
+bool Brush_MakeFaceWinding(brush_t *b, face_t *face, idWinding &w, bool keepOnPlaneWinding) {
 	// get a poly that covers an effectively infinite area
-	w = new idWinding( face->plane );
+	w.BaseForPlane( face->plane );
 
 	// chop the poly by all of the other faces
-	past = false;
-	for (clip = b->brush_faces; clip && w; clip = clip->next) {
+	bool past = false;
+	for (face_t *clip = b->brush_faces; clip; clip = clip->next) {
 		if (clip == face) {
 			past = true;
 			continue;
@@ -659,32 +642,25 @@ idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWindi
 		if ( DotProduct(face->plane, clip->plane) > 0.999f &&
 				idMath::Fabs(face->plane[3] - clip->plane[3]) < 0.01f ) { // identical plane, use the later one
 			if (past) {
-				delete w;
+				w.Clear();
 				common->Printf("Unable to create face winding on brush\n");
-				return NULL;
+				return false;
 			}
 			continue;
 		}
 
 		// flip the plane, because we want to keep the back side
-		VectorSubtract(vec3_origin, clip->plane, plane );
-		plane[3] = -clip->plane[3];
-
-		w = w->Clip( plane, ON_EPSILON, keepOnPlaneWinding );
-		if ( !w ) {
-			return w;
+		if ( !w.ClipInPlace( -clip->plane, ON_EPSILON, keepOnPlaneWinding ) ) {
+			return false;
 		}
 	}
 
-	if ( w->GetNumPoints() < 3) {
-		delete w;
-		w = NULL;
-	}
-
-	if (!w) {
+	if ( w.GetNumPoints() < 3) {
+		w.Clear();
 		Sys_Status("Unable to create face winding on brush\n");
+		return false;
 	}
-	return w;
+	return true;
 }
 
 /*
@@ -788,7 +764,7 @@ face_t *Brush_BestSplitFace(brush_t *b) {
 				continue;
 			}
 
-			f->face_winding->Split( face->plane, 0.1f, &front, &back );
+			f->face_winding.Split( face->plane, 0.1f, &front, &back );
 
 			if ( !front ) {
 				delete back;
@@ -875,7 +851,7 @@ int Brush_Convex(brush_t *b) {
 	face_t	*face1, *face2;
 
 	for (face1 = b->brush_faces; face1; face1 = face1->next) {
-		if (!face1->face_winding) {
+		if (face1->face_winding.GetNumPoints() == 0) {
 			continue;
 		}
 
@@ -884,11 +860,11 @@ int Brush_Convex(brush_t *b) {
 				continue;
 			}
 
-			if (!face2->face_winding) {
+			if (face2->face_winding.GetNumPoints() == 0) {
 				continue;
 			}
 
-			if ( face1->face_winding->PlanesConcave( *face2->face_winding,
+			if ( face1->face_winding.PlanesConcave( face2->face_winding,
 					face1->plane.Normal(), face2->plane.Normal(), -face1->plane[3], -face2->plane[3] ) ) {
 				return false;
 			}
@@ -930,11 +906,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 
 	// the end point may not be the same as another vertex
 	for ( face_t *face = b->brush_faces; face; face = face->next ) {
-		const idWinding *w = face->face_winding;
-		if (!w) {
-			continue;
-		}
-
+		const idWinding *w = &face->face_winding;
 		for ( int i = 0; i < w->GetNumPoints(); i++ ) {
 			if ( end.Compare( (*w)[i].ToVec3(), TINY_EPSILON ) ) {
 				end = vertex;
@@ -954,14 +926,10 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		int movefacepoints[MAX_MOVE_FACES];
 		int nummovefaces = 0;
 		for ( face_t *face = b->brush_faces; face; face = face->next ) {
-			if ( !face->face_winding ) {
-				continue;
-			};
-			idWinding *w = face->face_winding;
-
+			idWinding *w = &face->face_winding;
 			for ( int i = 0; i < w->GetNumPoints(); i++ ) {
 				if ( start.Compare( (*w)[i].ToVec3(), TINY_EPSILON ) ) {
-					if (face->face_winding->GetNumPoints() <= 3) {
+					if (face->face_winding.GetNumPoints() <= 3) {
 						movefacepoints[nummovefaces] = i;
 						movefaces[nummovefaces++] = face;
 						break;
@@ -988,11 +956,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 							newface->original = original;
 
 							// store the new winding
-							if (newface->face_winding) {
-								delete newface->face_winding;
-							}
-
-							newface->face_winding = new idWinding( triangle, 3 );
+							newface->face_winding = fhSmallWinding<4>( triangle, 3 );
 
 							// get the texture
 							newface->material = Texture_ForName(newface->material_name);
@@ -1012,8 +976,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 							(*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()].ToVec3(),
 							(*w)[i].ToVec3()
 						};
-						delete face->face_winding;
-						face->face_winding = new idWinding( triangle, 3 );
+						face->face_winding = fhSmallWinding<4>( triangle, 3 );
 
 						// add the original face to the move faces
 						movefacepoints[nummovefaces] = 2;
@@ -1041,11 +1004,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						newface->original = original;
 
 						// store the new winding
-						if (newface->face_winding) {
-							delete newface->face_winding;
-						}
-
-						newface->face_winding = new idWinding( triangle, 3 );
+						newface->face_winding = fhSmallWinding<4>( triangle, 3 );
 
 						// get the texture
 						newface->material = Texture_ForName(newface->material_name);
@@ -1096,12 +1055,12 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			}
 			else {
 				// the original is cut into move faces too, so rebuild its plane from three of their points that don't move
-				const idWinding *w = movefaces[j]->face_winding;
+				const idWinding *w = &movefaces[j]->face_winding;
 				int k = movefacepoints[j];
 				const idVec3 p0 = (*w)[(k + 1) % w->GetNumPoints()].ToVec3();
 				const idVec3 p1 = (*w)[(k + 2) % w->GetNumPoints()].ToVec3();
 
-				w = movefaces[i]->face_winding;
+				w = &movefaces[i]->face_winding;
 				k = movefacepoints[i];
 				idVec3 p2 = (*w)[(k + 1) % w->GetNumPoints()].ToVec3();
 
@@ -1147,11 +1106,11 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		// move the vertex
 		for ( int i = 0; i < nummovefaces; i++ ) {
 			// move vertex to end position
-			(*movefaces[i]->face_winding)[movefacepoints[i]].ToVec3() = mid;
+			movefaces[i]->face_winding[movefacepoints[i]].ToVec3() = mid;
 
 			// create new face plane
 			for ( int j = 0; j < 3; j++ ) {
-				movefaces[i]->planepts[j] = (*movefaces[i]->face_winding)[j].ToVec3();
+				movefaces[i]->planepts[j] = movefaces[i]->face_winding[j].ToVec3();
 			}
 
 			Face_MakePlane( movefaces[i] );
@@ -1164,11 +1123,11 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		if (!result || !Brush_Convex(b)) {
 			for ( int i = 0; i < nummovefaces; i++ ) {
 				// move the vertex back to the initial position
-				(*movefaces[i]->face_winding)[movefacepoints[i]].ToVec3() = start;
+				movefaces[i]->face_winding[movefacepoints[i]].ToVec3() = start;
 
 				// create new face plane
 				for ( int j = 0; j < 3; j++ ) {
-					movefaces[i]->planepts[j] = (*movefaces[i]->face_winding)[j].ToVec3();
+					movefaces[i]->planepts[j] = movefaces[i]->face_winding[j].ToVec3();
 				}
 
 				Face_MakePlane(movefaces[i]);
@@ -1185,8 +1144,8 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		// get texture crap right
 		for ( int i = 0; i < nummovefaces; i++ ) {
 			Face_SetColor( b, movefaces[i] );
-			for ( int j = 0; j < movefaces[i]->face_winding->GetNumPoints(); j++ ) {
-				EmitTextureCoordinates( (*movefaces[i]->face_winding)[j], movefaces[i]->material, movefaces[i] );
+			for ( int j = 0; j < movefaces[i]->face_winding.GetNumPoints(); j++ ) {
+				EmitTextureCoordinates( movefaces[i]->face_winding[j], movefaces[i]->material, movefaces[i] );
 			}
 		}
 
@@ -1205,19 +1164,19 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 				continue;
 			}
 
-			idWinding *merged = face->face_winding->TryMerge( *face->original->face_winding, face->plane.Normal(), true );
+			idWinding *merged = face->face_winding.TryMerge( face->original->face_winding, face->plane.Normal(), true );
 			if (!merged) {
 				lastface = face;
 				continue;
 			}
 
-			delete face->original->face_winding;
-			face->original->face_winding = merged;
+			face->original->face_winding = *merged;
+			delete merged;
 
 			// get texture crap right
 			Face_SetColor( b, face->original );
-			for ( int j = 0; j < face->original->face_winding->GetNumPoints(); j++ ) {
-				EmitTextureCoordinates( (*face->original->face_winding)[j], face->original->material, face->original);
+			for ( int j = 0; j < face->original->face_winding.GetNumPoints(); j++ ) {
+				EmitTextureCoordinates( face->original->face_winding[j], face->original->material, face->original);
 			}
 
 			// remove the face that was merged with the original
@@ -1246,48 +1205,31 @@ Brush_InsertVertexBetween
 ================
 */
 int Brush_InsertVertexBetween(brush_t *b, idVec3 p1, idVec3 p2) {
-	face_t		*face;
-	idWinding	*w, *neww;
-	idVec3		point;
-	int			i, insert;
-
 	if ( p1.Compare( p2, TINY_EPSILON ) ) {
 		return false;
 	}
 
-	point = p1 + p2;
-	point *= 0.5f;
-	insert = false;
+	const idVec3 point = ( p1 + p2 ) * 0.5f;
+	int insert = false;
 
 	// the end point may not be the same as another vertex
-	for (face = b->brush_faces; face; face = face->next) {
-		w = face->face_winding;
-		if (!w) {
-			continue;
-		}
-
-		neww = NULL;
-		for (i = 0; i < w->GetNumPoints(); i++) {
+	for (face_t *face = b->brush_faces; face; face = face->next) {
+		idWinding *w = &face->face_winding;
+		for (int i = 0; i < w->GetNumPoints(); i++) {
 			if (! p1.Compare((*w)[i].ToVec3(), TINY_EPSILON)) {
 				continue;
 			}
 
 			if ( p2.Compare( (*w)[(i + 1) % w->GetNumPoints()].ToVec3(), TINY_EPSILON ) ) {
-				neww = new idWinding( *w );
-				neww->InsertPoint( point, (i + 1) % w->GetNumPoints() );
+				w->InsertPoint( point, (i + 1) % w->GetNumPoints() );
+				insert = true;
 				break;
 			}
 			else if ( p2.Compare( (*w)[(i - 1 + w->GetNumPoints()) % w->GetNumPoints()].ToVec3(), TINY_EPSILON ) ) {
-				neww = new idWinding( *w );
-				neww->InsertPoint( point, i );
+				w->InsertPoint( point, i );
+				insert = true;
 				break;
 			}
-		}
-
-		if (neww) {
-			delete face->face_winding;
-			face->face_winding = neww;
-			insert = true;
 		}
 	}
 
@@ -2085,12 +2027,12 @@ Face_MemorySize
 ================
 */
 int Face_MemorySize(const face_t *face) {
-	int size = 0;
+	int size = sizeof( face_t );
 
-	if ( face->face_winding ) {
-		size += sizeof( idWinding ) + face->face_winding->GetNumPoints() * sizeof( (face->face_winding)[0] );
+	// the points of small windings are stored in face_t
+	if ( face->face_winding.GetNumPoints() > 4 ) {
+		size += face->face_winding.GetNumPoints() * sizeof( idVec5 );
 	}
-	size += sizeof( face_t );
 	return size;
 }
 
@@ -2219,8 +2161,8 @@ brush_t *Brush_FullClone(brush_t *b) {
 
 		for (nf = n->brush_faces; nf; nf = nf->next) {
 			Face_SetColor( n, nf );
-			if (nf->face_winding) {
-				EmitBrushPrimitTextureCoordinates(nf, nf->face_winding);
+			if (nf->face_winding.GetNumPoints() > 0) {
+				EmitBrushPrimitTextureCoordinates(nf, &nf->face_winding);
 			}
 		}
 	}
@@ -2663,7 +2605,6 @@ Brush_SelectFaceForDragging
 void Brush_SelectFaceForDragging(brush_t *b, face_t *f, bool shear) {
 	int			i;
 	face_t		*f2;
-	idWinding	*w;
 	float		d;
 	brush_t		*b2;
 	int			c;
@@ -2711,59 +2652,57 @@ void Brush_SelectFaceForDragging(brush_t *b, face_t *f, bool shear) {
 		return;
 	}
 
+	fhSmallWinding<4> w;
 	for (f2 = b->brush_faces; f2; f2 = f2->next) {
 		if (f2 == f) {
 			continue;
 		}
 
-		w = Brush_MakeFaceWinding(b, f2, false);
-		if (!w) {
+		if (!Brush_MakeFaceWinding(b, f2, w, false)) {
 			continue;
 		}
 
 		// any points on f will become new control points
-		for (i = 0; i < w->GetNumPoints(); i++) {
-			d = DotProduct( (*w)[i], f->plane ) + f->plane[3];
+		for (i = 0; i < w.GetNumPoints(); i++) {
+			d = DotProduct( w[i], f->plane ) + f->plane[3];
 			if (d > -ON_EPSILON && d < ON_EPSILON) {
 				break;
 			}
 		}
 
 		// if none of the points were on the plane, leave it alone
-		if (i != w->GetNumPoints()) {
+		if (i != w.GetNumPoints()) {
 			if (i == 0) {	// see if the first clockwise point was the
 							///
 							///  last point on the winding
-				d = DotProduct( (*w)[w->GetNumPoints() - 1], f->plane ) + f->plane[3];
+				d = DotProduct( w[w.GetNumPoints() - 1], f->plane ) + f->plane[3];
 				if (d > -ON_EPSILON && d < ON_EPSILON) {
-					i = w->GetNumPoints() - 1;
+					i = w.GetNumPoints() - 1;
 				}
 			}
 
 			AddPlanept(&f2->planepts[0]);
 			//AddMovePlane(&f2->plane);
 
-			VectorCopy((*w)[i], f2->planepts[0]);
-			if (++i == w->GetNumPoints()) {
+			VectorCopy(w[i], f2->planepts[0]);
+			if (++i == w.GetNumPoints()) {
 				i = 0;
 			}
 
 			// see if the next point is also on the plane
-			d = DotProduct( (*w)[i], f->plane ) + f->plane[3];
+			d = DotProduct( w[i], f->plane ) + f->plane[3];
 			if (d > -ON_EPSILON && d < ON_EPSILON) {
 				AddPlanept(&f2->planepts[1]);
 			}
 
-			VectorCopy( (*w)[i], f2->planepts[1] );
-			if (++i == w->GetNumPoints()) {
+			VectorCopy( w[i], f2->planepts[1] );
+			if (++i == w.GetNumPoints()) {
 				i = 0;
 			}
 
 			// the third point is never on the plane
-			VectorCopy( (*w)[i], f2->planepts[2] );
+			VectorCopy( w[i], f2->planepts[2] );
 		}
-
-		delete w;
 	}
 }
 
@@ -2959,11 +2898,11 @@ void Brush_BuildWindings(brush_t *b, bool keepOnPlaneWinding, bool updateLights,
 
 	for (; face; face = face->next) {
 		int i, j;
-		delete face->face_winding;
-		idWinding *w = face->face_winding = Brush_MakeFaceWinding(b, face, keepOnPlaneWinding);
+		idWinding *w = &face->face_winding;
+		const bool hasWinding = Brush_MakeFaceWinding(b, face, *w, keepOnPlaneWinding);
 		face->material = Texture_ForName(face->material_name);
 
-		if (!w) {
+		if (!hasWinding) {
 			continue;
 		}
 
@@ -3006,9 +2945,9 @@ Brush_SnapToGrid
 void Brush_SnapToGrid(brush_t *pb) {
 	int i;
 	for (face_t * f = pb->brush_faces; f; f = f->next) {
-		idWinding *w = f->face_winding;
+		idWinding *w = &f->face_winding;
 
-		if (!w) {
+		if (w->GetNumPoints() == 0) {
 			continue;	// freed face
 		}
 
@@ -3637,8 +3576,8 @@ static void Brush_DrawModel( const brush_t *b, bool camera, bool bSelected ) {
 
 		for ( face_t *face = b->brush_faces; face; face = face->next ) {
 			// only draw polygons facing in a direction we care about
-			idWinding *w = face->face_winding;
-			if (!w) {
+			idWinding *w = &face->face_winding;
+			if (w->GetNumPoints() == 0) {
 				continue;
 			}
 
@@ -4010,8 +3949,8 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 
 	// guarantee the texture will be set first
 	for (face = b->brush_faces, order = 0; face; face = face->next, order++) {
-		w = face->face_winding;
-		if (!w) {
+		w = &face->face_winding;
+		if (w->GetNumPoints() == 0) {
 			continue;	// freed face
 		}
 
@@ -4109,14 +4048,14 @@ Face_Draw
 ================
 */
 void Face_Draw( const face_t *f, const idVec4& color) {
-  if (f->face_winding == NULL ||  f->face_winding->GetNumPoints() < 3) {
+  if (f->face_winding.GetNumPoints() < 3) {
 		return;
 	}
 
   fhTrisBuffer* buffer = g_qeglobals.surfaceBuffer.GetColorBuffer();
 
-  for (int i = 2; i<f->face_winding->GetNumPoints(); ++i) {
-    buffer->Add((*f->face_winding)[0].ToVec3(), (*f->face_winding)[i-1].ToVec3(), (*f->face_winding)[i].ToVec3(), color);
+  for (int i = 2; i<f->face_winding.GetNumPoints(); ++i) {
+    buffer->Add(f->face_winding[0].ToVec3(), f->face_winding[i-1].ToVec3(), f->face_winding[i].ToVec3(), color);
   }
 }
 
@@ -4126,12 +4065,12 @@ Face_DrawOutline
 ================
 */
 void Face_DrawOutline( const face_t *f, const idVec3& color) {
-  if (f->face_winding == NULL || f->face_winding->GetNumPoints() < 2) {
+  if (f->face_winding.GetNumPoints() < 2) {
     return;
   }
 
-  int numPoints = f->face_winding->GetNumPoints();
-  const idVec5* points = &(*f->face_winding)[0];
+  int numPoints = f->face_winding.GetNumPoints();
+  const idVec5* points = &f->face_winding[0];
 
   for (int i=0; (i+1) < numPoints; i++) {
     g_qeglobals.lineBuffer.Add(points[i].ToVec3(), points[i+1].ToVec3(), color);
@@ -4313,8 +4252,8 @@ void Brush_DrawXY(brush_t *b, ViewType nViewType, bool bSelected, const idVec3& 
 			}
 		}
 
-		const idWinding	*w = face->face_winding;
-		if (!w) {
+		const idWinding	*w = &face->face_winding;
+		if (w->GetNumPoints() == 0) {
 			continue;
 		}
 
@@ -4675,8 +4614,8 @@ void Brush_AddBrushLines(fhImmediateMode& im, const brush_t* brush, const brush_
         }
       }
 
-      const idWinding* w = face->face_winding;
-      if (!w || w->GetNumPoints() < 2) {
+      const idWinding* w = &face->face_winding;
+      if (w->GetNumPoints() < 2) {
         continue;
       }
 
