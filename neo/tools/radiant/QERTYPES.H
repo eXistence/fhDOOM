@@ -96,12 +96,9 @@ public:
 	~texturewin_t() {
 	}
 	int			width, height;
-	int			originy;
 	// add brushprimit_texdef_t for brush primitive coordinates storage
 	brushprimit_texdef_t	brushprimit_texdef;
-	int m_nTotalHeight;
-	// surface plugin, must be casted to a IPluginTexdef*
-	void* pTexdef;
+	int m_nTotalHeight;	
 	texdef_t	texdef;
 };
 
