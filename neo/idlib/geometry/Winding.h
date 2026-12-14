@@ -399,4 +399,132 @@ ID_INLINE idFixedWinding &idFixedWinding::operator=( const idWinding &winding ) 
 ID_INLINE void idFixedWinding::Clear( void ) {
 	numPoints = 0;
 }
+
+
+/*
+===============================================================================
+
+	fhSmallWinding stores up to 'size' points in an internal buffer without
+	allocating memory, like idFixedWinding. Unlike idFixedWinding it does not
+	fail when it needs more points: they are moved to allocated memory.
+
+	All elements of 'data' are points of the winding, the first numPoints of
+	them are in use.
+
+===============================================================================
+*/
+
+template<int size>
+class fhSmallWinding : public idWinding {
+
+public:
+					fhSmallWinding( void );
+					explicit fhSmallWinding( const int n );
+					explicit fhSmallWinding( const idVec3 *verts, const int n );
+					explicit fhSmallWinding( const idVec3 &normal, const float dist );
+					explicit fhSmallWinding( const idPlane &plane );
+					explicit fhSmallWinding( const idWinding &winding );
+					fhSmallWinding( const fhSmallWinding &winding );
+	virtual			~fhSmallWinding( void );
+
+	fhSmallWinding &operator=( const idWinding &winding );
+	fhSmallWinding &operator=( const fhSmallWinding &winding );
+
+	// frees allocated memory, the points are stored in the internal buffer again
+	virtual void	Clear( void );
+
+protected:
+	fhSmallList<idVec5, size>	data;	// point data
+
+	virtual bool	ReAllocate( int n, bool keep = false );
+
+private:
+	void			UsePointData( void );
+};
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( void ) {
+	data.SetNum( size );
+	UsePointData();
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const int n ) : fhSmallWinding() {
+	EnsureAlloced( n );
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const idVec3 *verts, const int n ) : fhSmallWinding() {
+	EnsureAlloced( n );
+	for ( int i = 0; i < n; i++ ) {
+		p[i].ToVec3() = verts[i];
+		p[i].s = p[i].t = 0.0f;
+	}
+	numPoints = n;
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const idVec3 &normal, const float dist ) : fhSmallWinding() {
+	BaseForPlane( normal, dist );
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const idPlane &plane ) : fhSmallWinding() {
+	BaseForPlane( plane );
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const idWinding &winding ) : fhSmallWinding() {
+	idWinding::operator=( winding );
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::fhSmallWinding( const fhSmallWinding &winding ) : fhSmallWinding() {
+	idWinding::operator=( winding );
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size>::~fhSmallWinding( void ) {
+	p = NULL;	// the points belong to data, idWinding must not delete them
+}
+
+template<int size>
+ID_INLINE fhSmallWinding<size> &fhSmallWinding<size>::operator=( const idWinding &winding ) {
+	idWinding::operator=( winding );
+	return *this;
+}
+
+// replaces the implicit copy assignment, which would also assign data and leave p pointing to the old points
+template<int size>
+ID_INLINE fhSmallWinding<size> &fhSmallWinding<size>::operator=( const fhSmallWinding &winding ) {
+	idWinding::operator=( winding );
+	return *this;
+}
+
+template<int size>
+ID_INLINE void fhSmallWinding<size>::Clear( void ) {
+	numPoints = 0;
+	data.Clear();
+	data.SetNum( size );
+	UsePointData();
+}
+
+template<int size>
+ID_INLINE bool fhSmallWinding<size>::ReAllocate( int n, bool keep ) {
+	if ( !keep ) {
+		data.SetNum( 0 );	// nothing to move when the list grows
+	}
+	data.SetNum( n );
+	// the list may have grown beyond n, the winding gets all of it
+	data.SetNum( data.NumAllocated() );
+	UsePointData();
+	return true;
+}
+
+template<int size>
+ID_INLINE void fhSmallWinding<size>::UsePointData( void ) {
+	p = data.Ptr();
+	allocedSize = data.Num();
+}
+
 #endif	/* !__WINDING_H__ */
