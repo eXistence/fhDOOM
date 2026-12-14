@@ -2807,7 +2807,7 @@ void Patch_SetView( int n ) {
 
 /*
 ==================
-Patch_SetTextureName
+Patch_SetMaterialName
 ==================
 */
 // FIXME: need array validation throughout

@@ -1762,7 +1762,7 @@ void Select_UpdateTextureName(const char *name) {
 		for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
 			if (!b->owner->eclass->fixedsize) {
 				Undo_AddBrush(b);
-				Brush_SetTextureName(b, name);
+				Brush_SetMaterialName(b, name);
 				Undo_EndBrush(b);
 			} else if (b->owner->eclass->nShowFlags & ECLASS_LIGHT) {
 				if ( idStr::Cmpn(name, "lights/", strlen("lights/")) == 0 ) {
