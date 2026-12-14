@@ -239,7 +239,7 @@ static void Brush_RemoveEmptyFaces(brush_t *b) {
 
 	for (; f; f = next) {
 		next = f->next;
-		if (f->face_winding.GetNumPoints() == 0) {
+		if (f->face_winding.IsEmpty()) {
 			Face_Free(f);
 		}
 		else {
@@ -851,7 +851,7 @@ int Brush_Convex(brush_t *b) {
 	face_t	*face1, *face2;
 
 	for (face1 = b->brush_faces; face1; face1 = face1->next) {
-		if (face1->face_winding.GetNumPoints() == 0) {
+		if (face1->face_winding.IsEmpty()) {
 			continue;
 		}
 
@@ -860,7 +860,7 @@ int Brush_Convex(brush_t *b) {
 				continue;
 			}
 
-			if (face2->face_winding.GetNumPoints() == 0) {
+			if (face2->face_winding.IsEmpty()) {
 				continue;
 			}
 
@@ -2161,7 +2161,7 @@ brush_t *Brush_FullClone(brush_t *b) {
 
 		for (nf = n->brush_faces; nf; nf = nf->next) {
 			Face_SetColor( n, nf );
-			if (nf->face_winding.GetNumPoints() > 0) {
+			if (!nf->face_winding.IsEmpty()) {
 				EmitBrushPrimitTextureCoordinates(nf, &nf->face_winding);
 			}
 		}
@@ -2947,7 +2947,7 @@ void Brush_SnapToGrid(brush_t *pb) {
 	for (face_t * f = pb->brush_faces; f; f = f->next) {
 		idWinding *w = &f->face_winding;
 
-		if (w->GetNumPoints() == 0) {
+		if (w->IsEmpty()) {
 			continue;	// freed face
 		}
 
@@ -3577,7 +3577,7 @@ static void Brush_DrawModel( const brush_t *b, bool camera, bool bSelected ) {
 		for ( face_t *face = b->brush_faces; face; face = face->next ) {
 			// only draw polygons facing in a direction we care about
 			idWinding *w = &face->face_winding;
-			if (w->GetNumPoints() == 0) {
+			if (w->IsEmpty()) {
 				continue;
 			}
 
@@ -3950,7 +3950,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 	// guarantee the texture will be set first
 	for (face = b->brush_faces, order = 0; face; face = face->next, order++) {
 		w = &face->face_winding;
-		if (w->GetNumPoints() == 0) {
+		if (w->IsEmpty()) {
 			continue;	// freed face
 		}
 
@@ -4253,7 +4253,7 @@ void Brush_DrawXY(brush_t *b, ViewType nViewType, bool bSelected, const idVec3& 
 		}
 
 		const idWinding	*w = &face->face_winding;
-		if (w->GetNumPoints() == 0) {
+		if (w->IsEmpty()) {
 			continue;
 		}
 

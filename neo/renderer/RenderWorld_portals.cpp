@@ -216,7 +216,7 @@ void idRenderWorldLocal::FloodViewThroughArea_r( const idVec3 origin, int areaNu
 				break;
 			}
 		}
-		if ( !w.GetNumPoints() ) {
+		if ( w.IsEmpty() ) {
 			continue;	// portal not visible
 		}
 
@@ -381,7 +381,7 @@ void idRenderWorldLocal::FloodLightThroughArea_r( idRenderLightLocal *light, int
 				break;
 			}
 		}
-		if ( !w.GetNumPoints() ) {
+		if ( w.IsEmpty() ) {
 			continue;	// portal not visible
 		}
 		// also always clip to the original light planes, because they aren't
@@ -391,7 +391,7 @@ void idRenderWorldLocal::FloodLightThroughArea_r( idRenderLightLocal *light, int
 				break;
 			}
 		}
-		if ( !w.GetNumPoints() ) {
+		if ( w.IsEmpty() ) {
 			continue;	// portal not visible
 		}
 

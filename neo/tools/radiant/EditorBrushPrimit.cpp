@@ -149,7 +149,7 @@ void EmitBrushPrimitTextureCoordinates(face_t *f, idWinding *w, patchMesh_t *pat
 	idVec3D	texX, texY;
 	double	x, y;
 
-	if (f== NULL || ((w == NULL || w->GetNumPoints() == 0) && patch == NULL)) {
+	if (f== NULL || ((w == NULL || w->IsEmpty()) && patch == NULL)) {
 		return;
 	}
 
@@ -908,7 +908,7 @@ void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot) {
 	idVec3D	texS, texT;
 	ComputeAxisBase(face->plane.Normal(), texS, texT);
 
-	if (face == NULL || face->face_winding.GetNumPoints() == 0) {
+	if (face == NULL || face->face_winding.IsEmpty()) {
 		return;
 	}
 	// find ST coordinates for the center of the face
@@ -1080,7 +1080,7 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 		return;
 	}
 
-	if (face->face_winding.GetNumPoints() == 0) {
+	if (face->face_winding.IsEmpty()) {
 		return;
 	}
 

@@ -57,7 +57,7 @@ void idSurface_Polytope::FromPlanes( const idPlane *planes, const int numPlanes 
 				break;
 			}
 		}
-		if ( !w.GetNumPoints() ) {
+		if ( w.IsEmpty() ) {
 			continue;
 		}
 

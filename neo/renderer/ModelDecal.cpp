@@ -372,7 +372,7 @@ void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalPro
 				}
 			}
 
-			if ( fw.GetNumPoints() == 0 ) {
+			if ( fw.IsEmpty() ) {
 				continue;
 			}
 

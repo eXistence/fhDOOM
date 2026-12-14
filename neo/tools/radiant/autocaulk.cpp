@@ -165,7 +165,7 @@ void Select_AutoCaulk()
 				{
 					idWinding *pSelectedWinding = &pSelectedFace->face_winding;
 
-					if (pSelectedWinding->GetNumPoints() == 0)
+					if (pSelectedWinding->IsEmpty())
 						continue;	// freed face, probably won't happen here, but who knows with this program?
 
 	//				SquaredFace_t SelectedSquaredFace;
@@ -185,7 +185,7 @@ void Select_AutoCaulk()
 
 						idWinding *pScannedWinding = &pScannedFace->face_winding;
 
-						if (pScannedWinding->GetNumPoints() == 0)
+						if (pScannedWinding->IsEmpty())
 							continue;	// freed face, probably won't happen here, but who knows with this program?
 
 	//					SquaredFace_t ScannedSquaredFace;

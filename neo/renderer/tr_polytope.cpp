@@ -82,7 +82,7 @@ srfTriangles_t *R_PolytopeSurface( int numPlanes, const idPlane *planes, idWindi
 	// copy the data from the windings
 	for ( i = 0; i < numPlanes; i++ ) {
 		idFixedWinding &w = planeWindings[i];
-		if ( !w.GetNumPoints() ) {
+		if ( w.IsEmpty() ) {
 			continue;
 		}
 		for ( j = 0 ; j < w.GetNumPoints() ; j++ ) {

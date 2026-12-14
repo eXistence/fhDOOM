@@ -657,7 +657,7 @@ void idPVS::CreatePassages( void ) const {
 							// clip away the part at the back of the bounding plane
 							winding.ClipInPlace( passageBounds[l] );
 							// if completely clipped away
-							if ( !winding.GetNumPoints() ) {
+							if ( winding.IsEmpty() ) {
 								break;
 							}
 						}

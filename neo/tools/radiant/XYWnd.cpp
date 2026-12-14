@@ -1413,7 +1413,7 @@ void CXYWnd::OnPaint() {
 					int		order;
 					for (face = pBrush->brush_faces, order = 0; face; face = face->next, order++) {
 						idWinding *w = &face->face_winding;
-						if (w->GetNumPoints() == 0) {
+						if (w->IsEmpty()) {
 							continue;
 						}
 

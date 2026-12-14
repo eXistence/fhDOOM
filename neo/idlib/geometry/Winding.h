@@ -60,6 +60,7 @@ public:
 
 					// number of points on winding
 	int				GetNumPoints( void ) const;
+	bool			IsEmpty( void ) const;	// true if the winding has no points
 	void			SetNumPoints( int n );
 	virtual void	Clear( void );
 
@@ -238,6 +239,10 @@ ID_INLINE void idWinding::AddPoint( const idVec5 &v ) {
 
 ID_INLINE int idWinding::GetNumPoints( void ) const {
 	return numPoints;
+}
+
+ID_INLINE bool idWinding::IsEmpty( void ) const {
+	return numPoints == 0;
 }
 
 ID_INLINE void idWinding::SetNumPoints( int n ) {

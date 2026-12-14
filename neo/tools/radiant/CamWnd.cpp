@@ -1448,7 +1448,7 @@ int Brush_ToTris(brush_t *brush, idTriList *tris, idMatList *mats, bool models, 
 		idWinding *w;
 
 		w = &face->face_winding;
-		if (w->GetNumPoints() == 0) {
+		if (w->IsEmpty()) {
 			continue;	// freed or degenerate face
 		}
 
