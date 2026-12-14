@@ -663,7 +663,7 @@ void idRenderModelStatic::FinishSurfaces() {
 	// make sure we don't have a huge bounds even if we don't finish everything
 	bounds.Zero();
 
-	if ( surfaces.Num() == 0 ) {
+	if ( surfaces.IsEmpty() ) {
 		return;
 	}
 
@@ -749,7 +749,7 @@ void idRenderModelStatic::FinishSurfaces() {
 	}
 
 	// calculate the bounds
-	if ( surfaces.Num() == 0 ) {
+	if ( surfaces.IsEmpty() ) {
 		bounds.Zero();
 	} else {
 		bounds.Clear();
@@ -822,7 +822,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces( const struct aseModel_s *as
 	if ( !ase ) {
 		return false;
 	}
-	if ( ase->objects.Num() < 1 ) {
+	if ( ase->objects.IsEmpty() ) {
 		return false;
 	}
 
@@ -833,7 +833,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces( const struct aseModel_s *as
 	// meaning that this->NumSurfaces() <= ase->objects.currentElements
 	mergeTo = (int *)_alloca( ase->objects.Num() * sizeof( *mergeTo ) );
 	surf.geometry = NULL;
-	if ( ase->materials.Num() == 0 ) {
+	if ( ase->materials.IsEmpty() ) {
 		// if we don't have any materials, dump everything into a single surface
 		surf.shader = tr.defaultMaterial;
 		surf.id = 0;
@@ -1049,7 +1049,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces( const struct aseModel_s *as
 		}
 
 		// an ASE allows the texture coordinates to be scaled, translated, and rotated
-		if ( ase->materials.Num() == 0 ) {
+		if ( ase->materials.IsEmpty() ) {
 			uOffset = vOffset = 0.0f;
 			uTiling = vTiling = 1.0f;
 			textureSin = 0.0f;
@@ -1654,7 +1654,7 @@ bool idRenderModelStatic::ConvertMAToModelSurfaces (const struct maModel_s *ma )
 	if ( !ma ) {
 		return false;
 	}
-	if ( ma->objects.Num() < 1 ) {
+	if ( ma->objects.IsEmpty() ) {
 		return false;
 	}
 
@@ -1666,7 +1666,7 @@ bool idRenderModelStatic::ConvertMAToModelSurfaces (const struct maModel_s *ma )
 	mergeTo = (int *)_alloca( ma->objects.Num() * sizeof( *mergeTo ) );
 
 	surf.geometry = NULL;
-	if ( ma->materials.Num() == 0 ) {
+	if ( ma->materials.IsEmpty() ) {
 		// if we don't have any materials, dump everything into a single surface
 		surf.shader = tr.defaultMaterial;
 		surf.id = 0;

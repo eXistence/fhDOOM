@@ -566,7 +566,7 @@ void MaterialDocManager::Undo() {
 * Returns true if an undo operation is available.
 */
 bool MaterialDocManager::IsUndoAvailable() {
-	return (undoModifiers.Num() > 0);
+	return (!undoModifiers.IsEmpty());
 }
 
 /**
@@ -602,7 +602,7 @@ void MaterialDocManager::Redo() {
 * Returns true if a redo operation is available.
 */
 bool MaterialDocManager::IsRedoAvailable() {
-	return (redoModifiers.Num() > 0);
+	return (!redoModifiers.IsEmpty());
 }
 
 /**

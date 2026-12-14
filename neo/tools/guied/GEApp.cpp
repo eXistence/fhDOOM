@@ -1092,7 +1092,7 @@ int rvGEApp::HandleInitMenu ( WPARAM wParam, LPARAM lParam )
 
 			// Enable paste if the clipboard has something in it
 			case ID_GUIED_EDIT_PASTE:
-				EnableMenuItem ( hmenu, nPos, MF_BYPOSITION|(workspace->GetClipboard().Num()>0?MF_ENABLED:MF_GRAYED) );
+				EnableMenuItem ( hmenu, nPos, MF_BYPOSITION|(!workspace->GetClipboard().IsEmpty()?MF_ENABLED:MF_GRAYED) );
 				break;
 
 			// All menu items that are greyed out unless a single item is selected

@@ -822,7 +822,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 		return false;
 	}
 
-	if ( file->bodies.Num() == 0 || file->bodies[0]->jointName != "origin" ) {
+	if ( file->bodies.IsEmpty() || file->bodies[0]->jointName != "origin" ) {
 		gameLocal.Warning( "idAF::Load: articulated figure '%s' for entity '%s' at (%s) has no body which modifies the origin joint.",
 							name.c_str(), ent->name.c_str(), ent->GetPhysics()->GetOrigin().ToString(0) );
 		return false;

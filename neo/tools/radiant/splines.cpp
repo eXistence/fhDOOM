@@ -311,7 +311,7 @@ bool idSplineList::validTime() {
 	}
 	// gcc doesn't allow static casting away from bools
 	// why?  I've no idea...
-	return (bool)(splineTime.Num() > 0 && splineTime.Num() == splinePoints.Num());
+	return (bool)(!splineTime.IsEmpty() && splineTime.Num() == splinePoints.Num());
 }
 
 /*
@@ -323,7 +323,7 @@ void idSplineList::addToRenderer() {
 	int i;
 	idVec3 mins, maxs;
 
-	if (controlPoints.Num() == 0) {
+	if (controlPoints.IsEmpty()) {
 		return;
 	}
 
@@ -407,7 +407,7 @@ idSplineList::draw
 void idSplineList::draw(bool editMode) {
         int i;
 
-	if (controlPoints.Num() == 0) {
+	if (controlPoints.IsEmpty()) {
 		return;
 	}
 
@@ -468,7 +468,7 @@ float idSplineList::totalDistance() {
 
 	// FIXME: save dist and return
 	//
-	if (controlPoints.Num() == 0) {
+	if (controlPoints.IsEmpty()) {
 		return 0.0f;
 	}
 
@@ -498,7 +498,7 @@ void idSplineList::initPosition(long bt, long totalTime) {
 		buildSpline();
 	}
 
-	if (splinePoints.Num() == 0) {
+	if (splinePoints.IsEmpty()) {
 		return;
 	}
 
@@ -788,7 +788,7 @@ idCameraDef::getActiveTarget
 ================
 */
 idCameraPosition *idCameraDef::getActiveTarget() {
-	if (targetPositions.Num() == 0) {
+	if (targetPositions.IsEmpty()) {
 		addTarget(NULL, idCameraPosition::FIXED);
 	}
 	return targetPositions[activeTarget];
@@ -800,7 +800,7 @@ idCameraDef::getActiveTarget
 ================
 */
 idCameraPosition *idCameraDef::getActiveTarget(int index) {
-	if (targetPositions.Num() == 0) {
+	if (targetPositions.IsEmpty()) {
 		addTarget(NULL, idCameraPosition::FIXED);
 		return targetPositions[0];
 	}

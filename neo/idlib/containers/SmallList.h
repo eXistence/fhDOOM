@@ -61,6 +61,7 @@ public:
 
 	void Clear( void );              // destroys all elements and frees allocated memory
 	int  Num( void ) const;          // returns number of elements in list
+	bool IsEmpty( void ) const;      // returns true if the list has no elements
 	int  NumAllocated( void ) const; // returns number of elements there is room for without allocating memory
 	void SetNum( int newnum );       // set number of elements in list, new elements are default constructed
 
@@ -212,6 +213,18 @@ Returns the number of elements currently contained in the list.
 template<class type, int size>
 ID_INLINE int fhSmallList<type, size>::Num( void ) const {
 	return num;
+}
+
+/*
+================
+fhSmallList<type,size>::IsEmpty
+
+Returns true if the list contains no elements.
+================
+*/
+template<class type, int size>
+ID_INLINE bool fhSmallList<type, size>::IsEmpty( void ) const {
+	return num == 0;
 }
 
 /*

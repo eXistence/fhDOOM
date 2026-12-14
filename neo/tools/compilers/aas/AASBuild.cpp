@@ -586,7 +586,7 @@ bool idAASBuild::CheckForEntities( const idMapFile *mapFile, idStrList &entityCl
 
 	com_editors &= ~EDITOR_AAS;
 
-	return ( entityClassNames.Num() != 0 );
+	return ( !entityClassNames.IsEmpty() );
 }
 
 /*
@@ -675,7 +675,7 @@ bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
 	brushList = AddBrushesForMapFile( mapFile, brushList );
 
 	// if empty map
-	if ( brushList.Num() == 0 ) {
+	if ( brushList.IsEmpty() ) {
 		delete mapFile;
 		common->Error( "%s is empty", name.c_str() );
 		return false;

@@ -556,7 +556,7 @@ void idCameraAnim::GetViewParms( renderView_t *view ) {
 		return;
 	}
 
-	if ( camera.Num() == 0 ) {
+	if ( camera.IsEmpty() ) {
 		// we most likely are in the middle of a restore
 		// FIXME: it would be better to fix it so this doesn't get called during a restore
 		return;

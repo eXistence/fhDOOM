@@ -1634,7 +1634,7 @@ void idCommonLocal::InitLanguageDict( void ) {
 	idStrList currentLangList = langList;
 	FilterLangList(&currentLangList, langName);
 
-	if ( currentLangList.Num() == 0 ) {
+	if ( currentLangList.IsEmpty() ) {
 		// reset cvar to default and try to load again
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "reset sys_lang" );
 		langName = cvarSystem->GetCVarString( "sys_lang" );

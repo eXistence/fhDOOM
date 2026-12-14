@@ -767,7 +767,7 @@ void WriteOclFile( void ) {
 			}
 		}
 
-		if(trilist.Num() <= 0)
+		if(trilist.IsEmpty())
 			continue;
 
 		lights += 1;

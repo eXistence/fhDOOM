@@ -5680,7 +5680,7 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 
 	AddContactEntitiesForContacts();
 
-	return ( contacts.Num() != 0 );
+	return ( !contacts.IsEmpty() );
 }
 
 /*

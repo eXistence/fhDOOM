@@ -424,7 +424,7 @@ bool idEditEntities::SelectEntity( const idVec3 &origin, const idVec3 &dir, cons
 	idVec3		end;
 	idEntity	*ent;
 
-	if ( !g_editEntityMode.GetInteger() || selectableEntityClasses.Num() == 0 ) {
+	if ( !g_editEntityMode.GetInteger() || selectableEntityClasses.IsEmpty() ) {
 		return false;
 	}
 

@@ -289,7 +289,7 @@ public:
 	void FixupParms();
 	void GetScriptString(const char *name, idStr &out);
 	void SetScriptParams();
-	bool HasOps() {	return (ops.Num() > 0); };
+	bool HasOps() {	return (!ops.IsEmpty()); };
 	float EvalRegs(int test = -1, bool force = false);
 	void StartTransition();
 	void AddTransition(idWinVar *dest, idVec4 from, idVec4 to, int time, float accelTime, float decelTime);

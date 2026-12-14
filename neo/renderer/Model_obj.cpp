@@ -182,7 +182,7 @@ static fhStrRef OBJ_ParseLine(fhStrRef line, objModel_t* model) {
 		MakeIndicesAbsolute(face.vertex[1], model);
 		MakeIndicesAbsolute(face.vertex[2], model);
 
-		if(model->surface.Num() == 0) {
+		if(model->surface.IsEmpty()) {
 			objSurface_t defSurface;
 			defSurface.material = "_default";
 			model->surface.Append(defSurface);

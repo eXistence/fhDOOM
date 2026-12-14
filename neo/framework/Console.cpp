@@ -1154,7 +1154,7 @@ void idConsoleLocal::DrawNotify() {
 		}
 	}
 
-	if (lineBuffer.Num() == 0) {
+	if (lineBuffer.IsEmpty()) {
 		return;
 	}
 
@@ -1329,7 +1329,7 @@ void idConsoleLocal::LoadHistory(const char* fileName) {
 	idStaticList<char, MAX_EDIT_LINE + 1> buffer;
 
 	auto commit = [&]() {
-		if (buffer.Num() > 0) {
+		if (!buffer.IsEmpty()) {
 			buffer.Append('\0');
 			idEditField editfield;
 			editfield.SetWidthInChars(LINE_WIDTH);

@@ -96,7 +96,7 @@ bool fhShadowMapAllocator::Allocate( ShadowMapSize size, shadowCoord_t& coords )
 }
 
 bool fhShadowMapAllocator::Make( int sizeIndex ) {
-	if (freelist[sizeIndex].Num() > 0) {
+	if (!freelist[sizeIndex].IsEmpty()) {
 		return true;
 	}
 

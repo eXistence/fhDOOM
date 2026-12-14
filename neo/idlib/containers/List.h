@@ -93,6 +93,7 @@ public:
 
 	void			Clear( void );										// clear the list
 	int				Num( void ) const;									// returns number of elements in list
+	bool			IsEmpty( void ) const;								// returns true if the list has no elements
 	int				NumAllocated( void ) const;							// returns number of elements allocated for
 	void			SetGranularity( int newgranularity );				// set new granularity
 	int				GetGranularity( void ) const;						// get the current granularity
@@ -298,6 +299,18 @@ Note that this is NOT an indication of the memory allocated.
 template< class type >
 ID_INLINE int idList<type>::Num( void ) const {
 	return num;
+}
+
+/*
+================
+idList<type>::IsEmpty
+
+Returns true if the list contains no elements.
+================
+*/
+template< class type >
+ID_INLINE bool idList<type>::IsEmpty( void ) const {
+	return num == 0;
 }
 
 /*
@@ -951,7 +964,7 @@ idList<type>::First
 */
 template< class type >
 ID_INLINE type & idList<type>::First() {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	return (*this)[0];
 }
 
@@ -962,7 +975,7 @@ idList<type>::First
 */
 template< class type >
 ID_INLINE const type & idList<type>::First() const {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	return (*this)[0];
 }
 
@@ -978,7 +991,7 @@ freed until the destruction of the list. Assumes list is not empty.
 */
 template< class type >
 ID_INLINE void idList<type>::RemoveFirst() {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	RemoveIndex( 0 );
 }
 
@@ -1006,7 +1019,7 @@ idList<type>::Last
 */
 template< class type >
 ID_INLINE type & idList<type>::Last() {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	return (*this)[ Num()-1 ];
 }
 
@@ -1017,7 +1030,7 @@ idList<type>::Last
 */
 template< class type >
 ID_INLINE const type & idList<type>::Last() const {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	return (*this)[ Num()-1 ];
 }
 
@@ -1033,7 +1046,7 @@ freed until the destruction of the list. Assumes list is not empty.
 */
 template< class type >
 ID_INLINE void idList<type>::RemoveLast() {
-	assert( Num() > 0 );
+	assert( !IsEmpty() );
 	RemoveIndex( Num() - 1 );
 }
 

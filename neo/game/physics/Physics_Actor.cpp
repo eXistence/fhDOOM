@@ -378,5 +378,5 @@ bool idPhysics_Actor::EvaluateContacts( void ) {
 	AddGroundContacts( clipModel );
 	AddContactEntitiesForContacts();
 
-	return ( contacts.Num() != 0 );
+	return ( !contacts.IsEmpty() );
 }

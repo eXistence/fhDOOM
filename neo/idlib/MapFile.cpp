@@ -658,7 +658,7 @@ bool idMapFile::Parse( const char *filename, bool ignoreRegion, bool osPath ) {
 	}
 
 	while( 1 ) {
-		mapEnt = idMapEntity::Parse( src, ( entities.Num() == 0 ), version );
+		mapEnt = idMapEntity::Parse( src, ( entities.IsEmpty() ), version );
 		if ( !mapEnt ) {
 			break;
 		}

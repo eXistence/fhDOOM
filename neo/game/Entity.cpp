@@ -3159,7 +3159,7 @@ bool idEntity::HasSignal( signalNum_t signalnum ) const {
 		return false;
 	}
 	assert( ( signalnum >= 0 ) && ( signalnum < NUM_SIGNALS ) );
-	return ( signals->signal[ signalnum ].Num() > 0 );
+	return ( !signals->signal[ signalnum ].IsEmpty() );
 }
 
 /*

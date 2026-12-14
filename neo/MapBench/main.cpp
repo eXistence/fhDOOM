@@ -447,7 +447,7 @@ static bool BenchmarkMap( const char *mapName, int runs, mapResult_t &result ) {
 }
 
 static bool MatchesFilter( const char *mapName, const idStrList &filters ) {
-	if ( filters.Num() == 0 ) {
+	if ( filters.IsEmpty() ) {
 		return true;
 	}
 	for ( int i = 0; i < filters.Num(); i++ ) {
@@ -493,7 +493,7 @@ static int RunBenchmark( int argc, char** argv ) {
 	}
 	fileSystem->FreeFileList( files );
 
-	if ( maps.Num() == 0 ) {
+	if ( maps.IsEmpty() ) {
 		printf( "no maps found\n" );
 		PrintUsage();
 	} else {

@@ -227,7 +227,7 @@ const char *idListWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 		idWindow::HandleEvent(&ev, updateVisuals);
 	}
 
-	if ( currentSel.Num() > 0 ) {
+	if ( !currentSel.IsEmpty() ) {
 		for ( int i = 0; i < currentSel.Num(); i++ ) {
 			gui->SetStateInt( va( "%s_sel_%i", listName.c_str(), i ), currentSel[i] );
 		}
@@ -388,22 +388,22 @@ void idListWindow::PostParse() {
 		r.x = tabStops[i];
 		r.w = (i < c - 1) ? tabStops[i+1] - r.x - tabBorder : -1;
 		r.align = (doAligns) ? tabAligns[i] : 0;
-		if(tabVAligns.Num() > 0) {
+		if(!tabVAligns.IsEmpty()) {
 			r.valign = tabVAligns[i];
 		} else {
 			r.valign = 0;
 		}
-		if(tabTypes.Num() > 0) {
+		if(!tabTypes.IsEmpty()) {
 			r.type = tabTypes[i];
 		} else {
 			r.type = TAB_TYPE_TEXT;
 		}
-		if(tabSizes.Num() > 0) {
+		if(!tabSizes.IsEmpty()) {
 			r.iconSize = tabSizes[i];
 		} else {
 			r.iconSize.Zero();
 		}
-		if(tabIconVOffsets.Num() > 0 ) {
+		if(!tabIconVOffsets.IsEmpty() ) {
 			r.iconVOffset = tabIconVOffsets[i];
 		} else {
 			r.iconVOffset = 0;
@@ -498,7 +498,7 @@ void idListWindow::Draw(int time, float x, float y) {
 		rect.h = lineHeight + pixelOffset;
 		rect.y --;
 
-		if ( tabInfo.Num() > 0 ) {
+		if ( !tabInfo.IsEmpty() ) {
 			int start = 0;
 			int tab = 0;
 			int stop = listItems[i].Find('\t', 0);

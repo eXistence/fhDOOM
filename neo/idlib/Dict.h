@@ -180,7 +180,7 @@ ID_INLINE void idDict::SetGranularity( int granularity ) {
 }
 
 ID_INLINE void idDict::SetHashSize( int hashSize ) {
-	if ( args.Num() == 0 ) {
+	if ( args.IsEmpty() ) {
 		argHash.Clear( hashSize, 16 );
 	}
 }

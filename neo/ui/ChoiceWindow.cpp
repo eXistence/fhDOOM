@@ -207,7 +207,7 @@ void idChoiceWindow::ValidateChoice() {
 	if ( currentChoice < 0 || currentChoice >= choices.Num() ) {
 		currentChoice = 0;
 	}
-	if ( choices.Num() == 0 ) {
+	if ( choices.IsEmpty() ) {
 		choices.Append( "No Choices Defined" );
 	}
 }

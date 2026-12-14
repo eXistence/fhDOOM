@@ -1465,7 +1465,7 @@ void Select_AllOfType() {
 	entity_t	*e;
 	if ((selected_brushes.next == &selected_brushes) || (selected_brushes.next->next != &selected_brushes)) {
 		CString strName;
-		if (g_selectedFaces.Num() == 0) {
+		if (g_selectedFaces.IsEmpty()) {
 			strName = g_qeglobals.d_texturewin.material_name;
 		}
 		else {

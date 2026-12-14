@@ -222,7 +222,7 @@ int idGameLocal::ClientRemapDecl( declType_t type, int index ) {
 	}
 
 	// make sure the index is valid
-	if ( clientDeclRemap[localClientNum][(int)type].Num() == 0 ) {
+	if ( clientDeclRemap[localClientNum][(int)type].IsEmpty() ) {
 		gameLocal.Error( "client received decl index %d before %s decl remap was initialized", index, declManager->GetDeclNameFromType( type ) );
 		return -1;
 	}

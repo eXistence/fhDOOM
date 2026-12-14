@@ -3671,7 +3671,7 @@ void idPlayer::SelectWeapon( int num, bool force ) {
 				return;
 			}
 			idealWeapon = previousWeapon;
-		} else if ( ( weapon_pda >= 0 ) && ( num == weapon_pda ) && ( inventory.pdas.Num() == 0 ) ) {
+		} else if ( ( weapon_pda >= 0 ) && ( num == weapon_pda ) && ( inventory.pdas.IsEmpty() ) ) {
 			ShowTip( spawnArgs.GetString( "text_infoTitle" ), spawnArgs.GetString( "text_noPDA" ), true );
 			return;
 		} else {
@@ -5366,7 +5366,7 @@ void idPlayer::TogglePDA( void ) {
 		return;
 	}
 
-	if ( inventory.pdas.Num() == 0 ) {
+	if ( inventory.pdas.IsEmpty() ) {
 		ShowTip( spawnArgs.GetString( "text_infoTitle" ), spawnArgs.GetString( "text_noPDA" ), true );
 		return;
 	}

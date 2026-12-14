@@ -268,7 +268,7 @@ bool idTypeDef::MatchesVirtualFunction( const idTypeDef &matchfunc ) const {
 		return false;
 	}
 
-	if ( parmTypes.Num() > 0 ) {
+	if ( !parmTypes.IsEmpty() ) {
 		if ( !parmTypes[ 0 ]->Inherits( matchfunc.parmTypes[ 0 ] ) ) {
 			return false;
 		}

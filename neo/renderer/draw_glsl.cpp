@@ -638,7 +638,7 @@ void RB_GLSL_DrawInteractions( void ) {
 	while(true) {
 		fhFramebuffer* renderBuffer = fhFramebuffer::GetCurrentDrawBuffer();
 
-		if (shadowCastingViewLights[0].Num() != 0 || shadowCastingViewLights[1].Num() != 0 || shadowCastingViewLights[2].Num() != 0) {
+		if (!shadowCastingViewLights[0].IsEmpty() || !shadowCastingViewLights[1].IsEmpty() || !shadowCastingViewLights[2].IsEmpty()) {
 			GL_UseProgram( shadowmapProgram );
 			glStencilFunc( GL_ALWAYS, 0, 255 );
 			GL_State( GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO );	// make sure depth mask is off before clear
@@ -655,7 +655,7 @@ void RB_GLSL_DrawInteractions( void ) {
 			for(int lod = 0; lod < 3; ++lod) {
 				idList<viewLight_t*>& lights = shadowCastingViewLights[lod];
 
-				while (lights.Num() > 0) {
+				while (!lights.IsEmpty()) {
 					auto light = lights.Last();
 
 					if (RB_RenderShadowMaps(light)) {
@@ -748,7 +748,7 @@ void RB_GLSL_DrawInteractions( void ) {
 		RB_FreeAllShadowMaps();
 		batch.SetNum(0);
 
-		if (shadowCastingViewLights[0].Num() == 0 && shadowCastingViewLights[1].Num() == 0 && shadowCastingViewLights[2].Num() == 0) {
+		if (shadowCastingViewLights[0].IsEmpty() && shadowCastingViewLights[1].IsEmpty() && shadowCastingViewLights[2].IsEmpty()) {
 			break;
 		}
 	}

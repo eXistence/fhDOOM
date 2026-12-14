@@ -958,7 +958,7 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 		return;
 	}
 
-	if ( soundSystemLocal.EAXAvailable &&  effect_slots.Num() > 0 ) {
+	if ( soundSystemLocal.EAXAvailable &&  !effect_slots.IsEmpty() ) {
 		for ( auto& slot : effect_slots ) {
 			slot.effect = nullptr;
 			slot.gain = 0;

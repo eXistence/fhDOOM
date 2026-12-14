@@ -189,7 +189,7 @@ void idDeviceContext::PushClipRect(float x, float y, float w, float h) {
 
 bool idDeviceContext::ClippedCoords(float *x, float *y, float *w, float *h, float *s1, float *t1, float *s2, float *t2) {
 
-	if ( enableClipping == false || clipRects.Num() == 0 ) {
+	if ( enableClipping == false || clipRects.IsEmpty() ) {
 		return false;
 	}
 

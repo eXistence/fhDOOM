@@ -261,7 +261,7 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 	}
 
 	// if no valid seperators found
-	if ( planeList.Num() == 0 ) {
+	if ( planeList.IsEmpty() ) {
 		// NOTE: this should never happend, if it does the leaf node has degenerate portals
 		return;
 	}

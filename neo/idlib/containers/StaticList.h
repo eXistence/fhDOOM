@@ -48,6 +48,7 @@ public:
 
 	void				Clear( void );										// marks the list as empty.  does not deallocate or intialize data.
 	int					Num( void ) const;									// returns number of elements in list
+	bool				IsEmpty( void ) const;								// returns true if the list has no elements
 	int					Max( void ) const;									// returns the maximum number of elements in the list
 	void				SetNum( int newnum );								// set number of elements in list
 
@@ -166,6 +167,18 @@ Returns the number of elements currently contained in the list.
 template<class type,int size>
 ID_INLINE int idStaticList<type,size>::Num( void ) const {
 	return num;
+}
+
+/*
+================
+idStaticList<type,size>::IsEmpty
+
+Returns true if the list contains no elements.
+================
+*/
+template<class type,int size>
+ID_INLINE bool idStaticList<type,size>::IsEmpty( void ) const {
+	return num == 0;
 }
 
 /*
