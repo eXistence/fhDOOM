@@ -392,22 +392,14 @@ void Face_MoveTexture(face_t *f, idVec3 delta) {
 Face_SetColor
 ================
 */
-void Face_SetColor(brush_t *b, face_t *f, float fCurveColor) {
-	float		shade;
-	const idMaterial	*q;
-
-	q = f->d_texture;
-
+static void Face_SetColor(const brush_t *b, face_t *f) {
 	// set shading for face
-	shade = ShadeForNormal( f->plane.Normal() );
+	const float shade = ShadeForNormal( f->plane.Normal() );
+	const idVec3 shadeVec( shade, shade, shade );
 	if (g_pParentWnd->GetCamera()->Camera().draw_mode == cd_texture && (b->owner && !b->owner->eclass->fixedsize)) {
-		// if (b->curveBrush) shade = fCurveColor;
-		f->d_color[0] = f->d_color[1] = f->d_color[2] = shade;
-	}
-	else if ( f && b && b->owner ) {
-		f->d_color[0] = shade * b->owner->eclass->color.x;
-		f->d_color[1] = shade * b->owner->eclass->color.y;
-		f->d_color[2] = shade * b->owner->eclass->color.z;
+		f->d_color = shadeVec;
+	} else if ( f && b && b->owner ) {
+		f->d_color = shade * b->owner->eclass->color;
 	}
 }
 
@@ -1017,7 +1009,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			if ( !face->face_winding ) {
 				continue;
 			};
-			idWinding *w = face->face_winding;			
+			idWinding *w = face->face_winding;
 
 			for ( int i = 0; i < w->GetNumPoints(); i++ ) {
 				if ( start.Compare( (*w)[i].ToVec3(), TINY_EPSILON ) ) {
@@ -1091,7 +1083,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						w->RemovePoint( i );
 
 						// get texture crap right
-						Face_SetColor(b, face, 1.0);
+						Face_SetColor(b, face);
 						for ( int j = 0; j < w->GetNumPoints(); j++ ) {
 							EmitTextureCoordinates( (*w)[j], face->d_texture, face );
 						}
@@ -1167,7 +1159,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 
 				if ( !plane.FromPoints( p0, p1, p2, false ) ) {
 					p2 = (*w)[(k + 2) % w->GetNumPoints()].ToVec3();
-					if ( !plane.FromPoints( p0, p1, p2 ), false ) {
+					if ( !plane.FromPoints( p0, p1, p2, false ) ) {
 						// this should never happen otherwise the face merge did
 						// a crappy job a previous pass
 						continue;
@@ -1244,7 +1236,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 
 		// get texture crap right
 		for ( int i = 0; i < nummovefaces; i++ ) {
-			Face_SetColor( b, movefaces[i], 1.0f );
+			Face_SetColor( b, movefaces[i] );
 			for ( int j = 0; j < movefaces[i]->face_winding->GetNumPoints(); j++ ) {
 				EmitTextureCoordinates( (*movefaces[i]->face_winding)[j], movefaces[i]->d_texture, movefaces[i] );
 			}
@@ -1275,7 +1267,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			face->original->face_winding = merged;
 
 			// get texture crap right
-			Face_SetColor( b, face->original, 1.0f );
+			Face_SetColor( b, face->original );
 			for ( int j = 0; j < face->original->face_winding->GetNumPoints(); j++ ) {
 				EmitTextureCoordinates( (*face->original->face_winding)[j], face->original->d_texture, face->original);
 			}
@@ -2285,7 +2277,7 @@ brush_t *Brush_FullClone(brush_t *b) {
 		}
 
 		for (nf = n->brush_faces; nf; nf = nf->next) {
-			Face_SetColor( n, nf, 1.0f );
+			Face_SetColor( n, nf );
 			if (nf->face_winding) {
 				EmitBrushPrimitTextureCoordinates(nf, nf->face_winding);
 			}
@@ -3014,10 +3006,6 @@ Brush_BuildWindings
 ================
 */
 void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool updateLights, bool makeFacePlanes) {
-	idWinding	*w;
-	face_t		*face;
-	float		v;
-
 	// clear the mins/maxs bounds
 	b->mins[0] = b->mins[1] = b->mins[2] = 999999;
 	b->maxs[0] = b->maxs[1] = b->maxs[2] = -999999;
@@ -3026,14 +3014,12 @@ void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool u
 		Brush_MakeFacePlanes(b);
 	}
 
-	face = b->brush_faces;
-
-	float	fCurveColor = 1.0f;
+	face_t *face = b->brush_faces;
 
 	for (; face; face = face->next) {
 		int i, j;
 		delete face->face_winding;
-		w = face->face_winding = Brush_MakeFaceWinding(b, face, keepOnPlaneWinding);
+		idWinding *w = face->face_winding = Brush_MakeFaceWinding(b, face, keepOnPlaneWinding);
 		face->d_texture = Texture_ForName(face->texdef.name);
 
 		if (!w) {
@@ -3043,7 +3029,7 @@ void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool u
 		for (i = 0; i < w->GetNumPoints(); i++) {
 			// add to bounding box
 			for (j = 0; j < 3; j++) {
-				v = (*w)[i][j];
+				float v = (*w)[i][j];
 				if (v > b->maxs[j]) {
 					b->maxs[j] = v;
 				}
@@ -3056,13 +3042,7 @@ void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool u
 
 		// setup s and t vectors, and set color if (!g_PrefsDlg.m_bGLLighting) {
 		if (makeFacePlanes) {
-			Face_SetColor(b, face, fCurveColor);
-
-		// }
-			fCurveColor -= 0.1f;
-			if ( fCurveColor <= 0.0f ) {
-				fCurveColor = 1.0f;
-			}
+			Face_SetColor(b, face);
 
 			// computing ST coordinates for the windings
 
