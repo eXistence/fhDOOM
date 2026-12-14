@@ -6198,7 +6198,7 @@ void CMainFrame::OnGenerateMaterialsList()
 
 	for ( brush_t* b = active_brushes.next ; b != &active_brushes ; b=b->next ) {
 		if ( b->pPatch ){
-			mtrName = b->pPatch->d_texture->GetName();
+			mtrName = b->pPatch->material->GetName();
 			if ( !mtrList.Find( mtrName) ) {
 				mtrList.Insert ( mtrName );
 			}
@@ -6207,7 +6207,7 @@ void CMainFrame::OnGenerateMaterialsList()
 		else {
 			for ( face_t* f = b->brush_faces ; f != NULL ; f=f->next)
 			{
-				mtrName = f->d_texture->GetName();
+				mtrName = f->material->GetName();
 				if ( !mtrList.Find( mtrName) ) {
 					mtrList.Insert ( mtrName );
 				}

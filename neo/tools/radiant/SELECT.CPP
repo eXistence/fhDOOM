@@ -343,8 +343,8 @@ void Select_Ray(idVec3 origin, idVec3 dir, int flags) {
 		// height=2 texture
 		//
 		brushprimit_texdef_t	brushprimit_texdef;
-		ConvertTexMatWithQTexture(&t.face->brushprimit_texdef, t.face->d_texture, &brushprimit_texdef, NULL);
-		Texture_SetTexture(&t.face->texdef, &brushprimit_texdef, false, false);
+		ConvertTexMatWithQTexture(&t.face->brushprimit_texdef, t.face->material, &brushprimit_texdef, NULL);
+		Texture_SetTexture(t.face->material_name, &brushprimit_texdef, false, false);
 		UpdateSurfaceDialog();
 
 
@@ -517,7 +517,7 @@ void Select_Clone(void) {
     default
  =======================================================================================================================
  */
-void WINAPI Select_SetTexture(texdef_t *texdef,brushprimit_texdef_t	*brushprimit_texdef,bool bFitScale,void *pPlugTexdef,bool update) {
+void WINAPI Select_SetTexture(const char *material_name,brushprimit_texdef_t	*brushprimit_texdef,bool bFitScale,void *pPlugTexdef,bool update) {
 	brush_t *b;
 	int		nCount = g_selectedFaces.Num();
 	if (nCount > 0) {
@@ -526,7 +526,7 @@ void WINAPI Select_SetTexture(texdef_t *texdef,brushprimit_texdef_t	*brushprimit
 			face_t	*selFace = g_selectedFaces[i].GetFace();
 			brush_t *selBrush = g_selectedFaces[i].GetBrush();
 			Undo_AddBrush(selBrush);
- 			SetFaceTexdef(selBrush,selFace,texdef,brushprimit_texdef,bFitScale);
+ 			Face_SetMaterial(selFace,material_name,brushprimit_texdef);
 			Brush_Build(selBrush, bFitScale);
 			Undo_EndBrush(selBrush);
 		}
@@ -538,17 +538,17 @@ void WINAPI Select_SetTexture(texdef_t *texdef,brushprimit_texdef_t	*brushprimit
 		for (b = selected_brushes.next; b != &selected_brushes; b = b->next) {
 			if (!b->owner->eclass->fixedsize) {
 				Undo_AddBrush(b);
-				Brush_SetTexture(b, texdef, brushprimit_texdef, bFitScale);
+				Brush_SetTexture(b, material_name, brushprimit_texdef);
 				Undo_EndBrush(b);
 			} else if (b->owner->eclass->nShowFlags & ECLASS_LIGHT) {
-				if ( idStr::Cmpn(texdef->name, "lights/", strlen("lights/")) == 0 ) {
-					b->owner->SetKeyValue("texture", texdef->name);
+				if ( idStr::Cmpn(material_name, "lights/", strlen("lights/")) == 0 ) {
+					b->owner->SetKeyValue("texture", material_name);
 					g_Inspectors->UpdateEntitySel(b->owner->eclass);
 					UpdateLightInspector();
 					Brush_Build(b);
 				} else {
 					Undo_AddBrush(b);
-					Brush_SetTexture(b, texdef, brushprimit_texdef, bFitScale);
+					Brush_SetTexture(b, material_name, brushprimit_texdef);
 					Undo_EndBrush(b);
 				}
 			}
@@ -1443,11 +1443,10 @@ void FindReplaceTextures(const char *pFind, const char *pReplace, bool bSelected
 		}
 
 		for (face_t * pFace = pBrush->brush_faces; pFace; pFace = pFace->next) {
-			if (bForce || idStr::Icmp(pFace->texdef.name, pFind) == 0 ) {
-				pFace->d_texture = Texture_ForName(pReplace);
+			if (bForce || idStr::Icmp(pFace->material_name, pFind) == 0 ) {
+				pFace->material = Texture_ForName(pReplace);
 
-				// strcpy(pFace->texdef.name, pReplace);
-				pFace->texdef.SetName(pReplace);
+				pFace->material_name = pReplace;
 			}
 		}
 
@@ -1467,11 +1466,11 @@ void Select_AllOfType() {
 	if ((selected_brushes.next == &selected_brushes) || (selected_brushes.next->next != &selected_brushes)) {
 		CString strName;
 		if (g_selectedFaces.Num() == 0) {
-			strName = g_qeglobals.d_texturewin.texdef.name;
+			strName = g_qeglobals.d_texturewin.material_name;
 		}
 		else {
 			face_t	*selFace = g_selectedFaces[0].GetFace();
-			strName = selFace->texdef.name;
+			strName = selFace->material_name;
 		}
 
 		Select_Deselect();
@@ -1483,14 +1482,14 @@ void Select_AllOfType() {
 			}
 
 			if (b->pPatch) {
-				if ( idStr::Icmp(strName, b->pPatch->d_texture->GetName()) == 0 ) {
+				if ( idStr::Icmp(strName, b->pPatch->material->GetName()) == 0 ) {
 					Brush_RemoveFromList(b);
 					Brush_AddToList(b, &selected_brushes);
 				}
 			}
 			else {
 				for (face_t * pFace = b->brush_faces; pFace; pFace = pFace->next) {
-					if ( idStr::Icmp(strName, pFace->texdef.name) == 0 ) {
+					if ( idStr::Icmp(strName, pFace->material_name) == 0 ) {
 						Brush_RemoveFromList(b);
 						Brush_AddToList(b, &selected_brushes);
 					}
@@ -1720,17 +1719,14 @@ brush_t *Select_GetSelectedFaceBrush(int index) {
  =======================================================================================================================
  */
 void Select_SetDefaultTexture(const idMaterial *mat, bool fitScale, bool setTexture) {
-	texdef_t				tex;
 	brushprimit_texdef_t	brushprimit_tex;
-	memset(&tex, 0, sizeof(tex));
 	memset(&brushprimit_tex, 0, sizeof(brushprimit_tex));
 
 	// brushprimit fitted to a 2x2 texture
 	brushprimit_tex.coords[0][0] = 1.0f;
 	brushprimit_tex.coords[1][1] = 1.0f;
 
-	tex.SetName(mat->GetName());
-	Texture_SetTexture(&tex, &brushprimit_tex, fitScale, setTexture);
+	Texture_SetTexture(mat->GetName(), &brushprimit_tex, fitScale, setTexture);
 
 	CString strTex;
 	strTex.Format
@@ -1754,7 +1750,7 @@ void Select_UpdateTextureName(const char *name) {
 			face_t	*selFace = g_selectedFaces[i].GetFace();
 			brush_t *selBrush = g_selectedFaces[i].GetBrush();
 			Undo_AddBrush(selBrush);
-			selFace->texdef.SetName(name);
+			selFace->material_name = name;
 			Brush_Build(selBrush);
 			Undo_EndBrush(selBrush);
 		}

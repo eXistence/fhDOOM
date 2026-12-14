@@ -134,7 +134,7 @@ brush_t *Brush_Merge(brush_t *brush1, brush_t *brush2, int onlyshape)
 			if ( face1->plane.Compare( face2->plane, PLANE_EPSILON ) )
 			{
 				//if the texture/shader references should be the same but are not
-				if (!onlyshape && stricmp(face1->texdef.name, face2->texdef.name) != 0)
+				if (!onlyshape && stricmp(face1->material_name, face2->material_name) != 0)
 					return NULL;
 				continue;
 			}
@@ -173,7 +173,7 @@ brush_t *Brush_Merge(brush_t *brush1, brush_t *brush2, int onlyshape)
 		}
 
 		newface = Face_Alloc();
-		newface->texdef = face1->texdef;
+		newface->material_name = face1->material_name;
 		VectorCopy(face1->planepts[0], newface->planepts[0]);
 		VectorCopy(face1->planepts[1], newface->planepts[1]);
 		VectorCopy(face1->planepts[2], newface->planepts[2]);
@@ -205,7 +205,7 @@ brush_t *Brush_Merge(brush_t *brush1, brush_t *brush2, int onlyshape)
 		}
 		//
 		newface = Face_Alloc();
-		newface->texdef = face2->texdef;
+		newface->material_name = face2->material_name;
 		VectorCopy(face2->planepts[0], newface->planepts[0]);
 		VectorCopy(face2->planepts[1], newface->planepts[1]);
 		VectorCopy(face2->planepts[2], newface->planepts[2]);
@@ -216,7 +216,7 @@ brush_t *Brush_Merge(brush_t *brush1, brush_t *brush2, int onlyshape)
 	// link the new brush to an entity
 	Entity_LinkBrush (brush1->owner, newbrush);
 	// build windings for the faces
-	Brush_BuildWindings( newbrush, false);
+	Brush_BuildWindings( newbrush);
 	return newbrush;
 }
 
@@ -352,7 +352,7 @@ brush_t *Brush_MergeList(brush_t *brushlist, int onlyshape)
 					if ( face1->plane.Compare( face2->plane, PLANE_EPSILON ) )
 					{
 						//if the texture/shader references should be the same but are not
-						if (!onlyshape && stricmp(face1->texdef.name, face2->texdef.name) != 0)
+						if (!onlyshape && stricmp(face1->material_name, face2->material_name) != 0)
 							return NULL;
 						continue;
 					}
@@ -400,7 +400,7 @@ brush_t *Brush_MergeList(brush_t *brushlist, int onlyshape)
 				continue;
 			//
 			newface = Face_Alloc();
-			newface->texdef = face1->texdef;
+			newface->material_name = face1->material_name;
 			VectorCopy(face1->planepts[0], newface->planepts[0]);
 			VectorCopy(face1->planepts[1], newface->planepts[1]);
 			VectorCopy(face1->planepts[2], newface->planepts[2]);
@@ -412,7 +412,7 @@ brush_t *Brush_MergeList(brush_t *brushlist, int onlyshape)
 	// link the new brush to an entity
 	Entity_LinkBrush (brushlist->owner, newbrush);
 	// build windings for the faces
-	Brush_BuildWindings( newbrush, false);
+	Brush_BuildWindings( newbrush);
 	return newbrush;
 }
 
@@ -532,7 +532,7 @@ void CSG_Subtract (void)
 				continue;
 
 			//face_t *pFace = s->brush_faces;
-			if ( s->brush_faces->d_texture && ( s->brush_faces->d_texture->GetContentFlags()& CONTENTS_NOCSG ) )
+			if ( s->brush_faces->material && ( s->brush_faces->material->GetContentFlags()& CONTENTS_NOCSG ) )
 			{
 				continue;
 			}
@@ -632,7 +632,7 @@ void CSG_Merge(void)
 			return;
 		}
 
-		if ( b->brush_faces->d_texture && ( b->brush_faces->d_texture->GetContentFlags() & CONTENTS_NOCSG ) )
+		if ( b->brush_faces->material && ( b->brush_faces->material->GetContentFlags() & CONTENTS_NOCSG ) )
 		{
 			Sys_Status("Cannot add brushes using shaders that don't allows CSG operations.\n");
 			return;

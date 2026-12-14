@@ -93,15 +93,15 @@ face_t *	Brush_Ray (idVec3 origin, idVec3 dir, brush_t *b, float *dist, bool tes
 void		Brush_RemoveFromList (brush_t *b);
 void		Brush_AddToList (brush_t *b, brush_t *list);
 void		Brush_Build(brush_t *b, bool bSnap = true, bool bMarkMap = true, bool updateLights = true);
-void		Brush_BuildWindings( brush_t *b, bool bSnap = true, bool keepOnPlaneWinding = false, bool updateLights = true, bool makeFacePlanes = true );
+void		Brush_BuildWindings( brush_t *b, bool keepOnPlaneWinding = false, bool updateLights = true, bool makeFacePlanes = true );
 brush_t *	Brush_Clone (brush_t *b);
 brush_t *	Brush_FullClone(brush_t *b);
-brush_t *	Brush_Create (idVec3 mins, idVec3 maxs, texdef_t *texdef);
+brush_t *	Brush_Create (idVec3 mins, idVec3 maxs, const char *material_name);
 void		Brush_Draw( const brush_t *b, bool bSelected);
 void		Brush_DrawXY(brush_t *b, ViewType nViewType, bool bSelected, const idVec3& color);
 void		Brush_SplitBrushByFace (brush_t *in, face_t *f, brush_t **front, brush_t **back);
 void		Brush_SelectFaceForDragging (brush_t *b, face_t *f, bool shear);
-void		Brush_SetTexture (brush_t *b, texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale = false);
+void		Brush_SetTexture (brush_t *b, const char *material_name, brushprimit_texdef_t *brushprimit_texdef);
 void		Brush_SideSelect (brush_t *b, idVec3 origin, idVec3 dir, bool shear);
 void		Brush_SnapToGrid(brush_t *pb);
 void		Brush_Rotate(brush_t *b, idVec3 vAngle, idVec3 vOrigin, bool bBuild = true);
@@ -136,6 +136,6 @@ void		Brush_AddBrushLines(fhImmediateMode& im, const brush_t* brush, const brush
 
 void		Face_TextureVectors (const face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale, float STfromXYZ[2][4]);
 void		Face_FitTexture( face_t * face, float height, float width );
-void		SetFaceTexdef (brush_t *b, face_t *f, texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale = false);
+void		Face_SetMaterial (face_t *f, const char *material_name, brushprimit_texdef_t *brushprimit_texdef);
 
 int			AddPlanept (idVec3 *f);

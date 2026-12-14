@@ -105,7 +105,7 @@ void ComputeAxisBase(idVec3 &normal, idVec3D &texS, idVec3D &texT) {
 //
 // =======================================================================================================================
 //    convert a Quake style shift, rotate and scale on the face to its brush primitive texture matrix, the face's plane
-//    and d_texture must be set
+//    and material must be set
 // =======================================================================================================================
 //
 void FaceToBrushPrimitFace(face_t *f, float rotate, const idVec2 &shift, const idVec2 &scale) {
@@ -114,9 +114,9 @@ void FaceToBrushPrimitFace(face_t *f, float rotate, const idVec2 &shift, const i
 		common->Printf("Warning : f->plane.normal is (0,0,0) in FaceToBrushPrimitFace\n");
 	}
 
-	// check d_texture
-	if (!f->d_texture) {
-		common->Printf("Warning : f.d_texture is NULL in FaceToBrushPrimitFace\n");
+	// check material
+	if (!f->material) {
+		common->Printf("Warning : f.material is NULL in FaceToBrushPrimitFace\n");
 		return;
 	}
 #endif
@@ -166,7 +166,7 @@ void EmitBrushPrimitTextureCoordinates(face_t *f, idWinding *w, patchMesh_t *pat
 			f->brushprimit_texdef.coords[1][1] == 0 ) {
 		f->brushprimit_texdef.coords[0][0] = 1.0f;
 		f->brushprimit_texdef.coords[1][1] = 1.0f;
-		ConvertTexMatWithQTexture(&f->brushprimit_texdef, NULL, &f->brushprimit_texdef, f->d_texture);
+		ConvertTexMatWithQTexture(&f->brushprimit_texdef, NULL, &f->brushprimit_texdef, f->material);
 	}
 
 	int i;
@@ -330,12 +330,11 @@ void BrushPrimit_Parse(brush_t *b, bool newFormat, const idVec3 origin) {
 			// read the texturedef
 			GetToken(false);
 
-			// strcpy(f->texdef.name, token);
 			if (g_qeglobals.mapVersion < 2.0) {
-				f->texdef.SetName(va("textures/%s", token));
+				f->material_name = va("textures/%s", token);
 			}
 			else {
-				f->texdef.SetName(token);
+				f->material_name = token;
 			}
 
 			// skip contents, flags and value, they aren't necessarily present
@@ -502,8 +501,8 @@ void Select_ShiftTexture_BrushPrimit(face_t *f, float x, float y, bool autoAdjus
 	Face_MoveTexture_BrushPrimit(f, delta);
 #else
 	if (autoAdjust) {
-		x /= f->d_texture->GetEditorImage()->uploadWidth;
-		y /= f->d_texture->GetEditorImage()->uploadHeight;
+		x /= f->material->GetEditorImage()->uploadWidth;
+		y /= f->material->GetEditorImage()->uploadHeight;
 	}
 	f->brushprimit_texdef.coords[0][2] += x;
 	f->brushprimit_texdef.coords[1][2] += y;
@@ -581,10 +580,10 @@ void Face_FitTexture_BrushPrimit(face_t *f, idVec3 mins, idVec3 maxs, float heig
 	//memset(f->brushprimit_texdef.coords, 0, sizeof(f->brushprimit_texdef.coords));
 	//f->brushprimit_texdef.coords[0][0] = 1.0f;
 	//f->brushprimit_texdef.coords[1][1] = 1.0f;
-	//ConvertTexMatWithQTexture(&f->brushprimit_texdef, NULL, &f->brushprimit_texdef, f->d_texture);
+	//ConvertTexMatWithQTexture(&f->brushprimit_texdef, NULL, &f->brushprimit_texdef, f->material);
 	//
 	// we'll be working on a standardized texture size ConvertTexMatWithQTexture(
-	// &f->brushprimit_texdef, f->d_texture, &f->brushprimit_texdef, NULL ); compute
+	// &f->brushprimit_texdef, f->material, &f->brushprimit_texdef, NULL ); compute
 	// the BBox in ST coords
 	//
 	EmitBrushPrimitTextureCoordinates(f, f->face_winding);
@@ -680,7 +679,7 @@ void Face_FitTexture_BrushPrimit(face_t *f, idVec3 mins, idVec3 maxs, float heig
 
 	//
 	// handle the texture size ConvertTexMatWithQTexture( &f->brushprimit_texdef,
-	// NULL, &f->brushprimit_texdef, f->d_texture );
+	// NULL, &f->brushprimit_texdef, f->material );
 	//
 }
 
@@ -941,7 +940,7 @@ void Face_GetScale_BrushPrimit(face_t *face, float *s, float *t, float *rot) {
 	BPMatMul(aux, m, BPO);
 
 	// apply a given scale (on S and T)
-	ConvertTexMatWithQTexture(BPO, face->d_texture, aux, NULL);
+	ConvertTexMatWithQTexture(BPO, face->material, aux, NULL);
 
 	*s = idMath::Sqrt(aux[0][0] * aux[0][0] + aux[1][0] * aux[1][0]);
 	*t = idMath::Sqrt(aux[0][1] * aux[0][1] + aux[1][1] * aux[1][1]);
@@ -1000,7 +999,7 @@ void Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t) {
 	BPMatMul(aux, m, BPO);
 
 	// apply a given scale (on S and T)
-	ConvertTexMatWithQTexture(BPO, face->d_texture, aux, NULL);
+	ConvertTexMatWithQTexture(BPO, face->material, aux, NULL);
 
 	// reset the scale (normalize the matrix)
 	double	v1, v2;
@@ -1023,7 +1022,7 @@ void Face_SetExplicitScale_BrushPrimit(face_t *face, float s, float t) {
 	aux[1][0] *= sS;
 	aux[0][1] *= sT;
 	aux[1][1] *= sT;
-	ConvertTexMatWithQTexture(aux, NULL, BPO, face->d_texture);
+	ConvertTexMatWithQTexture(aux, NULL, BPO, face->material);
 	BPMatMul(m, BPO, aux);	// m is M^-1
 	m[0][2] = -Os;
 	m[1][2] = -Ot;
@@ -1055,11 +1054,11 @@ void Face_FlipTexture_BrushPrimit(face_t *f, bool y) {
 
 	Ot = abs(Ot);
 	Ot *= t;
-	Ot /= f->d_texture->GetEditorImage()->uploadHeight;
+	Ot /= f->material->GetEditorImage()->uploadHeight;
 
 	Os = abs(Os);
 	Os *= s;
-	Os /= f->d_texture->GetEditorImage()->uploadWidth;
+	Os /= f->material->GetEditorImage()->uploadWidth;
 
 
 	if (y) {
@@ -1131,13 +1130,13 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 
 
 	if (dist != 0.0) {
-		if (dist > face->d_texture->GetEditorImage()->uploadHeight) {
-			height = 1.0 / (dist / face->d_texture->GetEditorImage()->uploadHeight);
+		if (dist > face->material->GetEditorImage()->uploadHeight) {
+			height = 1.0 / (dist / face->material->GetEditorImage()->uploadHeight);
 		} else {
 			height /= dist;
 		}
-		if (dist > face->d_texture->GetEditorImage()->uploadWidth) {
-			width = 1.0 / (dist / face->d_texture->GetEditorImage()->uploadWidth);
+		if (dist > face->material->GetEditorImage()->uploadWidth) {
+			width = 1.0 / (dist / face->material->GetEditorImage()->uploadWidth);
 		} else {
 			width /= dist;
 		}
@@ -1152,7 +1151,7 @@ void Face_SetAxialScale_BrushPrimit(face_t *face, bool y) {
 	}
 /*
 	common->Printf("Face x: %f  y: %f  xr: %f  yr: %f\n", x, y, xRatio, yRatio);
-	common->Printf("Texture x: %i  y: %i  \n",face->d_texture->GetEditorImage()->uploadWidth, face->d_texture->GetEditorImage()->uploadHeight);
+	common->Printf("Texture x: %i  y: %i  \n",face->material->GetEditorImage()->uploadWidth, face->material->GetEditorImage()->uploadHeight);
 
 	idVec3D texS, texT;
 	ComputeAxisBase(face->plane.normal, texS, texT);

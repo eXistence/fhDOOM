@@ -338,17 +338,15 @@ void Drag_Begin( int x, int y, int buttons,
 			// use a local brushprimit_texdef fitted to a default 2x2 texture
 			brushprimit_texdef_t bp_local;
 			if (t.brush && t.brush->pPatch) {
-				texdef_t localtd;
 				memset(&bp_local.coords, 0, sizeof(bp_local.coords));
 				bp_local.coords[0][0] = 1.0f;
 				bp_local.coords[1][1] = 1.0f;
-				localtd.SetName(t.brush->pPatch->d_texture->GetName());
-				Texture_SetTexture(&localtd, &bp_local, false, true);
+				Texture_SetTexture(t.brush->pPatch->material->GetName(), &bp_local, false, true);
 				Select_CopyPatchTextureCoords ( t.brush->pPatch );
 			} else {
 				Select_ProjectFaceOntoPatch( t.face );
-				ConvertTexMatWithQTexture(&t.face->brushprimit_texdef, t.face->d_texture, &bp_local, NULL);
-				Texture_SetTexture(&t.face->texdef, &bp_local, false, true);
+				ConvertTexMatWithQTexture(&t.face->brushprimit_texdef, t.face->material, &bp_local, NULL);
+				Texture_SetTexture(t.face->material_name, &bp_local, false, true);
 			}
 			UpdateSurfaceDialog();
 			UpdatePatchInspector();
@@ -365,16 +363,15 @@ void Drag_Begin( int x, int y, int buttons,
 	if (buttons == (nMouseButton | MK_CONTROL)) {
 		t = Test_Ray(origin, dir, false);
 		if (t.brush) {
-			if (t.brush->brush_faces->texdef.name[0] == '(') {
+			if (t.brush->brush_faces->material_name[0] == '(') {
 				Sys_Status("Can't change an entity texture\n");
 			}
 			else {
 				Brush_SetTexture
 				(
 					t.brush,
-					&g_qeglobals.d_texturewin.texdef,
-					&g_qeglobals.d_texturewin.brushprimit_texdef,
-					false
+					g_qeglobals.d_texturewin.material_name,
+					&g_qeglobals.d_texturewin.brushprimit_texdef
 				);
 				Sys_UpdateWindows(W_ALL);
 			}
@@ -390,15 +387,14 @@ void Drag_Begin( int x, int y, int buttons,
 	if (buttons == (nMouseButton | MK_SHIFT | MK_CONTROL)) {
 		t = Test_Ray(origin, dir, false);
 		if (t.brush) {
-			if (t.brush->brush_faces->texdef.name[0] == '(') {
+			if (t.brush->brush_faces->material_name[0] == '(') {
 				Sys_Status("Can't change an entity texture\n");
 			}
 			else {
-				SetFaceTexdef
+				Face_SetMaterial
 				(
-					t.brush,
 					t.face,
-					&g_qeglobals.d_texturewin.texdef,
+					g_qeglobals.d_texturewin.material_name,
 					&g_qeglobals.d_texturewin.brushprimit_texdef
 				);
 				Brush_Build(t.brush);
@@ -417,10 +413,10 @@ void Drag_Begin( int x, int y, int buttons,
 		t = Test_Ray(origin, dir, false);
 		if (t.brush && !t.brush->owner->eclass->fixedsize) {
 /*
-			if (t.brush->brush_faces->texdef.name[0] == '(') {
+			if (t.brush->brush_faces->material_name[0] == '(') {
 				if (t.brush->owner->eclass->nShowFlags & ECLASS_LIGHT) {
 					CString		strBuff;
-					idMaterial	*pTex = declManager->FindMaterial(g_qeglobals.d_texturewin.texdef.name);
+					idMaterial	*pTex = declManager->FindMaterial(g_qeglobals.d_texturewin.material_name);
 					if (pTex) {
 						idVec3	vColor = pTex->getColor();
 
@@ -453,8 +449,7 @@ void Drag_Begin( int x, int y, int buttons,
 
 			else {
 */
-				// strcpy(t.face->texdef.name,g_qeglobals.d_texturewin.texdef.name);
-				t.face->texdef.SetName(g_qeglobals.d_texturewin.texdef.name);
+				t.face->material_name = g_qeglobals.d_texturewin.material_name;
 				Brush_Build(t.brush);
 				Sys_UpdateWindows(W_ALL);
 //			}

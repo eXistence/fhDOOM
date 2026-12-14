@@ -321,7 +321,7 @@ void CNewTexWnd::OnPaint() {
 				im.End();
 
 				// draw the selection border
-				if ( !idStr::Icmp(g_qeglobals.d_texturewin.texdef.name, mat->GetName()) ) {
+				if ( !idStr::Icmp(g_qeglobals.d_texturewin.material_name, mat->GetName()) ) {
 					//TODO(johl): linewidth>1 is deprecated. WTF?
 					glLineWidth( 1 /*3*/);
 					im.SetTexture(nullptr);
@@ -616,14 +616,14 @@ void CNewTexWnd::OnMouseMove(UINT nFlags, CPoint point) {
 }
 
 
-void Texture_SetTexture(texdef_t *texdef, brushprimit_texdef_t	*brushprimit_texdef, bool bFitScale, bool bSetSelection) {
+void Texture_SetTexture(const char *material_name, brushprimit_texdef_t	*brushprimit_texdef, bool bFitScale, bool bSetSelection) {
 
-	if (texdef->name[0] == '(') {
+	if (material_name[0] == '(') {
 		Sys_Status("Can't select an entity texture\n", 0);
 		return;
 	}
 
-	g_qeglobals.d_texturewin.texdef = *texdef;
+	g_qeglobals.d_texturewin.material_name = material_name;
 
 	//
 	// store the texture coordinates for new brush primitive mode be sure that all the
@@ -633,19 +633,19 @@ void Texture_SetTexture(texdef_t *texdef, brushprimit_texdef_t	*brushprimit_texd
 	g_qeglobals.d_texturewin.brushprimit_texdef = *brushprimit_texdef;
 
 
-	g_dlgFind.updateTextures(texdef->name);
+	g_dlgFind.updateTextures(material_name);
 
 	if (!g_dlgFind.isOpen() && bSetSelection) {
-		Select_SetTexture(texdef, brushprimit_texdef, bFitScale);
+		Select_SetTexture(material_name, brushprimit_texdef, bFitScale);
 	}
 
-	g_Inspectors->texWnd.EnsureTextureIsVisible(texdef->name);
+	g_Inspectors->texWnd.EnsureTextureIsVisible(material_name);
 
 	if ( g_Inspectors->mediaDlg.IsWindowVisible() ) {
-		g_Inspectors->mediaDlg.SelectCurrentItem(true, g_qeglobals.d_texturewin.texdef.name, CDialogTextures::MATERIALS);
+		g_Inspectors->mediaDlg.SelectCurrentItem(true, g_qeglobals.d_texturewin.material_name, CDialogTextures::MATERIALS);
 	}
 
-	g_qeglobals.d_texturewin.texdef = *texdef;
+	g_qeglobals.d_texturewin.material_name = material_name;
 	// store the texture coordinates for new brush primitive mode be sure that all the
 	// callers are using the default 2x2 texture
 	//
@@ -698,20 +698,20 @@ void Texture_ShowInuse(void) {
 	brush_t *b;
 	for (b = active_brushes.next; b != NULL && b != &active_brushes; b = b->next) {
 		if (b->pPatch) {
-			Texture_ForName(b->pPatch->d_texture->GetName());
+			Texture_ForName(b->pPatch->material->GetName());
 		} else {
 			for (face_t *f = b->brush_faces; f; f = f->next) {
-				Texture_ForName(f->texdef.name);
+				Texture_ForName(f->material_name);
 			}
 		}
 	}
 
 	for (b = selected_brushes.next; b != NULL && b != &selected_brushes; b = b->next) {
 		if (b->pPatch) {
-			Texture_ForName(b->pPatch->d_texture->GetName());
+			Texture_ForName(b->pPatch->material->GetName());
 		} else {
 			for (face_t *f = b->brush_faces; f; f = f->next) {
-				Texture_ForName(f->texdef.name);
+				Texture_ForName(f->material_name);
 			}
 		}
 	}

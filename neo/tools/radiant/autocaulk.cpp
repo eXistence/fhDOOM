@@ -110,7 +110,7 @@ void Select_AutoCaulk()
 		bool bSystemFacePresent = false;
 		for ( pSelectedFace = pSelectedBrush->brush_faces; pSelectedFace; pSelectedFace = pSelectedFace->next)
 		{
-			if (!strnicmp(pSelectedFace->d_texture->GetName(),"system/",7))
+			if (!strnicmp(pSelectedFace->material->GetName(),"system/",7))
 			{
 				bSystemFacePresent = true;
 				break;
@@ -141,7 +141,7 @@ void Select_AutoCaulk()
 // idMaterial stuff no longer support this, not sure what else to do.
 //   Searching for other occurences of QER_NOCARVE just shows people REMing the code and ignoring ths issue...
 //
-//				if (pScannedBrush->brush_faces->d_texture->bFromShader && (pScannedBrush->brush_faces->d_texture->TestMaterialFlag(QER_NOCARVE)))
+//				if (pScannedBrush->brush_faces->material->bFromShader && (pScannedBrush->brush_faces->material->TestMaterialFlag(QER_NOCARVE)))
 //					continue;
 
 				// basic-reject first to see if brushes can even possibly touch (coplanar counts as touching)
@@ -175,12 +175,12 @@ void Select_AutoCaulk()
 					{
 						// don't even try caulking against a system face, because these are often transparent and will leave holes
 						//
-						if (!strnicmp(pScannedFace->d_texture->GetName(),"system/",7))
+						if (!strnicmp(pScannedFace->material->GetName(),"system/",7))
 							continue;
 
 						// and don't try caulking against something inherently transparent...
 						//
-						if (pScannedFace->d_texture->TestMaterialFlag(QER_TRANS))
+						if (pScannedFace->material->TestMaterialFlag(QER_TRANS))
 							continue;
 
 						idWinding *pScannedWinding = pScannedFace->face_winding;
@@ -288,22 +288,14 @@ void Select_AutoCaulk()
 
 		if (pCaulk)
 		{
-			//
-			// and call some other junk that Radiant wants so so we can use it later...
-			//
-			texdef_t tex;
-			tex.SetName( pCaulk->GetName() );
-
-			//Texture_SetTexture (&tex);
-
 			for (int iListEntry = 0; iListEntry < FacesToCaulk.Num(); iListEntry++)
 			{
 				PairBrushFace_t &PairBrushFace = FacesToCaulk[iListEntry];
 				face_t *pFace = PairBrushFace.pFace;
 				brush_t*pBrush= PairBrushFace.pBrush;
 
-				pFace->d_texture = pCaulk;
-				pFace->texdef = tex;
+				pFace->material = pCaulk;
+				pFace->material_name = pCaulk->GetName();
 
 				Face_FitTexture(pFace, 1, 1);	// this doesn't work here for some reason... duh.
 				Brush_Build(pBrush);

@@ -39,6 +39,6 @@ void		Texture_HideAll();
 
 const idMaterial *Texture_ForName(const char *name);
 
-void		Texture_SetTexture (texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale = false, bool bSetSelection = true);
+void		Texture_SetTexture (const char *material_name, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale = false, bool bSetSelection = true);
 
 void		Texture_SetMode(int iMenu);	// GL_TEXTURE_NEAREST, etc..

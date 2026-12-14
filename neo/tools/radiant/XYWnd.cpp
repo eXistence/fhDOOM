@@ -1492,7 +1492,7 @@ void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 
 				VectorAdd(pecNew->mins, origin, mins);
 				VectorAdd(pecNew->maxs, origin, maxs);
 
-				brush_t *nb = Brush_Create(mins, maxs, &pecNew->texdef);
+				brush_t *nb = Brush_Create(mins, maxs, "");
 				Entity_LinkBrush(b->owner, nb);
 				nb->owner->eclass = pecNew;
 				nb->owner->SetKeyValue("classname", pName);
@@ -1554,7 +1554,7 @@ brush_t *CreateEntityBrush(int x, int y, CXYWnd *pWnd) {
 		}
 	}
 
-	n = Brush_Create(mins, maxs, &g_qeglobals.d_texturewin.texdef);
+	n = Brush_Create(mins, maxs, g_qeglobals.d_texturewin.material_name);
 	if (!n) {
 		return NULL;
 	}
@@ -2234,7 +2234,7 @@ void CXYWnd::NewBrushDrag(int x, int y) {
 		}
 	}
 
-	n = Brush_Create(mins, maxs, &g_qeglobals.d_texturewin.texdef);
+	n = Brush_Create(mins, maxs, g_qeglobals.d_texturewin.material_name);
 	if (!n) {
 		return;
 	}
@@ -2770,11 +2770,11 @@ bool FilterBrush(const brush_t *pb) {
 		f = pb->brush_faces;
 		while (f) {
 			if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_CAULK) {
-				if (!strstr(f->texdef.name, "caulk")) {
+				if (!strstr(f->material_name, "caulk")) {
 					break;
 				}
 			} else {
-				if (strstr(f->texdef.name, "visportal")) {
+				if (strstr(f->material_name, "visportal")) {
 					return true;
 				}
 			}
@@ -2789,37 +2789,37 @@ bool FilterBrush(const brush_t *pb) {
 		}
 
 		// ++timo FIXME: .. same deal here?
-		if (strstr(pb->brush_faces->texdef.name, "donotenter")) {
+		if (strstr(pb->brush_faces->material_name, "donotenter")) {
 			return true;
 		}
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_HINT) {
-		if (strstr(pb->brush_faces->texdef.name, "hint")) {
+		if (strstr(pb->brush_faces->material_name, "hint")) {
 			return true;
 		}
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_CLIP) {
-		if (strstr(pb->brush_faces->texdef.name, "clip")) {
+		if (strstr(pb->brush_faces->material_name, "clip")) {
 			return true;
 		}
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_TRIGGERS) {
-		if (strstr(pb->brush_faces->texdef.name, "trig")) {
+		if (strstr(pb->brush_faces->material_name, "trig")) {
 			return true;
 		}
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_NODRAW) {
-		if (strstr(pb->brush_faces->texdef.name, "nodraw")) {
+		if (strstr(pb->brush_faces->material_name, "nodraw")) {
 			return true;
 		}
 	}
 
 
-	if (strstr(pb->brush_faces->texdef.name, "skip")) {
+	if (strstr(pb->brush_faces->material_name, "skip")) {
 		return true;
 	}
 

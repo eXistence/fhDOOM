@@ -28,45 +28,6 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef _QERTYPE_H
 #define _QERTYPE_H
 
-// name of the material on a face; the texture mapping is in brushprimit_texdef_t
-class texdef_t
-{
-public:
-	texdef_t()
-	{
-		name = "";
-	}
-	~texdef_t()
-	{
-		if ( name && name[0] ) {
-			delete []name;
-		}
-		name = NULL;
-	}
-
-	void SetName( const char *p )
-	{
-		if ( name && name[0] ) {
-			delete []name;
-		}
-		if ( p && p[0] ) {
-			name = strcpy( new char[strlen(p)+1], p );
-		}
-		else {
-			name = "";
-		}
-	}
-
-	texdef_t& operator =(const texdef_t& rhs)
-	{
-		if ( &rhs != this ) {
-			SetName(rhs.name);
-		}
-		return *this;
-	}
-	char *	name;
-};
-
 // Timo
 // new brush primitive texdef
 //typedef struct brushprimit_texdef_s
@@ -98,19 +59,17 @@ public:
 	int			width, height;
 	// add brushprimit_texdef_t for brush primitive coordinates storage
 	brushprimit_texdef_t	brushprimit_texdef;
-	int m_nTotalHeight;	
-	texdef_t	texdef;
+	int m_nTotalHeight;
+	idStr		material_name;
 };
 
-//++timo texdef and brushprimit_texdef are static
-// TODO : do dynamic ?
 struct face_t
 {
 	face_t					*next;
 	face_t					*original;		//used for vertex movement
 	idVec3					planepts[3];
 	idVec3					orgplanepts[3];	// used for arbitrary rotation
-	texdef_t				texdef;
+	idStr					material_name;	// the texture mapping is in brushprimit_texdef
 
 	idPlane					plane;
 	idPlane					originalPlane;
@@ -119,7 +78,7 @@ struct face_t
 	idWinding				*face_winding;
 
 	idVec3					d_color;
-	const idMaterial		*d_texture;
+	const idMaterial		*material;
 
 	// Timo new brush primit texdef
 	brushprimit_texdef_t	brushprimit_texdef;
@@ -163,7 +122,7 @@ struct patchMesh_t {
 	int			vertSubdivisions;
 	bool		explicitSubdivisions;
 	int			contents, flags, value, type;
-	const idMaterial *d_texture;
+	const idMaterial *material;
 	idDrawVert *verts;
 	//idDrawVert *ctrl;
 	brush_t *	pSymbiot;
@@ -244,7 +203,6 @@ struct eclass_t
 	bool	fixedsize;
 	idVec3	mins, maxs;
 	const idVec3 color;
-	texdef_t texdef;
 	idStr	comments;
 	idStr	desc;
 

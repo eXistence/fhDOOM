@@ -42,7 +42,6 @@ eclass_t::eclass_t(const char* name, idVec3 color)
 	mins.Zero();
 	maxs.Zero();
 	color.Zero();
-	memset(&texdef, 0, sizeof(texdef));
 	modelHandle = NULL;
 	entityModel = NULL;
 	nShowFlags = 0;

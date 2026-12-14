@@ -624,7 +624,7 @@ void entity_t::PostParse(brush_t *pList) {
 			}
 			VectorAdd(mins, origin, mins);
 			VectorAdd(maxs, origin, maxs);
-			b = Brush_Create(mins, maxs, &e->texdef);
+			b = Brush_Create(mins, maxs, "");
 			b->modelHandle = modelHandle;
 
 			float		yaw = 0;
@@ -654,16 +654,12 @@ void entity_t::PostParse(brush_t *pList) {
 				maxs = e->maxs + origin;
 			}
 
-			b = Brush_Create(mins, maxs, &e->texdef);
+			b = Brush_Create(mins, maxs, "");
 			GetMatrixForKey("rotation", rotation);
 			Entity_LinkBrush(this, b);
 			b->trackLightOrigin = trackLightOrigin;
-			if ( e->texdef.name == NULL ) {
-				brushprimit_texdef_t bp;
-				texdef_t td;
-				td.SetName( eclass->defMaterial );
-				Brush_SetTexture( b, &td, &bp, false );
-			}
+			brushprimit_texdef_t bp;
+			Brush_SetTexture( b, eclass->defMaterial, &bp);
 		}
 	} else {	// brush entity
 		if (brushes.next == &brushes) {
@@ -994,7 +990,6 @@ entity_t *Entity_Create(eclass_t *entityClass, bool forceFixed) {
 	brush_t		*b;
 	idVec3		mins, maxs, origin;
 	char		text[32];
-	texdef_t td;
 	brushprimit_texdef_t bp;
 
 	// check to make sure the brushes are ok
@@ -1034,13 +1029,12 @@ entity_t *Entity_Create(eclass_t *entityClass, bool forceFixed) {
 		VectorAdd(entityClass->mins, e->origin, mins);
 		VectorAdd(entityClass->maxs, e->origin, maxs);
 
-		b = Brush_Create(mins, maxs, &entityClass->texdef);
+		b = Brush_Create(mins, maxs, "");
 
 		Entity_LinkBrush(e, b);
 
 		if (entityClass->defMaterial.Length()) {
-			td.SetName(entityClass->defMaterial);
-			Brush_SetTexture(b, &td, &bp, false);
+			Brush_SetTexture(b, entityClass->defMaterial, &bp);
 		}
 
 
@@ -1063,8 +1057,7 @@ entity_t *Entity_Create(eclass_t *entityClass, bool forceFixed) {
 			Entity_LinkBrush(e, b);
 			Brush_Build(b); // so the key brush gets a name
 			if (entityClass->defMaterial.Length()) {
-				td.SetName(entityClass->defMaterial);
-				Brush_SetTexture(b, &td, &bp, false);
+				Brush_SetTexture(b, entityClass->defMaterial, &bp);
 			}
 
 		}

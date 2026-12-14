@@ -345,7 +345,7 @@ void CDialogTextures::OnRefresh() {
 				mat->SetMaterialFlag(MF_EDITOR_VISIBLE);
 			}
 		}
-		SelectCurrentItem(false, g_qeglobals.d_texturewin.texdef.name, CDialogTextures::TEXTURES);
+		SelectCurrentItem(false, g_qeglobals.d_texturewin.material_name, CDialogTextures::TEXTURES);
 	} else if (mode == MATERIALS) {
 		idStrList textures(1024);
 		int count = declManager->GetNumDecls( DECL_MATERIAL );
@@ -369,7 +369,7 @@ void CDialogTextures::OnRefresh() {
 				mat->SetMaterialFlag(MF_EDITOR_VISIBLE);
 			}
 		}
-		SelectCurrentItem(false, g_qeglobals.d_texturewin.texdef.name, CDialogTextures::MATERIALS);
+		SelectCurrentItem(false, g_qeglobals.d_texturewin.material_name, CDialogTextures::MATERIALS);
 	} else if (mode == SOUNDS || mode == SOUNDPARENT) {
 		HTREEITEM root = m_treeTextures.GetRootItem();
 		HTREEITEM sib = m_treeTextures.GetNextItem(root, TVGN_ROOT);

@@ -309,7 +309,7 @@ bool Patch_Intersect( patchMesh_t *pm,idVec3 origin,idVec3 direction,float &scal
 
 patchMesh_t * Patch_MakeNew( patchMesh_t *p,int newWidth,int newHeight ) {
 	patchMesh_t	*newPatch	= MakeNewPatch(newWidth, newHeight);
-	newPatch->d_texture = p->d_texture;
+	newPatch->material = p->material;
 	newPatch->horzSubdivisions = p->horzSubdivisions;
 	newPatch->vertSubdivisions = p->vertSubdivisions;
 	newPatch->explicitSubdivisions = p->explicitSubdivisions;
@@ -968,7 +968,7 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 	int			i, j;
 	face_t		*f, *next;
 	idVec3		pts[4][2];
-	texdef_t	texdef;
+	idStr		material_name;
 	// free faces
 
 	for ( j = 0; j < 3; j++ ) {
@@ -982,14 +982,14 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 	for ( f = b->brush_faces ; f ; f = next ) {
 		next = f->next;
 		if ( f ) {
-			texdef = f->texdef;
+			material_name = f->material_name;
 		}
 		Face_Free(f);
 	}
 
 	b->brush_faces = NULL;
 
-	// left the last face so we can use its texdef
+	// left the last face so we can use its material_name
 
 	for ( i = 0 ; i < 3 ; i++ ) {
 		if ( vMaxs[i] < vMins[i] ) {
@@ -1018,7 +1018,7 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 
 	for ( i = 0 ; i < 4 ; i++ ) {
 		f = Face_Alloc();
-		f->texdef = texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 		j = (i + 1) % 4;
@@ -1029,7 +1029,7 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 	}
 
 	f = Face_Alloc();
-	f->texdef = texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -1038,7 +1038,7 @@ void Brush_RebuildBrush( brush_t *b,idVec3 vMins,idVec3 vMaxs,bool patch ) {
 	VectorCopy(pts[2][1], f->planepts[2]);
 
 	f = Face_Alloc();
-	f->texdef = texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -1074,10 +1074,7 @@ brush_t * AddBrushForPatch( patchMesh_t *pm,bool bLinkToWorld ) {
 		}
 	}
 
-	texdef_t	td;
-	//td.SetName(pm->d_texture->getName());
-	brush_t		*b	= Brush_Create(vMin, vMax, &td);
-	//brush_t *b = Brush_Create(vMin, vMax, &g_qeglobals.d_texturewin.texdef);
+	brush_t		*b	= Brush_Create(vMin, vMax, "");
 
 	// FIXME: this entire type of linkage needs to be fixed
 	b->pPatch = pm;
@@ -1193,8 +1190,8 @@ dist( this control point to first control point ) / dist ( last control pt to fi
 void Patch_Naturalize( patchMesh_t *p,bool horz,bool vert,bool alt ) {
 	int		i, j;
 
-	int		nWidth		= p->d_texture->GetEditorImage()->uploadWidth * 0.5;
-	int		nHeight		= p->d_texture->GetEditorImage()->uploadHeight * 0.5;
+	int		nWidth		= p->material->GetEditorImage()->uploadWidth * 0.5;
+	int		nHeight		= p->material->GetEditorImage()->uploadHeight * 0.5;
 	float	fPWidth		= Patch_Width(p);
 	float	fPHeight	= Patch_Height(p);
 	float	xAccum		= 0;
@@ -1316,7 +1313,7 @@ void Patch_CapTexture( patchMesh_t *p,bool bFaceCycle = false,bool alt = false )
 	face_t	*f	= (bFaceCycle) ? nextFace(p) : Patch_GetAxisFace(p);
 	idVec3	vSave;
 	VectorCopy(f->plane, vSave);
-	const idImage *image = p->d_texture->GetEditorImage();
+	const idImage *image = p->material->GetEditorImage();
 	const idVec2 scale( image->uploadWidth / 32.0f, image->uploadHeight / 32.0f );
 
 	for ( int i = 0 ; i < p->width; i++ ) {
@@ -1871,7 +1868,7 @@ void Patch_BrushToMesh( bool bCone,bool bBevel,bool bEndcap,bool bSquare,int nHe
 
 	p = MakeNewPatch(width, nHeight);
 
-	p->d_texture = b->brush_faces->d_texture;
+	p->material = b->brush_faces->material;
 
 	p->type = PATCH_CYLINDER;
 	if ( bBevel & !bSquare ) {
@@ -1993,7 +1990,7 @@ void Patch_BrushToMesh( bool bCone,bool bBevel,bool bEndcap,bool bSquare,int nHe
 
 patchMesh_t * Patch_GenerateGeneric( int width,int height,int orientation,const idVec3 &mins,const idVec3 &maxs ) {
 	patchMesh_t	*p	= MakeNewPatch(width, height);
-	p->d_texture = Texture_ForName(g_qeglobals.d_texturewin.texdef.name);
+	p->material = Texture_ForName(g_qeglobals.d_texturewin.material_name);
 
 	p->type = PATCH_GENERIC;
 
@@ -2578,10 +2575,10 @@ void Patch_DrawCam( patchMesh_t *pm, bool selected ) {
 
     const idMaterial* material = nullptr;
 		if ( nDrawMode == cd_texture ) {
-      material = pm->d_texture;
+      material = pm->material;
 		}
     /*
-		if ( !pm->bSelected && pm->d_texture->GetEditorAlpha() != 1.0f ) {
+		if ( !pm->bSelected && pm->material->GetEditorAlpha() != 1.0f ) {
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 		}
@@ -2599,7 +2596,7 @@ void Patch_DrawCam( patchMesh_t *pm, bool selected ) {
     }
 
     /*
-		if ( !pm->bSelected && pm->d_texture->GetEditorAlpha() != 1.0f ) {
+		if ( !pm->bSelected && pm->material->GetEditorAlpha() != 1.0f ) {
 			glDisable(GL_BLEND);
 		}
 
@@ -2810,23 +2807,12 @@ void Patch_SetView( int n ) {
 
 /*
 ==================
-Patch_SetTexture
+Patch_SetTextureName
 ==================
 */
 // FIXME: need array validation throughout
-void Patch_SetTexture( patchMesh_t *p,texdef_t *tex_def ) {
-	p->d_texture = Texture_ForName(tex_def->name);
-	UpdatePatchInspector();
-}
-
-/*
-==================
-Patch_SetTexture
-==================
-*/
-// FIXME: need array validation throughout
-void Patch_SetTextureName( patchMesh_t *p,const char *name ) {
-	p->d_texture = Texture_ForName(name);
+void Patch_SetMaterialName( patchMesh_t *p,const char *name ) {
+	p->material = Texture_ForName(name);
 	UpdatePatchInspector();
 }
 
@@ -3223,7 +3209,7 @@ brush_t * Patch_Parse( bool bOld ) {
 	int	height	= atoi(token);
 
 	pm = MakeNewPatch(width, height);
-	pm->d_texture = tex;
+	pm->material = tex;
 
 	if ( !bOld ) {
 		GetToken(false);
@@ -3286,11 +3272,11 @@ Patch_Write
 void Patch_Write( patchMesh_t *p,CMemFile *file ) {
 	if ( p->explicitSubdivisions ) {
 		MemFile_fprintf(file, " {\n  patchDef3\n  {\n");
-		MemFile_fprintf(file, "   \"%s\"\n", p->d_texture->GetName());
+		MemFile_fprintf(file, "   \"%s\"\n", p->material->GetName());
 		MemFile_fprintf(file, "   ( %i %i %i %i %i %i %i ) \n", p->width, p->height, p->horzSubdivisions, p->vertSubdivisions, p->contents, p->flags, p->value);
 	} else {
 		MemFile_fprintf(file, " {\n  patchDef2\n  {\n");
-		MemFile_fprintf(file, "   \"%s\"\n", p->d_texture->GetName());
+		MemFile_fprintf(file, "   \"%s\"\n", p->material->GetName());
 		MemFile_fprintf(file, "   ( %i %i %i %i %i ) \n", p->width, p->height, p->contents, p->flags, p->value);
 	}
 
@@ -3323,11 +3309,11 @@ void Patch_Write( patchMesh_t *p,CMemFile *file ) {
 void Patch_Write( patchMesh_t *p,FILE *file ) {
 	if ( p->explicitSubdivisions ) {
 		fprintf(file, " {\n  patchDef3\n  {\n");
-		fprintf(file, "   \"%s\"\n", p->d_texture->GetName());
+		fprintf(file, "   \"%s\"\n", p->material->GetName());
 		fprintf(file, "   ( %i %i %i %i %i %i %i ) \n", p->width, p->height, p->horzSubdivisions, p->vertSubdivisions, p->contents, p->flags, p->value);
 	} else {
 		fprintf(file, " {\n  patchDef2\n  {\n");
-		fprintf(file, "   \"%s\"\n", p->d_texture->GetName());
+		fprintf(file, "   \"%s\"\n", p->material->GetName());
 		fprintf(file, "   ( %i %i %i %i %i ) \n", p->width, p->height, p->contents, p->flags, p->value);
 	}
 
@@ -3424,8 +3410,8 @@ void Patch_ShiftTexture( patchMesh_t *p,float fx,float fy,bool autoAdjust ) {
 	//  fy = (fy > 0) ? 0.1 : -0.1;
 
 	if ( autoAdjust ) {
-		fx /= p->d_texture->GetEditorImage()->uploadWidth;
-		fy /= p->d_texture->GetEditorImage()->uploadHeight;
+		fx /= p->material->GetEditorImage()->uploadWidth;
+		fy /= p->material->GetEditorImage()->uploadHeight;
 	}
 
 	for ( int w = 0; w < p->width; w++ ) {
@@ -4024,8 +4010,8 @@ const char * Patch_GetTextureName() {
 	brush_t	*b	= selected_brushes.next;
 	if ( b->pPatch ) {
 		patchMesh_t	*p	= b->pPatch;
-		if ( p->d_texture->GetName() )
-			return p->d_texture->GetName();
+		if ( p->material->GetName() )
+			return p->material->GetName();
 	}
 	return "";
 }
@@ -4037,7 +4023,7 @@ patchMesh_t * Patch_Duplicate( patchMesh_t *pFrom ) {
 	p->horzSubdivisions = pFrom->horzSubdivisions;
 	p->vertSubdivisions = pFrom->vertSubdivisions;
 	p->explicitSubdivisions = pFrom->explicitSubdivisions;
-	p->d_texture = pFrom->d_texture;
+	p->material = pFrom->material;
 	p->bSelected = false;
 	p->bOverlay = false;
 
@@ -4313,9 +4299,9 @@ void Select_SnapToGrid() {
 void Patch_FindReplaceTexture( brush_t *pb,const char *pFind,const char *pReplace,bool bForce ) {
 	if ( pb->pPatch ) {
 		patchMesh_t	*p	= pb->pPatch;
-		if ( bForce || idStr::Icmp(p->d_texture->GetName(), pFind) == 0 ) {
-			p->d_texture = Texture_ForName(pReplace);
-			//strcpy(p->d_texture->name, pReplace);
+		if ( bForce || idStr::Icmp(p->material->GetName(), pFind) == 0 ) {
+			p->material = Texture_ForName(pReplace);
+			//strcpy(p->material->name, pReplace);
 		}
 	}
 }
@@ -4323,8 +4309,8 @@ void Patch_FindReplaceTexture( brush_t *pb,const char *pFind,const char *pReplac
 void Patch_ReplaceQTexture( brush_t *pb,idMaterial *pOld,idMaterial *pNew ) {
 	if ( pb->pPatch ) {
 		patchMesh_t	*p	= pb->pPatch;
-		if ( p->d_texture == pOld ) {
-			p->d_texture = pNew;
+		if ( p->material == pOld ) {
+			p->material = pNew;
 		}
 	}
 }
@@ -4334,7 +4320,7 @@ void Patch_Clone( patchMesh_t *p,brush_t *pNewOwner ) {
 
 void Patch_FromTriangle( idVec5 vx,idVec5 vy,idVec5 vz ) {
 	patchMesh_t	*p	= MakeNewPatch(3, 3);
-	p->d_texture = Texture_ForName(g_qeglobals.d_texturewin.texdef.name);
+	p->material = Texture_ForName(g_qeglobals.d_texturewin.material_name);
 	p->type = PATCH_TRIANGLE;
 
 	// 0 0 goes to x

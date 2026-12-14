@@ -283,7 +283,7 @@ entity_t *AngledEntity() {
 
 brush_t *BrushFromMapPatch(idMapPatch *mappatch, idVec3 origin) {
 	patchMesh_t *pm = MakeNewPatch(mappatch->GetWidth(), mappatch->GetHeight());
-	pm->d_texture = Texture_ForName(mappatch->GetMaterial());
+	pm->material = Texture_ForName(mappatch->GetMaterial());
 	for (int i = 0; i < mappatch->GetWidth(); i++) {
 		for (int j = 0; j < mappatch->GetHeight(); j++) {
 			pm->ctrl(i, j).xyz = (*mappatch)[j * mappatch->GetWidth() + i].xyz + origin;
@@ -342,7 +342,7 @@ brush_t *BrushFromMapBrush(idMapBrush *mapbrush, idVec3 origin) {
 			f->brushprimit_texdef.coords[1][1] = mat[1][1];
 			f->brushprimit_texdef.coords[1][2] = mat[1][2];
 
-			f->texdef.SetName(side->GetMaterial());
+			f->material_name = side->GetMaterial();
 		}
 	}
 	return b;
@@ -539,7 +539,7 @@ idMapPrimitive *BrushToMapPrimitive( const brush_t *b, const idVec3 &origin ) {
 			patch->SetHorzSubdivisions( b->pPatch->horzSubdivisions );
 			patch->SetVertSubdivisions( b->pPatch->vertSubdivisions );
 		}
-		patch->SetMaterial( b->pPatch->d_texture->GetName() );
+		patch->SetMaterial( b->pPatch->material->GetName() );
 		if ( b->pPatch->epairs ) {
 			patch->epairs = *b->pPatch->epairs;
 		}
@@ -563,7 +563,7 @@ idMapPrimitive *BrushToMapPrimitive( const brush_t *b, const idVec3 &origin ) {
 				plane = f->originalPlane;
 			}
 			side->SetPlane( plane );
-			side->SetMaterial( f->d_texture->GetName() );
+			side->SetMaterial( f->material->GetName() );
 			idVec3 mat[2];
 			mat[0][0] = f->brushprimit_texdef.coords[0][0];
 			mat[0][1] = f->brushprimit_texdef.coords[0][1];
@@ -803,17 +803,12 @@ brush_t *region_sides[6];
 void AddRegionBrushes(void) {
 	idVec3		mins, maxs;
 	int			i;
-	texdef_t	td;
 
 	if (!region_active) {
 		return;
 	}
 
-	memset(&td, 0, sizeof(td));
-	td = g_qeglobals.d_texturewin.texdef;
-
-	// strcpy (td.name, "REGION");
-	td.SetName("textures/REGION");
+	const char *regionMaterialName = "textures/REGION";
 
 const int REGION_WIDTH = 1024;
 
@@ -824,32 +819,32 @@ const int REGION_WIDTH = 1024;
 	maxs[1] = region_maxs[1] + REGION_WIDTH;
 	mins[2] = MIN_WORLD_COORD;
 	maxs[2] = MAX_WORLD_COORD;
-	region_sides[0] = Brush_Create(mins, maxs, &td);
+	region_sides[0] = Brush_Create(mins, maxs, regionMaterialName);
 
 
 	mins[0] = region_maxs[0] - 1;
 	maxs[0] = region_maxs[0] + REGION_WIDTH;
-	region_sides[1] = Brush_Create(mins, maxs, &td);
+	region_sides[1] = Brush_Create(mins, maxs, regionMaterialName);
 
 	mins[0] = region_mins[0] - REGION_WIDTH;
 	maxs[0] = region_maxs[0] + REGION_WIDTH;
 	mins[1] = region_mins[1] - REGION_WIDTH;
 	maxs[1] = region_mins[1] + 1;
-	region_sides[2] = Brush_Create(mins, maxs, &td);
+	region_sides[2] = Brush_Create(mins, maxs, regionMaterialName);
 
 	mins[1] = region_maxs[1] - 1;
 	maxs[1] = region_maxs[1] + REGION_WIDTH;
-	region_sides[3] = Brush_Create(mins, maxs, &td);
+	region_sides[3] = Brush_Create(mins, maxs, regionMaterialName);
 
 	mins = region_mins;
 	maxs = region_maxs;
 	maxs[2] = mins[2] + REGION_WIDTH;
-	region_sides[4] = Brush_Create(mins, maxs, &td);
+	region_sides[4] = Brush_Create(mins, maxs, regionMaterialName);
 
 	mins = region_mins;
 	maxs = region_maxs;
 	mins[2] = maxs[2] - REGION_WIDTH;
-	region_sides[5] = Brush_Create(mins, maxs, &td);
+	region_sides[5] = Brush_Create(mins, maxs, regionMaterialName);
 
 	for (i = 0; i < 6; i++) {
 		Brush_AddToList(region_sides[i], &selected_brushes);

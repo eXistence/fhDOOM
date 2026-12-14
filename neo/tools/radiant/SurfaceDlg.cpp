@@ -144,7 +144,7 @@ END_MESSAGE_MAP()
 ===================================================
 */
 
-texdef_t	g_old_texdef;
+idStr		g_old_material_name;
 HWND		g_surfwin = NULL;
 bool	g_changed_surface;
 
@@ -159,11 +159,11 @@ if only patches selected, will read the patch texdef
 */
 void CSurfaceDlg::SetTexMods() {
 	UpdateData(TRUE);
-	m_strMaterial = g_qeglobals.d_texturewin.texdef.name;
+	m_strMaterial = g_qeglobals.d_texturewin.material_name;
 	patchMesh_t *p = SinglePatchSelected();
 	if (p) {
 		m_subdivide = p->explicitSubdivisions;
-		m_strMaterial = p->d_texture->GetName();
+		m_strMaterial = p->material->GetName();
 	} else {
 		m_subdivide = false;
 	}
@@ -275,7 +275,7 @@ void DoSurface (void) {
 	g_bNewApplyHandling = ( g_PrefsDlg.m_bNewApplyHandling != FALSE );
 	g_bGatewayhack = ( g_PrefsDlg.m_bGatewayHack != FALSE );
 	// save current state for cancel
-	g_old_texdef = g_qeglobals.d_texturewin.texdef;
+	g_old_material_name = g_qeglobals.d_texturewin.material_name;
 	g_changed_surface = false;
 
 	if (g_surfwin == NULL && g_dlgSurface.GetSafeHwnd() == NULL) {
@@ -399,7 +399,7 @@ void CSurfaceDlg::OnDestroy() {
 }
 
 void CSurfaceDlg::OnBtnCancel() {
-	g_qeglobals.d_texturewin.texdef = g_old_texdef;
+	g_qeglobals.d_texturewin.material_name = g_old_material_name;
 	g_surfwin = NULL;
 	DestroyWindow();
 }
@@ -439,7 +439,7 @@ void CSurfaceDlg::OnBtnPatchdetails() {
 }
 
 void CSurfaceDlg::OnBtnPatchnatural() {
-	Select_SetTexture (&g_qeglobals.d_texturewin.texdef, &g_qeglobals.d_texturewin.brushprimit_texdef, false);
+	Select_SetTexture (g_qeglobals.d_texturewin.material_name, &g_qeglobals.d_texturewin.brushprimit_texdef, false);
 	Patch_NaturalizeSelected();
 	g_pParentWnd->GetCamera()->MarkWorldDirty ();
 	g_changed_surface = true;

@@ -434,7 +434,7 @@ void Z_Draw(void) {
 
 		bottom = org_bottom[2] + bottom;
 
-		//q = declManager->FindMaterial(brush->brush_faces->texdef.name);
+		//q = declManager->FindMaterial(brush->brush_faces->material_name);
     fhImmediateMode im;
 		im.Color3f(brush->owner->eclass->color.x, brush->owner->eclass->color.y, brush->owner->eclass->color.z);
 		im.Begin(GL_QUADS);
@@ -470,7 +470,7 @@ void Z_Draw(void) {
 				if (Brush_Ray(org_bottom, dir_up, brush, &bottom)) {
 					bottom = org_bottom[2] + bottom;
 
-					//q = declManager->FindMaterial(brush->brush_faces->texdef.name);
+					//q = declManager->FindMaterial(brush->brush_faces->material_name);
 					im.Color3f(brush->owner->eclass->color.x, brush->owner->eclass->color.y, brush->owner->eclass->color.z);
 					im.Begin(GL_QUADS);
 					im.Vertex2f(-xCam, bottom);

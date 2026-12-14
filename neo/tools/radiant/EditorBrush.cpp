@@ -291,6 +291,7 @@ Face_Alloc
 face_t *Face_Alloc(void) {
 	brushprimit_texdef_t	bp;
 
+	// no constructor runs: all zero bytes are a valid empty idStr for the material name, Face_Free destroys it
 	face_t *f = (face_t *) Mem_ClearedAlloc(sizeof(*f));
 
 	bp.coords[0][0] = 0.0f;
@@ -312,7 +313,7 @@ void Face_Free(face_t *f) {
 		delete f->face_winding;
 	}
 
-	f->texdef.~texdef_t();
+	f->material_name.~idStr();
 
 	Mem_Free(f);
 }
@@ -326,7 +327,7 @@ face_t *Face_Clone(face_t *f) {
 	face_t	*n;
 
 	n = Face_Alloc();
-	n->texdef = f->texdef;
+	n->material_name = f->material_name;
 	n->brushprimit_texdef = f->brushprimit_texdef;
 
 	memcpy(n->planepts, f->planepts, sizeof(n->planepts));
@@ -350,7 +351,7 @@ face_t *Face_FullClone(face_t *f) {
 	face_t	*n;
 
 	n = Face_Alloc();
-	n->texdef = f->texdef;
+	n->material_name = f->material_name;
 	n->brushprimit_texdef = f->brushprimit_texdef;
 	memcpy(n->planepts, f->planepts, sizeof(n->planepts));
 	n->plane = f->plane;
@@ -363,7 +364,7 @@ face_t *Face_FullClone(face_t *f) {
 		n->face_winding = NULL;
 	}
 
-	n->d_texture = Texture_ForName(n->texdef.name);
+	n->material = Texture_ForName(n->material_name);
 	return n;
 }
 
@@ -467,7 +468,7 @@ void Face_TextureVectors(const face_t *f, float rotate, const idVec2 &shift, con
 	STfromXYZ[0][3] = shift[0];
 	STfromXYZ[1][3] = shift[1];
 
-	const idImage *image = f->d_texture->GetEditorImage();
+	const idImage *image = f->material->GetEditorImage();
 	for (int j = 0; j < 4; j++) {
 		STfromXYZ[0][j] /= image->uploadWidth;
 		STfromXYZ[1][j] /= image->uploadHeight;
@@ -696,7 +697,7 @@ Brush_Build
 */
 void Brush_Build(brush_t *b, bool bSnap, bool bMarkMap, bool updateLights) {
 	/* build the windings and generate the bounding box */
-	Brush_BuildWindings(b, bSnap, b->owner && b->owner->HasModel() || b->pPatch, updateLights);
+	Brush_BuildWindings(b, b->owner && b->owner->HasModel() || b->pPatch, updateLights);
 
 	/* move the points and edges if in select mode */
 	if (g_qeglobals.d_select_mode == sel_vertex || g_qeglobals.d_select_mode == sel_edge) {
@@ -724,7 +725,7 @@ void Brush_SplitBrushByFace(brush_t *in, face_t *f, brush_t **front, brush_t **b
 	b = Brush_Clone(in);
 	nf = Face_Clone(f);
 
-	nf->texdef = b->brush_faces->texdef;
+	nf->material_name = b->brush_faces->material_name;
 	nf->brushprimit_texdef = b->brush_faces->brushprimit_texdef;
 	nf->next = b->brush_faces;
 	b->brush_faces = nf;
@@ -748,7 +749,7 @@ void Brush_SplitBrushByFace(brush_t *in, face_t *f, brush_t **front, brush_t **b
 	VectorCopy(nf->planepts[1], nf->planepts[0]);
 	VectorCopy(temp, nf->planepts[1]);
 
-	nf->texdef = b->brush_faces->texdef;
+	nf->material_name = b->brush_faces->material_name;
 	nf->brushprimit_texdef = b->brush_faces->brushprimit_texdef;
 	nf->next = b->brush_faces;
 	b->brush_faces = nf;
@@ -994,7 +995,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 							newface->face_winding = new idWinding( triangle, 3 );
 
 							// get the texture
-							newface->d_texture = Texture_ForName(newface->texdef.name);
+							newface->material = Texture_ForName(newface->material_name);
 
 							// add the face to the brush
 							newface->next = b->brush_faces;
@@ -1032,7 +1033,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						// get texture crap right
 						Face_SetColor(b, face);
 						for ( int j = 0; j < w->GetNumPoints(); j++ ) {
-							EmitTextureCoordinates( (*w)[j], face->d_texture, face );
+							EmitTextureCoordinates( (*w)[j], face->material, face );
 						}
 
 						// make a triangle face
@@ -1047,7 +1048,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 						newface->face_winding = new idWinding( triangle, 3 );
 
 						// get the texture
-						newface->d_texture = Texture_ForName(newface->texdef.name);
+						newface->material = Texture_ForName(newface->material_name);
 
 						// add the face to the brush
 						newface->next = b->brush_faces;
@@ -1185,7 +1186,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 		for ( int i = 0; i < nummovefaces; i++ ) {
 			Face_SetColor( b, movefaces[i] );
 			for ( int j = 0; j < movefaces[i]->face_winding->GetNumPoints(); j++ ) {
-				EmitTextureCoordinates( (*movefaces[i]->face_winding)[j], movefaces[i]->d_texture, movefaces[i] );
+				EmitTextureCoordinates( (*movefaces[i]->face_winding)[j], movefaces[i]->material, movefaces[i] );
 			}
 		}
 
@@ -1216,7 +1217,7 @@ int Brush_MoveVertex(brush_t *b, const idVec3 &vertex, const idVec3 &delta, idVe
 			// get texture crap right
 			Face_SetColor( b, face->original );
 			for ( int j = 0; j < face->original->face_winding->GetNumPoints(); j++ ) {
-				EmitTextureCoordinates( (*face->original->face_winding)[j], face->original->d_texture, face->original);
+				EmitTextureCoordinates( (*face->original->face_winding)[j], face->original->material, face->original);
 			}
 
 			// remove the face that was merged with the original
@@ -1437,7 +1438,7 @@ brush_t *Brush_Parse(idVec3 origin) {
 
 		// read the texturedef
 		GetToken(false);
-		f->texdef.SetName(token);
+		f->material_name = token;
 		if (token[0] == '(') {
 			int i = 32;
 		}
@@ -1456,7 +1457,7 @@ brush_t *Brush_Parse(idVec3 origin) {
 		GetToken(false);
 		scale[1] = atof(token);
 
-		f->d_texture = Texture_ForName(f->texdef.name);
+		f->material = Texture_ForName(f->material_name);
 
 		// skip contents, flags and value, they aren't necessarily present
 		if (TokenAvailable()) {
@@ -1620,7 +1621,7 @@ void Brush_Write(brush_t *b, FILE *f, const idVec3 &origin, bool newFormat) {
 
 		WriteFileString(f, ") ) ");
 
-		char	*pName = strlen(fa->texdef.name) > 0 ? fa->texdef.name : "notexture";
+		const char *pName = fa->material_name.Length() > 0 ? fa->material_name.c_str() : "notexture";
 		WriteFileString(f, "\"%s\" ", pName);
 		WriteFileString(f, "%i %i %i\n", 0, 0, 0);
 	}
@@ -1726,7 +1727,7 @@ void Brush_Write(brush_t *b, CMemFile *pMemFile, const idVec3 &origin, bool newF
 		MemFile_fprintf(pMemFile, ") ) ");
 
 		// save texture attribs
-		char	*pName = strlen(fa->texdef.name) > 0 ? fa->texdef.name : "unnamed";
+		const char *pName = fa->material_name.Length() > 0 ? fa->material_name.c_str() : "unnamed";
 		MemFile_fprintf(pMemFile, "\"%s\" ", pName);
 		MemFile_fprintf(pMemFile, "%i %i %i\n", 0, 0, 0);
 	}
@@ -1741,16 +1742,12 @@ Brush_Create
   Create non-textured blocks for entities The brush is NOT linked to any list
 ================
 */
-brush_t *Brush_Create(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
+brush_t *Brush_Create(idVec3 mins, idVec3 maxs, const char *material_name) {
 	int		i, j;
 	idVec3	pts[4][2];
 	face_t	*f;
 	brush_t *b;
 
-	//
-	// brush primitive mode : convert texdef to brushprimit_texdef ? most of the time
-	// texdef is empty
-	//
 	for (i = 0; i < 3; i++) {
 		if (maxs[i] < mins[i]) {
 			Error("Brush_InitSolid: backwards");
@@ -1780,7 +1777,7 @@ brush_t *Brush_Create(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
 
 	for (i = 0; i < 4; i++) {
 		f = Face_Alloc();
-		f->texdef = *texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 		j = (i + 1) % 4;
@@ -1791,7 +1788,7 @@ brush_t *Brush_Create(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
 	}
 
 	f = Face_Alloc();
-	f->texdef = *texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -1800,7 +1797,7 @@ brush_t *Brush_Create(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
 	VectorCopy(pts[2][1], f->planepts[2]);
 
 	f = Face_Alloc();
-	f->texdef = *texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -1831,9 +1828,9 @@ Brush_CreatePyramid
   Create non-textured pyramid for light entities The brush is NOT linked to any list
 ================
 */
-brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
+brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, const char *material_name) {
 	// ++timo handle new brush primitive ? return here ??
-	return Brush_Create(mins, maxs, texdef);
+	return Brush_Create(mins, maxs, material_name);
 
 	int i;
 	for (i = 0; i < 3; i++) {
@@ -1876,7 +1873,7 @@ brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
 	// sides
 	for (i = 0; i < 4; i++) {
 		face_t	*f = Face_Alloc();
-		f->texdef = *texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 
@@ -1887,7 +1884,7 @@ brush_t *Brush_CreatePyramid(idVec3 mins, idVec3 maxs, texdef_t *texdef) {
 		VectorCopy(corners[j], f->planepts[2]);
 
 		f = Face_Alloc();
-		f->texdef = *texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 
@@ -1910,7 +1907,6 @@ void Brush_MakeSided(int sides) {
 	int			i, axis;
 	idVec3		mins, maxs;
 	brush_t		*b;
-	texdef_t	*texdef;
 	face_t		*f;
 	idVec3		mid;
 	float		width;
@@ -1934,7 +1930,7 @@ void Brush_MakeSided(int sides) {
 	b = selected_brushes.next;
 	VectorCopy(b->mins, mins);
 	VectorCopy(b->maxs, maxs);
-	texdef = &g_qeglobals.d_texturewin.texdef;
+	const idStr &material_name = g_qeglobals.d_texturewin.material_name;
 
 	Brush_Free(b);
 
@@ -1973,7 +1969,7 @@ void Brush_MakeSided(int sides) {
 
 	// create top face
 	f = Face_Alloc();
-	f->texdef = *texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -1989,7 +1985,7 @@ void Brush_MakeSided(int sides) {
 
 	// create bottom face
 	f = Face_Alloc();
-	f->texdef = *texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -2005,7 +2001,7 @@ void Brush_MakeSided(int sides) {
 
 	for (i = 0; i < sides; i++) {
 		f = Face_Alloc();
-		f->texdef = *texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 
@@ -2528,16 +2524,16 @@ void Brush_RemoveFromList(brush_t *b) {
 SetFaceTexdef
 
   Doesn't set the curve flags.
-  NOTE: never trust f->d_texture here, f->texdef and f->d_texture are out of sync when
+  NOTE: never trust f->material here, f->material_name and f->material are out of sync when
   called by Brush_SetTexture use Texture_ForName() to find the right shader
   FIXME: send the right shader ( qtexture_t * ) in the parameters ?
   TTimo: surface plugin, added an IPluginTexdef* parameter if not NULL,
   get ->Copy() of it into the face ( and remember to hook ) if NULL, ask for a default
 ================
 */
-void SetFaceTexdef( brush_t *b, face_t *f, texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale ) {
-	f->texdef = *texdef;
-	ConvertTexMatWithQTexture(brushprimit_texdef, NULL, &f->brushprimit_texdef, Texture_ForName(f->texdef.name));
+void Face_SetMaterial(face_t *f, const char *material_name, brushprimit_texdef_t *brushprimit_texdef) {
+	f->material_name = material_name;
+	ConvertTexMatWithQTexture(brushprimit_texdef, NULL, &f->brushprimit_texdef, Texture_ForName(f->material_name));
 }
 
 /*
@@ -2545,13 +2541,13 @@ void SetFaceTexdef( brush_t *b, face_t *f, texdef_t *texdef, brushprimit_texdef_
 Brush_SetTexture
 ================
 */
-void Brush_SetTexture(brush_t *b, texdef_t *texdef, brushprimit_texdef_t *brushprimit_texdef, bool bFitScale) {
+void Brush_SetTexture(brush_t *b, const char *material_name, brushprimit_texdef_t *brushprimit_texdef) {
 	if (b->pPatch) {
-		Patch_SetTexture(b->pPatch, texdef);
+		Patch_SetMaterialName(b->pPatch, material_name);
 	}
 	else {
 		for (face_t * f = b->brush_faces; f; f = f->next) {
-			SetFaceTexdef(b, f, texdef, brushprimit_texdef, bFitScale);
+			Face_SetMaterial(f, material_name, brushprimit_texdef);
 		}
 
 		Brush_Build(b);
@@ -2560,16 +2556,16 @@ void Brush_SetTexture(brush_t *b, texdef_t *texdef, brushprimit_texdef_t *brushp
 
 /*
 ====================
-Brush_SetTextureName
+Brush_SetMaterialName
 ====================
 */
-void Brush_SetTextureName(brush_t *b, const char *name) {
+void Brush_SetMaterialName(brush_t *b, const char *name) {
 	if (b->pPatch) {
-		Patch_SetTextureName(b->pPatch, name);
+		Patch_SetMaterialName(b->pPatch, name);
 	}
 	else {
 		for (face_t * f = b->brush_faces; f; f = f->next) {
-			f->texdef.SetName(name);
+			f->material_name = name;
 		}
 		Brush_Build(b);
 	}
@@ -2950,7 +2946,7 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 Brush_BuildWindings
 ================
 */
-void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool updateLights, bool makeFacePlanes) {
+void Brush_BuildWindings(brush_t *b, bool keepOnPlaneWinding, bool updateLights, bool makeFacePlanes) {
 	// clear the mins/maxs bounds
 	b->mins[0] = b->mins[1] = b->mins[2] = 999999;
 	b->maxs[0] = b->maxs[1] = b->maxs[2] = -999999;
@@ -2965,7 +2961,7 @@ void Brush_BuildWindings(brush_t *b, bool bSnap, bool keepOnPlaneWinding, bool u
 		int i, j;
 		delete face->face_winding;
 		idWinding *w = face->face_winding = Brush_MakeFaceWinding(b, face, keepOnPlaneWinding);
-		face->d_texture = Texture_ForName(face->texdef.name);
+		face->material = Texture_ForName(face->material_name);
 
 		if (!w) {
 			continue;
@@ -3647,7 +3643,6 @@ static void Brush_DrawModel( const brush_t *b, bool camera, bool bSelected ) {
 			}
 
 			//
-			// if (b->alphaBrush && !(face->texdef.flags & SURF_ALPHA)) continue;
 			// draw the polygon
 			//
 			for (int i = 0; i < (w->GetNumPoints() - 1); i++) {
@@ -4021,27 +4016,27 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 		}
 
 		if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_CAULK) {
-			if (strstr(face->texdef.name, "caulk")) {
+			if (strstr(face->material_name, "caulk")) {
 				continue;
 			}
 		}
 
 		if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_VISPORTALS) {
-			if (strstr(face->texdef.name, "visportal")) {
+			if (strstr(face->material_name, "visportal")) {
 				continue;
 			}
 		}
 
 		if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_NODRAW) {
-			if (strstr(face->texdef.name, "nodraw")) {
+			if (strstr(face->material_name, "nodraw")) {
 				continue;
 			}
 		}
 #if 0
     fhImmediateMode im;
 
-		if ( (nDrawMode == cd_texture || nDrawMode == cd_light) && face->d_texture ) {
-      im.SetTexture(face->d_texture->GetEditorImage());
+		if ( (nDrawMode == cd_texture || nDrawMode == cd_light) && face->material ) {
+      im.SetTexture(face->material->GetEditorImage());
 		}
 
 		if (model) {
@@ -4049,7 +4044,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 			im.Color4f( face->d_color.x, face->d_color.y, face->d_color.z, 0.1f );
 		} else {
-			im.Color4f( face->d_color.x, face->d_color.y, face->d_color.z, face->d_texture->GetEditorAlpha() );
+			im.Color4f( face->d_color.x, face->d_color.y, face->d_color.z, face->material->GetEditorAlpha() );
 		}
 
 		im.Begin(GL_POLYGON);
@@ -4069,8 +4064,8 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 		}
 #else
     const idMaterial* material = nullptr;
-    if (nDrawMode == cd_texture && face->d_texture) {
-      material = face->d_texture;
+    if (nDrawMode == cd_texture && face->material) {
+      material = face->material;
     }
 
     fhTrisBuffer* trisBuffer = g_qeglobals.surfaceBuffer.GetMaterialBuffer(material);
@@ -4079,7 +4074,7 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
     fhSimpleVert prevVert;
     fhSimpleVert currentVert;
 
-    currentVert.SetColor(idVec4(face->d_color, face->d_texture->GetEditorAlpha()));
+    currentVert.SetColor(idVec4(face->d_color, face->material->GetEditorAlpha()));
 
     for (i = 0; i < w->GetNumPoints(); i++) {
       const idVec5& v = (*w)[i];
@@ -4324,7 +4319,6 @@ void Brush_DrawXY(brush_t *b, ViewType nViewType, bool bSelected, const idVec3& 
 		}
 
 		//
-		// if (b->alphaBrush && !(face->texdef.flags & SURF_ALPHA)) continue;
 		// draw the polygon
 		//
 
@@ -4458,7 +4452,6 @@ void Brush_MakeSidedCone(int sides) {
 	int			i;
 	idVec3		mins, maxs;
 	brush_t		*b;
-	texdef_t	*texdef;
 	face_t		*f;
 	idVec3		mid;
 	float		width;
@@ -4477,7 +4470,7 @@ void Brush_MakeSidedCone(int sides) {
 	b = selected_brushes.next;
 	VectorCopy(b->mins, mins);
 	VectorCopy(b->maxs, maxs);
-	texdef = &g_qeglobals.d_texturewin.texdef;
+	const idStr &material_name = g_qeglobals.d_texturewin.material_name;
 
 	Brush_Free(b);
 
@@ -4496,7 +4489,7 @@ void Brush_MakeSidedCone(int sides) {
 
 	// create bottom face
 	f = Face_Alloc();
-	f->texdef = *texdef;
+	f->material_name = material_name;
 	f->next = b->brush_faces;
 	b->brush_faces = f;
 
@@ -4512,7 +4505,7 @@ void Brush_MakeSidedCone(int sides) {
 
 	for (i = 0; i < sides; i++) {
 		f = Face_Alloc();
-		f->texdef = *texdef;
+		f->material_name = material_name;
 		f->next = b->brush_faces;
 		b->brush_faces = f;
 
@@ -4552,7 +4545,6 @@ void Brush_MakeSidedSphere(int sides) {
 	int			i, j;
 	idVec3		mins, maxs;
 	brush_t		*b;
-	texdef_t	*texdef;
 	face_t		*f;
 	idVec3		mid;
 	float		radius;
@@ -4570,7 +4562,7 @@ void Brush_MakeSidedSphere(int sides) {
 	b = selected_brushes.next;
 	mins = b->mins;
 	maxs = b->maxs;
-	texdef = &g_qeglobals.d_texturewin.texdef;
+	const idStr &material_name = g_qeglobals.d_texturewin.material_name;
 
 	Brush_Free(b);
 
@@ -4590,7 +4582,7 @@ void Brush_MakeSidedSphere(int sides) {
 	for (i = 0; i < sides; i++) {
 		for (j = 0; j < sides - 1; j++) {
 			f = Face_Alloc();
-			f->texdef = *texdef;
+			f->material_name = material_name;
 			f->next = b->brush_faces;
 			b->brush_faces = f;
 

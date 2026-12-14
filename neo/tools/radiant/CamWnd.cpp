@@ -1435,9 +1435,9 @@ int Brush_ToTris(brush_t *brush, idTriList *tris, idMatList *mats, bool models, 
 		delete cp;
 
 		tris->Append(tri);
-		mats->Append(pm->d_texture);
+		mats->Append(pm->material);
 		//surfaces[numSurfaces] = tri;
-		//materials[numSurfaces] = pm->d_texture;
+		//materials[numSurfaces] = pm->material;
 		return 1;
 	}
 
@@ -1484,7 +1484,7 @@ int Brush_ToTris(brush_t *brush, idTriList *tris, idMatList *mats, bool models, 
 		}
 
 		tris->Append(tri);
-		mats->Append(face->d_texture);
+		mats->Append(face->material);
 		numSurfaces++;
 	}
 
