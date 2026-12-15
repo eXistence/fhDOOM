@@ -24,7 +24,7 @@ LANGUAGE 9, 1
 #include "SoundEditor.rc"
 #include "ParticleEditor.rc"
 #include "DeclEditor.rc"
-
+#include "PDAEditor.rc"
 #include "ScriptEditor.rc"
 
 #include "GuiEd.rc"
@@ -76,7 +76,7 @@ BEGIN
     "#include ""SoundEditor.rc""\r\n"
     "#include ""ParticleEditor.rc""\r\n"
     "#include ""DeclEditor.rc""\n"
-    "\n"
+    "#include ""PDAEditor.rc""\n"
     "#include ""ScriptEditor.rc""\n"
     "\n"
     "#include ""GuiEd.rc""\r\n"
