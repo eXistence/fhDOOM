@@ -50,7 +50,7 @@ public:
 	void EnsureTextureIsVisible(const char *name);
 
 	BOOL OnToolTipNotify( UINT id, NMHDR * pNMHDR, LRESULT * pResult );
-	int CNewTexWnd::OnToolHitTest(CPoint point, TOOLINFO * pTI);
+	int OnToolHitTest(CPoint point, TOOLINFO * pTI);
 	virtual BOOL PreTranslateMessage(MSG* pMsg) override;
 
 protected:

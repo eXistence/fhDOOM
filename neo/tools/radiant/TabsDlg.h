@@ -55,7 +55,7 @@ public:
 	bool IsDocked ( CWnd* wnd );
 
 	protected:
-	int CTabsDlg::PreTranslateMessage ( MSG* msg );
+	int PreTranslateMessage ( MSG* msg );
 
 // Implementation
 protected:
