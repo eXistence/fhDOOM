@@ -51,13 +51,13 @@ fhNumEdit::fhNumEdit(float from, float to, QWidget* parent) : QWidget(parent), m
 
 	auto vlayout = new QVBoxLayout;
 	vlayout->setSpacing(0);
-	vlayout->setMargin(0);
+	vlayout->setContentsMargins(0, 0, 0, 0);
 	vlayout->addWidget(m_up);
 	vlayout->addWidget(m_down);
 
 	auto hlayout = new QHBoxLayout;
 	hlayout->setSpacing( 0 );
-	hlayout->setMargin( 0 );
+	hlayout->setContentsMargins( 0, 0, 0, 0 );
 	hlayout->addWidget(m_edit);
 	hlayout->addLayout(vlayout);
 

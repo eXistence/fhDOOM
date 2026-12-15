@@ -255,7 +255,7 @@ Dependencies:
   * Visual Studio 2013 or Visual Studio 2015 or Visual Studio 2017. Community versions are just fine, but VS2013 needs MBCS-Addon.
   * cmake 3.2 (make sure cmake.exe is in your PATH)
   * Windows 8.1 SDK
-  * optional: Qt 5.4 (32bit)
+  * optional: Qt 6 (64bit)
   * optional: Maya 2011 SDK (32bit)
 
 Setup:
@@ -269,9 +269,9 @@ Setup:
   * Run `cmake_msvc201x.cmd` to generate 
     * if you want to build with Qt tools enabled, there are two ways to tell cmake where Qt is installed: 
       * run `cmake_msvc201x.cmd -DQTDIR=<QTDIR>`
-      * or set an env var in windows: `QT_MSVC201x_X86=<QTDIR>`
-      * `<QTDIR>` must point to your Qt installation so that `<QTDIR>/bin` contains all the Qt binaries (dll and exe files).
-      * Please keep in mind that fhDOOM needs a 32bit build of Qt
+      * or set an env var in windows: `QTDIR=<QTDIR>`
+      * `<QTDIR>` must point to your Qt installation so that `<QTDIR>/bin` contains all the Qt binaries (dll and exe files), e.g. `C:\Qt\6.10.0\msvc2022_64`.
+      * Qt 6 ships 64bit binaries only, so the Qt tools are only available in 64bit builds of fhDOOM
   * Compile fhDOOM from Visual Studio
     * Debug and Run fhDOOM directly from Visual Studio
     * fhDOOM will pick up the base directory in your repository automatically

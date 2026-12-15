@@ -181,68 +181,34 @@ set_cpu_arch(oggvorbis)
 
 if(WIN32)
 if (NOT "${QTDIR}" STREQUAL "")
-  set(CMAKE_PREFIX_PATH ${QTDIR})
+  list(APPEND CMAKE_PREFIX_PATH ${QTDIR})
   message("QTDIR from options: ${QTDIR}")
-else()
-  if("${CMAKE_GENERATOR}" STREQUAL "Visual Studio 12 2013")
-    set(QTENVNAME "QTDIR_MSVC2013_X86")
-  elseif("${CMAKE_GENERATOR}" STREQUAL "Visual Studio 14 2015")
-    set(QTENVNAME "QTDIR_MSVC2015_X86")
-  elseif("${CMAKE_GENERATOR}" STREQUAL "Visual Studio 15 2017")
-    set(QTENVNAME "QTDIR_MSVC2017_X86")
-  else()
-    set(QTENVNAME "QTDIR")
-  endif()
-
-  if(DEFINED ENV{${QTENVNAME}})
-	  set(CMAKE_PREFIX_PATH $ENV{${QTENVNAME}})
-	  message("QTDIR from environment: $ENV{${QTENVNAME}}")
-  endif()
+elseif(DEFINED ENV{QTDIR})
+  list(APPEND CMAKE_PREFIX_PATH $ENV{QTDIR})
+  message("QTDIR from environment: $ENV{QTDIR}")
 endif()
 
-set(CMAKE_AUTOMOC ON)
-find_package(Qt5Widgets)
-if(Qt5Widgets_FOUND)
+find_package(Qt6 COMPONENTS Widgets)
+if(Qt6Widgets_FOUND)
   add_definitions(-DID_ALLOW_QT)
   add_subdirectory(qteditors)
 
-  get_target_property(QtCore_location Qt5::Core LOCATION)
-  get_target_property(QtWidgets_location Qt5::Widgets LOCATION)
-  get_target_property(QtGui_location Qt5::Gui LOCATION)
-
-  SET(QTDLLS
-    ${QtCore_location}
-    ${QtWidgets_location}
-    ${QtGui_location}
+  # copies the Qt DLLs of the current configuration next to the executable,
+  # the generator expressions pick the same Debug/Release variant the build links against
+  set(QT_BIN_DIR "${CMAKE_BINARY_DIR}/bin/$<CONFIG>")
+  add_custom_target(Qt6CopyBinaries
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${QT_BIN_DIR}/platforms"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:Qt6::Core>"
+        "$<TARGET_FILE:Qt6::Gui>"
+        "$<TARGET_FILE:Qt6::Widgets>"
+        "${QT_BIN_DIR}/"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:Qt6::QWindowsIntegrationPlugin>"
+        "${QT_BIN_DIR}/platforms/"
   )
-
-
-  add_custom_target(Qt5CopyBinaries
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Debug"
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Debug/platforms"
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Cored.dll  ${CMAKE_BINARY_DIR}/bin/Debug/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Guid.dll  ${CMAKE_BINARY_DIR}/bin/Debug/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Widgetsd.dll  ${CMAKE_BINARY_DIR}/bin/Debug/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../plugins/platforms/qwindowsd.dll  ${CMAKE_BINARY_DIR}/bin/Debug/platforms/
-
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Release"
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/Release/platforms"
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Core.dll  ${CMAKE_BINARY_DIR}/bin/Release/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Gui.dll  ${CMAKE_BINARY_DIR}/bin/Release/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Widgets.dll  ${CMAKE_BINARY_DIR}/bin/Release/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../plugins/platforms/qwindows.dll  ${CMAKE_BINARY_DIR}/bin/Release/platforms/
-
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/RelWithDebInfo"
-      COMMAND ${CMAKE_COMMAND} -E make_directory   "${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/platforms"
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Core.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Gui.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../bin/Qt5Widgets.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
-      COMMAND ${CMAKE_COMMAND} -E copy ${Qt5Core_DIR}/../../../plugins/platforms/qwindows.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/platforms/
-  )
-
-
 else()
-  message(WARNING "Qt5 not found. Qt based tools are excluded from the build")
+  message(WARNING "Qt6 not found. Qt based tools are excluded from the build")
 endif()
 endif()
 
@@ -1046,7 +1012,7 @@ else()
     ${EXTERNAL_LIBS})
 endif()
 
-if(Qt5Widgets_FOUND)
+if(Qt6Widgets_FOUND)
   set(LINK_LIBS ${LINK_LIBS} qteditors)
 endif()
 
@@ -1056,8 +1022,8 @@ add_executable(${TARGET_NAME} ${SOURCES})
 target_link_libraries(${TARGET_NAME} ${LINK_LIBS})
 add_dependencies(${TARGET_NAME} fhGame-${ID_ARCH} fhGame-roe-${ID_ARCH})
 
-if(Qt5Widgets_FOUND)
-  add_dependencies(${TARGET_NAME} Qt5CopyBinaries)
+if(Qt6Widgets_FOUND)
+  add_dependencies(${TARGET_NAME} Qt6CopyBinaries)
 endif()
 
 if(MSVC)

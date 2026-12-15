@@ -93,7 +93,7 @@ fhColorEdit::fhColorEdit(QWidget* parent)
 	m_vec3edit->set(idVec3(1,1,1));
 	this->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
 	this->setContentsMargins(0,0,0,0);
-	layout->setMargin(0);
+	layout->setContentsMargins(0, 0, 0, 0);
 }
 
 fhColorEdit::~fhColorEdit() {

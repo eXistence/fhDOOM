@@ -63,7 +63,7 @@ fhSliderNumEdit::fhSliderNumEdit( QWidget* parent )
 
 	setSizePolicy( QSizePolicy::MinimumExpanding, QSizePolicy::Fixed );
 	setContentsMargins( 0, 0, 0, 0 );
-	layout->setMargin( 0 );
+	layout->setContentsMargins( 0, 0, 0, 0 );
 }
 
 fhSliderNumEdit::~fhSliderNumEdit() {

@@ -26,7 +26,10 @@ set(TARGET_NAME "qteditors")
 add_definitions(-DGLEW_STATIC -D__DOOM__ -D__DOOM_DLL__)
 add_library(${TARGET_NAME} STATIC ${SOURCES})
 add_dependencies(${TARGET_NAME} fhGame-${ID_ARCH} fhGame-roe-${ID_ARCH})
-qt5_use_modules(${TARGET_NAME} Widgets)
+target_link_libraries(${TARGET_NAME} PRIVATE Qt6::Widgets)
+set_target_properties(${TARGET_NAME} PROPERTIES AUTOMOC ON)
+# the engine and the radiant/MFC headers this includes are built without UNICODE
+qt_disable_unicode_defines(${TARGET_NAME})
 
 if(MSVC)
   set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER libs)

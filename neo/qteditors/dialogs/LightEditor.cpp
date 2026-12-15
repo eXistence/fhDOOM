@@ -49,7 +49,7 @@ fhLightEditor::fhLightEditor(QWidget* parent)
 	QVBoxLayout* mainLayout = new QVBoxLayout;
 	QHBoxLayout* leftRightLayout = new QHBoxLayout;
 	leftRightLayout->setSpacing(0);
-	leftRightLayout->setMargin(0);
+	leftRightLayout->setContentsMargins(0, 0, 0, 0);
 	leftRightLayout->setContentsMargins(0, 0, 0, 0);
 
 	QWidget* left = new QWidget;
@@ -424,7 +424,7 @@ QWidget* fhLightEditor::CreateProjectedLightParameters() {
 
 	group->setLayout( grid );
 
-	QObject::connect(m_projectedlightParameters.explicitStartEnd, &QCheckBox::stateChanged, [=](){
+	QObject::connect(m_projectedlightParameters.explicitStartEnd, &QCheckBox::checkStateChanged, [=](){
 		this->m_currentData.explicitStartEnd = this->m_projectedlightParameters.explicitStartEnd->isChecked();
 		if(this->m_currentData.explicitStartEnd) {
 			this->m_currentData.end = this->m_currentData.target;

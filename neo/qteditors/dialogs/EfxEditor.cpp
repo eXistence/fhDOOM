@@ -53,7 +53,7 @@ fhEfxEditor::fhEfxEditor( QWidget* parent )
 	QVBoxLayout* mainLayout = new QVBoxLayout;
 	QHBoxLayout* leftRightLayout = new QHBoxLayout;
 	leftRightLayout->setSpacing(0);
-	leftRightLayout->setMargin(0);
+	leftRightLayout->setContentsMargins(0, 0, 0, 0);
 	leftRightLayout->setContentsMargins(0, 0, 0, 0);
 
 	QWidget* left = new QWidget;
@@ -200,7 +200,7 @@ fhEfxEditor::fhEfxEditor( QWidget* parent )
 		this->UpdateGui();
 	} );
 
-	QObject::connect( m_autoSelectCurrentEffect, &QCheckBox::stateChanged, [=]( int ){
+	QObject::connect( m_autoSelectCurrentEffect, &QCheckBox::checkStateChanged, [=]( Qt::CheckState ){
 		this->UpdateGui();
 	} );
 }

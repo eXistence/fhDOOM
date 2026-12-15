@@ -39,9 +39,10 @@ void QtRun()
 {
 	if(!app)
 	{
-		static char* name = "foo";
-		char** argv = &name;
-		int argc = 1;
+		// QApplication keeps references to argc and argv, both must outlive it
+		static char name[] = "foo";
+		static char* argv[] = { name, nullptr };
+		static int argc = 1;
 		app = new QApplication(argc, argv);
 
 		app->setStyle( QStyleFactory::create( "Fusion" ) );

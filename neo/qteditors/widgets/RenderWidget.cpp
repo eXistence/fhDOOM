@@ -30,7 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "qwindow.h"
 #include "qopenglcontext.h"
 #include <QMouseEvent>
-#include <QtPlatformHeaders/QWGLNativeContext>
+#include <QtGui/qopenglcontext_platform.h>
 #include "../tools/radiant/QE3.H"
 #include "../tools/radiant/GLWidget.h"
 #include "../../sys/win32/win_local.h"
@@ -55,7 +55,8 @@ public:
 
 	virtual void mouseMoveEvent(QMouseEvent * ev) override {
 		if(ev->type() == QEvent::MouseMove) {
-			(*m_drawable)->mouseMove(ev->x(), ev->y());
+			const QPointF pos = devicePos(ev);
+			(*m_drawable)->mouseMove(static_cast<float>(pos.x()), static_cast<float>(pos.y()));
 		}
 	}
 
@@ -81,21 +82,25 @@ public:
 		if (!m_drawable || !*m_drawable)
 			return;
 
+		const QPointF pos = devicePos(ev);
+		const float x = static_cast<float>(pos.x());
+		const float y = static_cast<float>(pos.y());
+
 		if (ev->type() == QEvent::MouseButtonPress) {
 
 			if (ev->button() == Qt::LeftButton)
-				(*m_drawable)->buttonDown( MouseButton::Left, ev->x(), ev->y() );
+				(*m_drawable)->buttonDown( MouseButton::Left, x, y );
 
 			if (ev->button() == Qt::RightButton)
-				(*m_drawable)->buttonDown( MouseButton::Right, ev->x(), ev->y() );
+				(*m_drawable)->buttonDown( MouseButton::Right, x, y );
 		}
 
 		if (ev->type() == QEvent::MouseButtonRelease) {
 			if (ev->button() == Qt::LeftButton)
-				(*m_drawable)->buttonUp( MouseButton::Left, ev->x(), ev->y() );
+				(*m_drawable)->buttonUp( MouseButton::Left, x, y );
 
 			if (ev->button() == Qt::RightButton)
-				(*m_drawable)->buttonUp( MouseButton::Right, ev->x(), ev->y() );
+				(*m_drawable)->buttonUp( MouseButton::Right, x, y );
 		}
 	}
 
@@ -116,7 +121,7 @@ public:
 		const auto oldVidWidth = glConfig.vidWidth;
 		const auto oldVidHeight = glConfig.vidHeight;
 
-		QSize rect = size();
+		const QSize rect = size() * devicePixelRatio();
 
 		glConfig.windowWidth = rect.width();
 		glConfig.windowHeight = rect.height();
@@ -150,6 +155,12 @@ public:
 	}
 
 private:
+	// Qt 6 always scales for high DPI displays: window size and mouse positions are in logical pixels,
+	// GL and the drawables work in device pixels
+	QPointF devicePos( const QMouseEvent* ev ) const {
+		return ev->position() * devicePixelRatio();
+	}
+
 	void init() {
 		auto ctx = win32.hGLRC;
 		auto hwnd = (HWND)this->winId();
@@ -164,14 +175,10 @@ private:
 
 		ReleaseDC( hwnd, hDC );
 
-		m_context = new QOpenGLContext( this );
-		//		m_context->setFormat( requestedFormat() );
-		QWGLNativeContext nativeContext( ctx, hwnd );
-		m_context->setNativeHandle( QVariant::fromValue( nativeContext ) );
-
-		if (!m_context->create()) {
-			delete m_context;
-			m_context = 0;
+		// wraps the engine's GL context, the returned context is already created (or null on failure)
+		m_context = QNativeInterface::QWGLContext::fromNative( ctx, hwnd );
+		if (m_context) {
+			m_context->setParent( this );
 		}
 	}
 
@@ -188,7 +195,7 @@ fhRenderWidget::fhRenderWidget(QWidget* parent)
 {
 	auto layout = new QHBoxLayout;
 	this->setLayout(layout);
-	layout->setMargin(0);
+	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(0);
 	m_window = new fhRenderWindow(&m_drawable);
 	layout->addWidget( QWidget::createWindowContainer(m_window, this));

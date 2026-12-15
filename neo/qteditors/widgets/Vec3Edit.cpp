@@ -37,7 +37,7 @@ fhVec3Edit::fhVec3Edit(bool labels, QWidget* parent)
 
 	auto layout = new QGridLayout;
 	layout->setSpacing(2);
-	layout->setMargin(0);
+	layout->setContentsMargins(0, 0, 0, 0);
 
 	if(labels) {
 		layout->addWidget(new QLabel("X"), 0, 0, Qt::AlignHCenter);
