@@ -488,7 +488,7 @@ void Brush_GetBounds(brush_t *b, idVec3 &mins, idVec3 &maxs) {
 MoveSelection
 ================
 */
-static void MoveSelection( const idVec3 &orgMove ) {
+void MoveSelection( const idVec3 &orgMove ) {
 	int		i, success;
 	brush_t *b;
 	CString strStatus;
@@ -734,20 +734,8 @@ void Drag_MouseUp(int nButtons) {
 		Sys_UpdateWindows(W_ALL);
 	}
 
-	if (g_qeglobals.d_select_translate[0] || g_qeglobals.d_select_translate[1] || g_qeglobals.d_select_translate[2]) {
-		Select_Move(g_qeglobals.d_select_translate);
-		g_qeglobals.d_select_translate = vec3_origin;
-		Sys_UpdateWindows(W_CAMERA);
-	}
-
 	g_pParentWnd->SetStatusText(3, "");
 
-/*
-	if (g_pParentWnd->GetCameraWindow()->UpdateRenderEntities()) {
-		Sys_UpdateWindows(W_CAMERA);
-	}
-*/
-	
 	Undo_EndBrushList(&selected_brushes);
 	Undo_End();
 }

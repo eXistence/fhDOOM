@@ -4279,19 +4279,12 @@ Brush_Move
 ================
 */
 void Brush_Move(brush_t *b, const idVec3 move, bool bSnap, bool updateOrigin) {
-	int		i;
-	face_t	*f;
-	char	text[128];
-
-	for (f = b->brush_faces; f; f = f->next) {
-		idVec3	vTemp;
-		vTemp = move;
-
+	for (face_t *f = b->brush_faces; f; f = f->next) {
 		if (g_PrefsDlg.m_bTextureLock) {
-			Face_MoveTexture(f, vTemp);
+			Face_MoveTexture(f, move);
 		}
 
-		for (i = 0; i < 3; i++) {
+		for (int i = 0; i < 3; i++) {
 			f->planepts[i] += move;
 		}
 	}
@@ -4308,14 +4301,13 @@ void Brush_Move(brush_t *b, const idVec3 move, bool bSnap, bool updateOrigin) {
 		b->owner->UpdateCurveData();
 	}
 
-	idVec3	temp;
-
 	// PGM - keep the origin vector up to date on fixed size entities.
-	if (b->owner->eclass->fixedsize || b->owner->HasModel() || (updateOrigin && b->owner->GetVectorForKey("origin", temp))) {
+	if (b->owner->eclass->fixedsize || b->owner->HasModel() || (updateOrigin && b->owner->HasVec3ForKey("origin"))) {
 //		if (!b->entityModel) {
 			bool adjustOrigin = true;
 			if(b->trackLightOrigin) {
 				b->owner->lightOrigin += move;
+				char text[128];
 				sprintf(text, "%i %i %i", (int)b->owner->lightOrigin[0], (int)b->owner->lightOrigin[1], (int)b->owner->lightOrigin[2]);
 				b->owner->SetKeyValue("light_origin", text);
 				if (QE_SingleBrush(true, true)) {
@@ -4325,6 +4317,7 @@ void Brush_Move(brush_t *b, const idVec3 move, bool bSnap, bool updateOrigin) {
 
 			if (adjustOrigin && updateOrigin) {
 				b->owner->origin += move;
+				char text[128];
 				if (g_moveOnly) {
 					sprintf(text, "%g %g %g", b->owner->origin[0], b->owner->origin[1], b->owner->origin[2]);
 				} else {

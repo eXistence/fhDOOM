@@ -456,6 +456,10 @@ void Select_Deselect(bool bDeselectFaces) {
 	Sys_UpdateWindows(W_ALL);
 }
 
+bool Select_IsEmpty() {
+	return selected_brushes.next == &selected_brushes;
+}
+
 /*
  =======================================================================================================================
     Select_Move

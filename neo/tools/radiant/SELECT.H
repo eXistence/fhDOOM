@@ -94,6 +94,7 @@ void SetActiveDrag(CDragPoint *p);
 bool UpdateActiveDragPoint(const idVec3 &move);
 void SelectCurvePointByRay( const idVec3 &org, const idVec3 &dir, int buttons);
 
+bool Select_IsEmpty ();
 void Select_GetBounds (idVec3 &mins, idVec3 &maxs);
 void Select_Brush (brush_t *b, bool bComplete = true, bool bStatus = true);
 void Select_Ray (idVec3 origin, idVec3 dir, int flags);

@@ -155,7 +155,6 @@ typedef struct
 	// connect entities uses the last two brushes selected
 	int			 d_select_count;
 	brush_t		*d_select_order[MAX_MAP_ENTITIES];
-	idVec3       d_select_translate;    // for dragging w/o making new display lists
 	select_t     d_select_mode;
 	idPointListInterface *selectObject;	//
 
@@ -198,6 +197,7 @@ void Drag_Begin (int x, int y, int buttons,
 		   const idVec3 &origin, const idVec3 &dir);
 void Drag_MouseMoved (int x, int y, int buttons);
 void Drag_MouseUp (int nButtons = 0);
+void MoveSelection (const idVec3 &orgMove);
 extern bool g_moveOnly;
 extern int pressx;
 extern int pressy;

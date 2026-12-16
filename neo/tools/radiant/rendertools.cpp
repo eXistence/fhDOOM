@@ -159,13 +159,28 @@ void fhSurfaceBuffer::Clear() {
 }
 
 void fhSurfaceBuffer::Commit(const idVec4& colorModulate, const idVec4& colorAdd) {
+  // nodraw surfaces are drawn last and blended additively, so they don't hide what is behind them
+  entry_t* nodraw = nullptr;
+
   for(int i=0; i<entries.Num(); ++i) {
     entry_t* entry = entries[i];
 
     if(!entry->material)
       break;
 
-    entries[i]->trisBuffer.Commit(entry->material->GetEditorImage(), colorModulate, colorAdd);
+    if (idStr::Cmp(entry->material->GetName(), "textures/common/nodraw") == 0) {
+      nodraw = entry;
+      continue;
+    }
+
+    entry->trisBuffer.Commit(entry->material->GetEditorImage(), colorModulate, colorAdd);
+  }
+
+  if (nodraw) {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    nodraw->trisBuffer.Commit(nodraw->material->GetEditorImage(), colorModulate, colorAdd);
+    glDisable(GL_BLEND);
   }
 
   this->coloredTrisBuffer.Commit(nullptr, colorModulate, colorAdd);

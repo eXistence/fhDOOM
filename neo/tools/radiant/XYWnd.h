@@ -110,7 +110,6 @@ public:
 	void XY_Init();
   void XY_Draw();
   void DrawRotateIcon();
-  void DrawCameraIcon();
   void XY_DrawBlockGrid();
   void XY_DrawGrid();
   bool XY_MouseMoved (int x, int y, int buttons);
@@ -213,12 +212,6 @@ protected:
   CPoint m_ptDragAdj;
   CPoint m_ptDragTotal;
 
-  void DrawOrientedText(const char* text, const idVec3& pos, const idVec4& color);
-  void DrawOrientedText(const char* text, const idVec3& pos, const idVec3& color);
-
-  void DrawOrigin(const idVec3& position, float originX, float originY, const char* axisX, const char* axisY, const idVec3& color);
-  void DrawDimension(const idVec3& position, float value, const char* label, const idVec3& color);
-
 	void RotateCamera(idVec3 point);
 
 	void OriginalButtonUp(UINT nFlags, CPoint point);
@@ -258,6 +251,16 @@ protected:
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };
+
+// helpers shared by the MFC and Qt orthographic views
+// viewScale is the zoom of the view (pixels per unit)
+void DrawOrientedText(ViewType viewType, float viewScale, const char *text, const idVec3 &pos, const idVec4 &color);
+void DrawOrientedText(ViewType viewType, float viewScale, const char *text, const idVec3 &pos, const idVec3 &color);
+void DrawOrigin(ViewType viewType, float viewScale, const idVec3& position, float originX, float originY, const char* axisX, const char* axisY, const idVec3& color);
+void DrawDimension(ViewType viewType, float viewScale, const idVec3& position, float value, const char* label, const idVec3& color);
+void DrawCameraIcon(ViewType viewType, float viewScale);
+bool CullBrush(const brush_t *brush, const idBounds &viewBounds);
+void CreateEntityFromName(const char *pName, bool forceFixed, idVec3 min, idVec3 max, idVec3 org);
 
 /////////////////////////////////////////////////////////////////////////////
 

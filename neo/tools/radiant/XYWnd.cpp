@@ -67,23 +67,35 @@ void drawText(const char *text, float scale, const idVec3 &pos, const idVec3 &co
 	drawText(text, scale, pos, idVec4(color.x, color.y, color.z, 1.0f));
 }
 
-void CXYWnd::DrawOrientedText(const char *text, const idVec3 &pos, const idVec4 &color) {
+void DrawOrientedText(ViewType viewType, float viewScale, const char *text, const idVec3 &pos, const idVec4 &color) {
 	static const idMat3 xyRotation = idAngles(90, 90, 0).ToMat3();
 	static const idMat3 xzRotation = idAngles(0, 90, 0).ToMat3();
 	static const idMat3 yzRotation = idAngles(180, 0, 180).ToMat3();
 
 	idMat3 rotation = xyRotation;
-	if (m_nViewType == ViewType::XZ) {
+	if (viewType == ViewType::XZ) {
 		rotation = xzRotation;
-	} else if (m_nViewType == ViewType::YZ) {
+	} else if (viewType == ViewType::YZ) {
 		rotation = yzRotation;
 	}
 
-	RB_DrawText(text, pos, 0.4f * 1.0 / m_fScale, color, rotation, 0);
+	RB_DrawText(text, pos, 0.4f * 1.0 / viewScale, color, rotation, 0);
 }
 
-void CXYWnd::DrawOrientedText(const char *text, const idVec3 &pos, const idVec3 &color) {
-	DrawOrientedText(text, pos, idVec4(color.x, color.y, color.z, 1.0f));
+void DrawOrientedText(ViewType viewType, float viewScale, const char *text, const idVec3 &pos, const idVec3 &color) {
+	DrawOrientedText(viewType, viewScale, text, pos, idVec4(color.x, color.y, color.z, 1.0f));
+}
+
+void DrawOrigin(ViewType viewType, float viewScale, const idVec3& position, float originX, float originY, const char* axisX, const char* axisY, const idVec3& color) {
+  char text[256];
+  idStr::snPrintf(text, sizeof(text)-1, "(%s:%.f %s:%.f)", axisX, originX, axisY, originY);
+  DrawOrientedText(viewType, viewScale, text, position, color);
+}
+
+void DrawDimension(ViewType viewType, float viewScale, const idVec3& position, float value, const char* label, const idVec3& color) {
+  char text[256];
+  idStr::snPrintf(text, sizeof(text)-1, "%s:%.f", label, value);
+  DrawOrientedText(viewType, viewScale, text, position, color);
 }
 
 static CString	g_strStatus;
@@ -132,7 +144,7 @@ static CPtrArray			dragPoints;
 static CDragPoint	*activeDrag = NULL;
 static bool			activeDragging = false;
 
-static bool CullBrush(const brush_t *brush, const idBounds &viewBounds) {
+bool CullBrush(const brush_t *brush, const idBounds &viewBounds) {
 	if (brush->owner->eclass->nShowFlags & (ECLASS_LIGHT | ECLASS_PROJECTEDLIGHT))
 		return false;
 
@@ -1449,10 +1461,10 @@ void CXYWnd::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) {
 
 //
 // =======================================================================================================================
-//    FIXME: the brush_t *pBrush is never used. ( Entity_Create uses selected_brushes )
+//    Entity_Create uses selected_brushes as parent brush
 // =======================================================================================================================
 //
-void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 min, idVec3 max, idVec3 org) {
+void CreateEntityFromName(const char *pName, bool forceFixed, idVec3 min, idVec3 max, idVec3 org) {
 	eclass_t	*pecNew;
 	entity_t	*petNew;
 	if (stricmp(pName, "orldspawn") == 0) {
@@ -1577,16 +1589,14 @@ void CreateRightClickEntity(CXYWnd *pWnd, int x, int y, char *pName) {
 	CRect	rctZ;
 	pWnd->GetClientRect(rctZ);
 
-	brush_t *pBrush;
 	if (selected_brushes.next == &selected_brushes) {
-		pBrush = CreateEntityBrush(x, rctZ.Height() - 1 - y, pWnd);
+		CreateEntityBrush(x, rctZ.Height() - 1 - y, pWnd);
 		min.Zero();
 		max.Zero();
-		CreateEntityFromName(pName, pBrush, true, min, max, org);
+		CreateEntityFromName(pName, true, min, max, org);
 	}
 	else {
-		pBrush = selected_brushes.next;
-		CreateEntityFromName(pName, pBrush, false, min, max, org);
+		CreateEntityFromName(pName, false, min, max, org);
 	}
 }
 
@@ -2704,15 +2714,15 @@ void CXYWnd::DrawRotateIcon() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CXYWnd::DrawCameraIcon() {
+void DrawCameraIcon(ViewType viewType, float viewScale) {
 	float	x, y, a;
 
-	if (m_nViewType == ViewType::XY) {
+	if (viewType == ViewType::XY) {
 		x = g_pParentWnd->GetCamera().GetOrigin()[0];
 		y = g_pParentWnd->GetCamera().GetOrigin()[1];
 		a = g_pParentWnd->GetCamera().GetAngles()[YAW] * idMath::M_DEG2RAD;
 	}
-	else if (m_nViewType == ViewType::YZ) {
+	else if (viewType == ViewType::YZ) {
 		x = g_pParentWnd->GetCamera().GetOrigin()[1];
 		y = g_pParentWnd->GetCamera().GetOrigin()[2];
 		a = g_pParentWnd->GetCamera().GetAngles()[PITCH] * idMath::M_DEG2RAD;
@@ -2723,7 +2733,7 @@ void CXYWnd::DrawCameraIcon() {
 		a = g_pParentWnd->GetCamera().GetAngles()[PITCH] * idMath::M_DEG2RAD;
 	}
 
-	float scale = 1.0/m_fScale;	//jhefty - keep the camera icon proportionally the same size
+	const float scale = 1.0/viewScale;	//jhefty - keep the camera icon proportionally the same size
 
   fhImmediateMode im;
 	im.Color3f(0.0, 0.0, 1.0);
@@ -2960,20 +2970,6 @@ void DrawPathLines(void) {
 //    can be greatly simplified but per usual i am in a hurry which is not an excuse, just a fact
 // =======================================================================================================================
 
-void CXYWnd::DrawOrigin(const idVec3& position, float originX, float originY, const char* axisX, const char* axisY, const idVec3& color)
-{
-  char text[256];
-  idStr::snPrintf(text, sizeof(text)-1, "(%s:%.f %s:%.f)", axisX, originX, axisY, originY);
-  DrawOrientedText(text, position, color);
-}
-
-void CXYWnd::DrawDimension(const idVec3& position, float value, const char* label, const idVec3& color)
-{
-  char text[256];
-  idStr::snPrintf(text, sizeof(text)-1, "%s:%.f", label, value);
-  DrawOrientedText(text, position, color);
-}
-
 //FIXME(johl): complexity is way higher than needed, this needs to be completely rewritten.
 void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxBounds) {
 	const idVec3 vSize = vMaxBounds - vMinBounds;
@@ -3007,6 +3003,7 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 		im.End();
 
 		DrawOrigin(
+			m_nViewType, m_fScale,
 			idVec3(vMinBounds[nDim1] + 4, vMaxBounds[nDim2] + 8 / m_fScale, 0),
 			vMinBounds[nDim1],
 			vMaxBounds[nDim2],
@@ -3015,12 +3012,14 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(Betwixt(vMinBounds[nDim1], vMaxBounds[nDim1]), vMinBounds[nDim2] - 20.0 / m_fScale, 0.0f),
 			vSize[nDim1],
 			"x",
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(vMaxBounds[nDim1] + 16.0 / m_fScale, Betwixt(vMinBounds[nDim2], vMaxBounds[nDim2]), 0.0f),
 			vSize[nDim2],
 			"y",
@@ -3050,6 +3049,7 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 		im.End();
 
 		DrawOrigin(
+			m_nViewType, m_fScale,
 			idVec3(vMinBounds[nDim1] + 4, 0, vMaxBounds[nDim2] + 8 / m_fScale),
 			vMinBounds[nDim1],
 			vMaxBounds[nDim2],
@@ -3058,12 +3058,14 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(Betwixt(vMinBounds[nDim1], vMaxBounds[nDim1]), 0, vMinBounds[nDim2] - 20.0 / m_fScale),
 			vSize[nDim1],
 			"x",
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(vMaxBounds[nDim1] + 16.0 / m_fScale, 0, Betwixt(vMinBounds[nDim2], vMaxBounds[nDim2])),
 			vSize[nDim2],
 			"z",
@@ -3093,6 +3095,7 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 		im.End();
 
 		DrawOrigin(
+			m_nViewType, m_fScale,
 			idVec3(0, vMinBounds[nDim1] + 4.0, vMaxBounds[nDim2] + 8 / m_fScale),
 			vMinBounds[nDim1],
 			vMaxBounds[nDim2],
@@ -3101,12 +3104,14 @@ void CXYWnd::PaintSizeInfo(int nDim1, int nDim2, idVec3 vMinBounds, idVec3 vMaxB
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(0, Betwixt(vMinBounds[nDim1], vMaxBounds[nDim1]), vMinBounds[nDim2] - 20.0 / m_fScale),
 			vSize[nDim1],
 			"y",
 			color);
 
 		DrawDimension(
+			m_nViewType, m_fScale,
 			idVec3(0, vMaxBounds[nDim1] + 16.0 / m_fScale, Betwixt(vMinBounds[nDim2], vMaxBounds[nDim2])),
 			vSize[nDim2],
 			"z",
@@ -3261,7 +3266,6 @@ void CXYWnd::XY_Draw() {
 	}
 
 	GL_ProjectionMatrix.Push();
-	GL_ProjectionMatrix.Translate(g_qeglobals.d_select_translate[0], g_qeglobals.d_select_translate[1], g_qeglobals.d_select_translate[2]);
 
 	idVec3 brushColor;
 	if (RotateMode()) {
@@ -3378,7 +3382,6 @@ void CXYWnd::XY_Draw() {
 	}
 
 	GL_ProjectionMatrix.Pop();
-	GL_ProjectionMatrix.Translate(-g_qeglobals.d_select_translate[0], -g_qeglobals.d_select_translate[1], -g_qeglobals.d_select_translate[2]);
 
 	if (!(m_nViewType == ViewType::XY)) {
 		GL_ProjectionMatrix.Pop();
@@ -3421,7 +3424,7 @@ void CXYWnd::XY_Draw() {
 	}
 
 	// now draw camera point
-	DrawCameraIcon();
+	DrawCameraIcon(m_nViewType, m_fScale);
 
 	if (RotateMode()) {
 		DrawRotateIcon();

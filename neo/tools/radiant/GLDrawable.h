@@ -65,6 +65,8 @@ public:
 	void setScale( float f ) {
 		scale = f;
 	}
+	// r is the scroll distance in degrees of the mouse wheel
+	virtual void mouseScroll( float r ) {}
 protected:
 	float scale;
 	float xOffset;
