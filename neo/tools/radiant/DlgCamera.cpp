@@ -308,11 +308,16 @@ void CDlgCamera::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 		p *= g_splineList->getTotalTime() * 1000;
 		g_splineList->startCamera(0);
 		g_splineList->buildCamera();
+		idVec3 origin;
 		idVec3 dir;
 		float fov;
-		g_splineList->getCameraInfo(p, g_pParentWnd->GetCamera()->Camera().origin, dir, &fov);
-		g_pParentWnd->GetCamera()->Camera().angles[1] = atan2 (dir[1], dir[0])*180/3.14159;
-		g_pParentWnd->GetCamera()->Camera().angles[0] = asin (dir[2])*180/3.14159;
+		g_splineList->getCameraInfo(p, origin, dir, &fov);
+
+		const float yaw = atan2 (dir[1], dir[0])*180/3.14159;
+		const float pitch = asin (dir[2])*180/3.14159;
+
+		g_pParentWnd->GetCamera().SetOrigin(origin);
+		g_pParentWnd->GetCamera().SetAngles(idAngles(pitch, yaw, 0));
 
 	}
 	UpdateData(FALSE);

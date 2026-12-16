@@ -743,7 +743,7 @@ void Drag_MouseUp(int nButtons) {
 	g_pParentWnd->SetStatusText(3, "");
 
 /*
-	if (g_pParentWnd->GetCamera()->UpdateRenderEntities()) {
+	if (g_pParentWnd->GetCameraWindow()->UpdateRenderEntities()) {
 		Sys_UpdateWindows(W_CAMERA);
 	}
 */

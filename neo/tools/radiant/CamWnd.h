@@ -27,25 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 #pragma once
 
-enum camera_draw_mode {
-	cd_wire,
-	cd_solid,
-	cd_texture
-};
+#include "RenderCamera.h"
 
-struct camera_t {
-	int			width, height;
-
-	idVec3		origin;
-	idAngles	angles;
-
-	camera_draw_mode	draw_mode;
-
-	idVec3		color;			// background
-
-	idVec3		forward, right, up;	// move matrix
-	idVec3		vup, vpn, vright;	// view matrix
-};
+class fhRenderMatrix;
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -64,7 +48,6 @@ protected:
 	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
 
 public:
-	camera_t& Camera(){return m_Camera;};
 	void Cam_MouseControl(float dtime);
 	void Cam_ChangeFloor(bool up);
 	void BuildRendererState();
@@ -98,15 +81,11 @@ public:
 
 	void MarkWorldDirty();
 
-protected:
-	void SetProjectionMatrix();
-	void SetView(const idVec3 &origin, const idAngles &angles) {
-		m_Camera.origin = origin;
-		m_Camera.angles = angles;
-	}
+	void SetCamera( fhRenderCamera *camera ) { m_Camera = camera; }
 
-	void Cam_Init();
-	void Cam_BuildMatrix();
+protected:
+	fhRenderMatrix CreateProjectionMatrix() const;
+
 	void Cam_PositionDrag();
 	void Cam_MouseLook();
 	void Cam_MouseDown(int x, int y, int buttons);
@@ -130,7 +109,7 @@ protected:
 	void	FreeRendererState();
 	void	UpdateCaption();
 
-	camera_t m_Camera;
+	fhRenderCamera *m_Camera = nullptr;
 	int	m_nCambuttonstate;
 	CPoint m_ptButton;
 	CPoint m_ptCursor;
@@ -144,6 +123,9 @@ protected:
 	bool saveValid;
 
 	idPlane m_viewPlanes[5];
+
+	int width = 0;
+	int height = 0;
 
 	// Generated message map functions
 protected:

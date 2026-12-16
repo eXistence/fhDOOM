@@ -675,6 +675,7 @@ CMainFrame::CMainFrame() {
 	m_pActiveXY = NULL;
 	m_bCamPreview = true;
 	nurbMode = 0;
+	m_camera.SetOrigin(0.0f, 20.0f, 72.0f);
 }
 
 /*
@@ -1621,6 +1622,7 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext *pContext) {
 
 	// the views are popup windows owned by this window, so they can be moved anywhere on the desktop
 	m_pCamWnd = new CCamWnd();
+	m_pCamWnd->SetCamera(&m_camera);
 	m_pCamWnd->CreateEx(0, CAMERA_WINDOW_CLASS, "", QE3_FLOATSTYLE, rect, this, 0);
 
 	m_pZWnd = new CZWnd();
@@ -1823,8 +1825,8 @@ void CMainFrame::OnView100() {
  =======================================================================================================================
  */
 void CMainFrame::OnViewCenter() {
-	m_pCamWnd->Camera().angles[ROLL] = m_pCamWnd->Camera().angles[PITCH] = 0;
-	m_pCamWnd->Camera().angles[YAW] = 22.5 * floor((m_pCamWnd->Camera().angles[YAW] + 11) / 22.5);
+	const float yaw = 22.5 * floor((m_camera.GetAngles().yaw + 11) / 22.5);
+	m_camera.SetAngles(idAngles(0, yaw, 0));
 	Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
 }
 
@@ -2596,11 +2598,9 @@ bool FindNextBrush(brush_t* pPrevFoundBrush)	// can be NULL for fresh search
 
 		// got one, jump the camera to it...
 		//
-		g_pParentWnd->GetCamera()->Camera().origin = v3Origin;
-							 g_pParentWnd->GetCamera()->Camera().origin[1] -= 32;	// back off a touch to look at it
-		g_pParentWnd->GetCamera()->Camera().angles[0] = 0;
-		g_pParentWnd->GetCamera()->Camera().angles[1] = 90;
-		g_pParentWnd->GetCamera()->Camera().angles[2] = 0;
+		v3Origin[1] -= 32;	// back off a touch to look at it
+		g_pParentWnd->GetCamera().SetOrigin(v3Origin);
+		g_pParentWnd->GetCamera().SetAngles(idAngles(0, 90, 0));
 
 		// force main screen into XY camera mode (just in case)...
 		//
@@ -2706,8 +2706,10 @@ void CMainFrame::OnMiscSetViewPos()
 				fYaw = 0;	// jic
 			}
 
-			g_pParentWnd->GetCamera()->Camera().angles[YAW] = fYaw;
-			g_pParentWnd->GetCamera()->Camera().origin = v3Viewpos;
+			idAngles angles = g_pParentWnd->GetCamera().GetAngles();
+			angles.yaw = fYaw;
+			g_pParentWnd->GetCamera().SetAngles(angles);
+			g_pParentWnd->GetCamera().SetOrigin(v3Viewpos);
 			g_pParentWnd->GetXYWnd()->GetOrigin() = v3Viewpos;
 			Sys_UpdateWindows (W_ALL);
 		}
@@ -3334,11 +3336,7 @@ void CMainFrame::OnViewClipper() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraAngledown() {
-	m_pCamWnd->Camera().angles[0] -= SPEED_TURN;
-	if (m_pCamWnd->Camera().angles[0] < -85) {
-		m_pCamWnd->Camera().angles[0] = -85;
-	}
-
+	m_camera.TurnCameraUpDown(-SPEED_TURN);	// clamped to [-85, 85]
 	Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
 }
 
@@ -3347,11 +3345,7 @@ void CMainFrame::OnCameraAngledown() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraAngleup() {
-	m_pCamWnd->Camera().angles[0] += SPEED_TURN;
-	if (m_pCamWnd->Camera().angles[0] > 85) {
-		m_pCamWnd->Camera().angles[0] = 85;
-	}
-
+	m_camera.TurnCameraUpDown(SPEED_TURN);	// clamped to [-85, 85]
 	Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
 }
 
@@ -3360,7 +3354,7 @@ void CMainFrame::OnCameraAngleup() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraBack() {
-	m_pCamWnd->Camera().origin += m_pCamWnd->Camera().forward * (-SPEED_MOVE);
+	m_camera.MoveCameraForwardBackward(-SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3369,7 +3363,7 @@ void CMainFrame::OnCameraBack() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraDown() {
-	m_pCamWnd->Camera().origin[2] -= SPEED_MOVE;
+	m_camera.MoveCameraUpDown(-SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY | W_Z);
 }
 
@@ -3378,7 +3372,7 @@ void CMainFrame::OnCameraDown() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraForward() {
-	m_pCamWnd->Camera().origin += m_pCamWnd->Camera().forward * SPEED_MOVE;
+	m_camera.MoveCameraForwardBackward(SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3387,7 +3381,7 @@ void CMainFrame::OnCameraForward() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraLeft() {
-	m_pCamWnd->Camera().angles[1] += SPEED_TURN;
+	m_camera.TurnCameraLeftRight(SPEED_TURN);
   Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3396,7 +3390,7 @@ void CMainFrame::OnCameraLeft() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraRight() {
-	m_pCamWnd->Camera().angles[1] -= SPEED_TURN;
+	m_camera.TurnCameraLeftRight(-SPEED_TURN);
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3405,7 +3399,7 @@ void CMainFrame::OnCameraRight() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraStrafeleft() {
-	m_pCamWnd->Camera().origin += m_pCamWnd->Camera().right * (-SPEED_MOVE);
+	m_camera.MoveCameraLeftRight(-SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3414,7 +3408,7 @@ void CMainFrame::OnCameraStrafeleft() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraStraferight() {
-	m_pCamWnd->Camera().origin += m_pCamWnd->Camera().right * SPEED_MOVE;
+	m_camera.MoveCameraLeftRight(SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 }
 
@@ -3423,7 +3417,7 @@ void CMainFrame::OnCameraStraferight() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraUp() {
-	m_pCamWnd->Camera().origin[2] += SPEED_MOVE;
+	m_camera.MoveCameraUpDown(SPEED_MOVE);
 	Sys_UpdateWindows(W_CAMERA | W_XY | W_Z);
 }
 
@@ -5792,9 +5786,15 @@ void CMainFrame::OnSplineTest() {
 
 	while (current < start + msecs) {
 		float	fov;
-		g_splineList->getCameraInfo(current, g_pParentWnd->GetCamera()->Camera().origin, dir, &fov);
-		g_pParentWnd->GetCamera()->Camera().angles[1] = atan2(dir[1], dir[0]) * 180 / 3.14159;
-		g_pParentWnd->GetCamera()->Camera().angles[0] = asin(dir[2]) * 180 / 3.14159;
+		idVec3	origin = m_camera.GetOrigin();
+		g_splineList->getCameraInfo(current, origin, dir, &fov);
+
+		idAngles angles = m_camera.GetAngles();
+		angles.yaw = atan2(dir[1], dir[0]) * 180 / 3.14159;
+		angles.pitch = asin(dir[2]) * 180 / 3.14159;
+
+		m_camera.SetOrigin(origin);
+		m_camera.SetAngles(angles);
 		g_pParentWnd->UpdateWindows(W_XY | W_CAMERA);
 		current = GetTickCount();
 	}

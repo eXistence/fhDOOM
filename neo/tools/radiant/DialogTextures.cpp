@@ -983,7 +983,7 @@ BOOL CDialogTextures::PreTranslateMessage(MSG* pMsg)
 {
 	if (pMsg->message == WM_KEYDOWN && (pMsg->wParam == VK_ESCAPE || pMsg->wParam == VK_RETURN)) {
 		if (pMsg->wParam == VK_ESCAPE) {
-			g_pParentWnd->GetCamera()->SetFocus();
+			g_pParentWnd->GetCameraWindow()->SetFocus();
 			Select_Deselect();
 		}
 		return TRUE;

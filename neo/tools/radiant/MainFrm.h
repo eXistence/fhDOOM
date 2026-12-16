@@ -120,7 +120,8 @@ public:
 	CXYWnd* GetXYWnd() {return m_pXYWnd;};
 	CXYWnd* GetXZWnd() {return m_pXZWnd;};
 	CXYWnd* GetYZWnd() {return m_pYZWnd;};
-	CCamWnd* GetCamera() {return m_pCamWnd;};
+	CCamWnd* GetCameraWindow() {return m_pCamWnd;};
+	fhRenderCamera& GetCamera() {return m_camera;}
 	CZWnd* GetZWnd()	 {return m_pZWnd;};
 
 	void SetActiveXY(CXYWnd* p)
@@ -146,6 +147,7 @@ protected:  // control bar embedded members
 	CSplitterWnd m_wndSplit;
 	CSplitterWnd m_wndSplit2;
 	CSplitterWnd m_wndSplit3;
+	fhRenderCamera m_camera;
 	CXYWnd* m_pXYWnd;
 	CXYWnd* m_pYZWnd;
 	CXYWnd* m_pXZWnd;

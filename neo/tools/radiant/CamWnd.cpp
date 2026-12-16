@@ -71,7 +71,6 @@ IMPLEMENT_DYNCREATE(CCamWnd, CWnd);
  =======================================================================================================================
  */
 CCamWnd::CCamWnd() {
-	memset(&m_Camera, 0, sizeof(camera_t));
 	worldDirty = true;
 	worldModel = NULL;
 	renderMode = false;
@@ -81,7 +80,6 @@ CCamWnd::CCamWnd() {
 	selectMode = false;
 	soundMode = false;
 	saveValid = false;
-	Cam_Init();
 }
 
 /*
@@ -209,8 +207,8 @@ void CCamWnd::OnPaint() {
 		return;
 	}
 
-	glViewport(0, 0, m_Camera.width, m_Camera.height);
-	glScissor(0, 0, m_Camera.width, m_Camera.height);
+	glViewport(0, 0, width, height);
+	glScissor(0, 0, width, height);
 	glClearColor(g_qeglobals.d_savedinfo.colors[COLOR_CAMERABACK][0], g_qeglobals.d_savedinfo.colors[COLOR_CAMERABACK][1], g_qeglobals.d_savedinfo.colors[COLOR_CAMERABACK][2], 0);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -375,63 +373,20 @@ void CCamWnd::OriginalMouseDown(UINT nFlags, CPoint point) {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CCamWnd::Cam_Init() {
-	// m_Camera.draw_mode = cd_texture;
-	m_Camera.origin[0] = 0.0f;
-	m_Camera.origin[1] = 20.0f;
-	m_Camera.origin[2] = 72.0f;
-	m_Camera.color[0] = 0.3f;
-	m_Camera.color[1] = 0.3f;
-	m_Camera.color[2] = 0.3f;
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CCamWnd::Cam_BuildMatrix() {
-
-	const float xa = ((renderMode) ? -m_Camera.angles[PITCH] : m_Camera.angles[PITCH]) * idMath::M_DEG2RAD;
-	const float ya = m_Camera.angles[YAW] * idMath::M_DEG2RAD;
-
-	// the movement matrix is kept 2d
-	m_Camera.forward[0] = cos(ya);
-	m_Camera.forward[1] = sin(ya);
-	m_Camera.right[0] = m_Camera.forward[1];
-	m_Camera.right[1] = -m_Camera.forward[0];
-
-	float	matrix[4][4];
-	GL_ProjectionMatrix.Get(&matrix[0][0]);
-
-	for (int i = 0; i < 3; i++) {
-		m_Camera.vright[i] = matrix[i][0];
-		m_Camera.vup[i] = matrix[i][1];
-		m_Camera.vpn[i] = matrix[i][2];
-	}
-
-	m_Camera.vright.Normalize();
-	m_Camera.vup.Normalize();
-	m_Camera.vpn.Normalize();
-	InitCull();
-}
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-
 void CCamWnd::Cam_ChangeFloor(bool up) {
 	brush_t *b;
 	float	d, bestd, current;
 	idVec3	start, dir;
 
-	start[0] = m_Camera.origin[0];
-	start[1] = m_Camera.origin[1];
+	idVec3 origin = m_Camera->GetOrigin();
+
+	start[0] = origin[0];
+	start[1] = origin[1];
 	start[2] = HUGE_DISTANCE;
 	dir[0] = dir[1] = 0;
 	dir[2] = -1;
 
-	current = HUGE_DISTANCE - (m_Camera.origin[2] - 72);
+	current = HUGE_DISTANCE - (origin[2] - 72);
 	if (up) {
 		bestd = 0;
 	}
@@ -457,7 +412,8 @@ void CCamWnd::Cam_ChangeFloor(bool up) {
 		return;
 	}
 
-	m_Camera.origin[2] += current - bestd;
+	origin[2] += current - bestd;
+	m_Camera->SetOrigin(origin);
 	Sys_UpdateWindows(W_CAMERA | W_Z_OVERLAY);
 }
 
@@ -470,9 +426,11 @@ void CCamWnd::Cam_PositionDrag() {
 	Sys_GetCursorPos(&x, &y);
 	if (x != m_ptCursor.x || y != m_ptCursor.y) {
 		x -= m_ptCursor.x;
-		m_Camera.origin += m_Camera.vright * x;
 		y -= m_ptCursor.y;
-		m_Camera.origin[2] -= y;
+
+		m_Camera->MoveCameraUpDown(-y);
+		m_Camera->MoveCameraLeftRight(x);
+
 		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
 		Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
 	}
@@ -487,12 +445,11 @@ void CCamWnd::Cam_MouseLook() {
 		current.x -= m_ptCursor.x;
 		current.y -= m_ptCursor.y;
 
-		m_Camera.angles[PITCH] -= (float)((float)current.y * 0.25f);
-		m_Camera.angles[YAW] -= (float)((float)current.x * 0.25f);
+		const float sensitivity = 0.25f;
+		m_Camera->TurnCameraLeftRight(-current.x * sensitivity);
+		m_Camera->TurnCameraUpDown(-current.y * sensitivity);
 
 		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
-
-		Cam_BuildMatrix();
 	}
 }
 
@@ -515,23 +472,14 @@ void CCamWnd::Cam_MouseControl(float dtime) {
 		}
 	}
 
-	xf = (float)(m_ptButton.x - m_Camera.width / 2) / (m_Camera.width / 2);
-	yf = (float)(m_ptButton.y - m_Camera.height / 2) / (m_Camera.height / 2);
+	xf = (float)(m_ptButton.x - width / 2) / (width / 2);
+	yf = (float)(m_ptButton.y - height / 2) / (height / 2);
 
-	xl = m_Camera.width / 3;
+	xl = width / 3;
 	xh = xl * 2;
-	yl = m_Camera.height / 3;
+	yl = height / 3;
 	yh = yl * 2;
 
-	// common->Printf("xf-%f yf-%f xl-%i xh-i% yl-i% yh-i%\n",xf,yf,xl,xh,yl,yh);
-#if 0
-
-	// strafe
-	if (buttony < yl && (buttonx < xl || buttonx > xh)) {
-		VectorMA(camera.origin, xf * dtime * g_nMoveSpeed, camera.right, camera.origin);
-	}
-	else
-#endif
 	{
 		xf *= 1.0f - idMath::Fabs(yf);
 		if ( xf < 0.0f ) {
@@ -547,11 +495,10 @@ void CCamWnd::Cam_MouseControl(float dtime) {
 			}
 		}
 
-		m_Camera.origin += m_Camera.forward * (yf * dtime * g_PrefsDlg.m_nMoveSpeed);
-		m_Camera.angles[YAW] += xf * -dtime * g_PrefsDlg.m_nAngleSpeed;
+		m_Camera->MoveCameraForwardBackward(yf * dtime * g_PrefsDlg.m_nMoveSpeed);
+		m_Camera->TurnCameraLeftRight(xf * -dtime * g_PrefsDlg.m_nAngleSpeed);
 	}
 
-	Cam_BuildMatrix();
 	Sys_UpdateWindows(W_CAMERA | W_XY);
 	g_pParentWnd->PostMessage(WM_TIMER, 0, 0);
 }
@@ -561,20 +508,10 @@ void CCamWnd::Cam_MouseControl(float dtime) {
  =======================================================================================================================
  */
 void CCamWnd::Cam_MouseDown(int x, int y, int buttons) {
-	idVec3	dir;
-	float	f, r, u;
-	int		i;
-
 	// calc ray direction
-	u = (float)(y - m_Camera.height / 2) / (m_Camera.width / 2);
-	r = (float)(x - m_Camera.width / 2) / (m_Camera.width / 2);
-	f = 1;
-
-	for (i = 0; i < 3; i++) {
-		dir[i] = m_Camera.vpn[i] * f + m_Camera.vright[i] * r + m_Camera.vup[i] * u;
-	}
-
-	dir.Normalize();
+	const float u = (float)(y - height / 2) / (width / 2);
+	const float r = (float)(x - width / 2) / (width / 2);
+	const idVec3 dir = m_Camera->GetRayFromPoint(r, u);
 
 	GetCursorPos(&m_ptCursor);
 
@@ -605,7 +542,7 @@ void CCamWnd::Cam_MouseDown(int x, int y, int buttons) {
 		else {
 			// something global needs to track which window is responsible for stuff
 			Patch_SetView(W_CAMERA);
-			Drag_Begin(x, y, buttons, m_Camera.vright, m_Camera.vup, m_Camera.origin, dir);
+			Drag_Begin(x, y, buttons, m_Camera->GetViewRight(), m_Camera->GetViewUp(), m_Camera->GetOrigin(), dir);
 		}
 
 		return;
@@ -663,13 +600,12 @@ void CCamWnd::Cam_MouseMoved(int x, int y, int buttons) {
  =======================================================================================================================
  */
 void CCamWnd::InitCull() {
-#if 1
 	const float xfov = 90;
-	const float yfov = 2 * atan((float)m_Camera.height / m_Camera.width) * idMath::M_RAD2DEG;
+	const float yfov = 2 * atan((float)height / width) * idMath::M_RAD2DEG;
 
-	const idVec3 vieworg = m_Camera.origin;
-	//const idMat3 viewaxis = m_Camera.angles.ToMat3();
-	const auto viewaxis = idAngles(-m_Camera.angles.pitch, m_Camera.angles.yaw, m_Camera.angles.roll).ToMat3();
+	const idVec3 vieworg = m_Camera->GetOrigin();
+	const idAngles viewAngles = m_Camera->GetAngles();
+	const auto viewaxis = idAngles(-viewAngles.pitch, viewAngles.yaw, viewAngles.roll).ToMat3();
 
 	float	xs, xc;
 	float	ang;
@@ -694,28 +630,6 @@ void CCamWnd::InitCull() {
 		m_viewPlanes[i] = -m_viewPlanes[i].Normal();
 		m_viewPlanes[i][3] = -(vieworg * m_viewPlanes[i].Normal());
 	}
-#else
-	int i;
-
-	VectorSubtract(m_Camera.vpn, m_Camera.vright, m_vCull1);
-	VectorAdd(m_Camera.vpn, m_Camera.vright, m_vCull2);
-
-	for (i = 0; i < 3; i++) {
-		if (m_vCull1[i] > 0) {
-			m_nCullv1[i] = 3 + i;
-		}
-		else {
-			m_nCullv1[i] = i;
-		}
-
-		if (m_vCull2[i] > 0) {
-			m_nCullv2[i] = 3 + i;
-		}
-		else {
-			m_nCullv2[i] = i;
-		}
-	}
-#endif
 }
 
 /*
@@ -738,7 +652,7 @@ bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
 #if 0
 		bool outside = true;
 		for (int i = 0; i < 8; ++i) {
-			const idVec3 distance = points[i] - m_Camera.origin;
+			const idVec3 distance = points[i] - m_Camera->GetOrigin();
 
 			if (distance.LengthSqr() < maxDistanceSquared) {
 				outside = false;
@@ -750,7 +664,7 @@ bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
 			return true;
 		}
 #else
-		idVec3 distance = bounds.GetCenter() - m_Camera.origin;
+		idVec3 distance = bounds.GetCenter() - m_Camera->GetOrigin();
 
 		if (distance.LengthSqr() > maxDistanceSquared) {
 			return true;
@@ -782,7 +696,7 @@ bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
 	idVec3	point;
 
 	for (int i = 0; i < 3; i++) {
-		point[i] = bounds[0][m_nCullv1[i]] - m_Camera.origin[i];
+		point[i] = bounds[0][m_nCullv1[i]] - m_Camera->GetOrigin()[i];
 	}
 
 	if (DotProduct(point, m_vCull1) < -1) {
@@ -790,7 +704,7 @@ bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
 	}
 
 	for (int i = 0; i < 3; i++) {
-		point[i] = bounds[0][m_nCullv2[i]] - m_Camera.origin[i];
+		point[i] = bounds[0][m_nCullv2[i]] - m_Camera->GetOrigin()[i];
 	}
 
 	if (DotProduct(point, m_vCull2) < -1) {
@@ -805,17 +719,17 @@ bool CCamWnd::CullBrush(brush_t *b, bool cubicOnly) {
  =======================================================================================================================
  =======================================================================================================================
  */
-static void setGLMode(int mode) {
+static void setGLMode(CameraDrawMode mode) {
 	switch (mode)
 	{
-		case cd_wire:
+		case CameraDrawMode::Wireframe:
 			glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 			globalImages->BindNull();
 			glDisable(GL_BLEND);
 			glDisable(GL_DEPTH_TEST);
 			break;
 
-		case cd_solid:
+		case CameraDrawMode::Solid:
 			glCullFace(GL_FRONT);
 			glEnable(GL_CULL_FACE);
 			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -825,7 +739,7 @@ static void setGLMode(int mode) {
 			glDepthFunc(GL_LEQUAL);
 			break;
 
-		case cd_texture:
+		case CameraDrawMode::Textures:
 			glCullFace(GL_FRONT);
 			glEnable(GL_CULL_FACE);
 			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -873,12 +787,12 @@ static void DrawAxial(face_t *selFace) {
     Cam_Draw
  =======================================================================================================================
  */
-void CCamWnd::SetProjectionMatrix() {
+fhRenderMatrix CCamWnd::CreateProjectionMatrix() const {
 	float xfov = 90;
-	float yfov = 2 * atan((float)m_Camera.height / m_Camera.width) * idMath::M_RAD2DEG;
+	float yfov = 2 * atan((float)height / width) * idMath::M_RAD2DEG;
 
 	float	xmin, xmax, ymin, ymax;
-	float	width, height;
+	float	frustumWidth, frustumHeight;
 	float	zNear;
 	float	projectionMatrix[16];
 
@@ -893,17 +807,17 @@ void CCamWnd::SetProjectionMatrix() {
 	xmax = zNear * tan( xfov * idMath::PI / 360.0f );
 	xmin = -xmax;
 
-	width = xmax - xmin;
-	height = ymax - ymin;
+	frustumWidth = xmax - xmin;
+	frustumHeight = ymax - ymin;
 
-	projectionMatrix[0] = 2 * zNear / width;
+	projectionMatrix[0] = 2 * zNear / frustumWidth;
 	projectionMatrix[4] = 0;
-	projectionMatrix[8] = ( xmax + xmin ) / width;	// normally 0
+	projectionMatrix[8] = ( xmax + xmin ) / frustumWidth;	// normally 0
 	projectionMatrix[12] = 0;
 
 	projectionMatrix[1] = 0;
-	projectionMatrix[5] = 2 * zNear / height;
-	projectionMatrix[9] = ( ymax + ymin ) / height;	// normally 0
+	projectionMatrix[5] = 2 * zNear / frustumHeight;
+	projectionMatrix[9] = ( ymax + ymin ) / frustumHeight;	// normally 0
 	projectionMatrix[13] = 0;
 
 	// this is the far-plane-at-infinity formulation
@@ -917,7 +831,7 @@ void CCamWnd::SetProjectionMatrix() {
 	projectionMatrix[11] = -1;
 	projectionMatrix[15] = 0;
 
-	GL_ProjectionMatrix.Load(projectionMatrix);
+	return fhRenderMatrix(projectionMatrix);
 }
 
 void CCamWnd::Cam_Draw() {
@@ -926,26 +840,20 @@ void CCamWnd::Cam_Draw() {
 	}
 
 	// set the sound origin for both simple draw and rendered mode
-	// the editor uses opposite pitch convention
-	idMat3	axis = idAngles( -m_Camera.angles.pitch, m_Camera.angles.yaw, m_Camera.angles.roll ).ToMat3();
-	g_qeglobals.sw->PlaceListener( m_Camera.origin, axis, 0, Sys_Milliseconds(), "Undefined" );
+	g_qeglobals.sw->PlaceListener( m_Camera->GetOrigin(), m_Camera->GetRotationMatrix(), 0, Sys_Milliseconds(), "Undefined" );
 
 	if (renderMode) {
 		Cam_Render();
 	}
 
-	SetProjectionMatrix();
 	g_qeglobals.surfaceBuffer.Clear();
 	g_qeglobals.lineBuffer.Clear();
 	g_qeglobals.pointBuffer.Clear();
 
-	GL_ProjectionMatrix.Rotate(-90.0f, 1.f, 0.f, 0.f); // put Z going up
-	GL_ProjectionMatrix.Rotate(90.0f, 0.f, 0.f, 1.f); // put Z going up
-	GL_ProjectionMatrix.Rotate(m_Camera.angles[0], 0, 1, 0);
-	GL_ProjectionMatrix.Rotate(-m_Camera.angles[1], 0, 0, 1);
-	GL_ProjectionMatrix.Translate(-m_Camera.origin[0], -m_Camera.origin[1], -m_Camera.origin[2]);
+	const fhRenderMatrix viewProjectionMatrix = CreateProjectionMatrix() * m_Camera->CreateViewMatrix();
+	GL_ProjectionMatrix.Load(viewProjectionMatrix.ToFloatPtr());
 
-	Cam_BuildMatrix();
+	InitCull();
 
 	const brush_t *pList = (g_bClipMode && g_pSplitList) ? g_pSplitList : &selected_brushes;
 
@@ -966,14 +874,14 @@ void CCamWnd::Cam_Draw() {
 			}
 		}
 
-		setGLMode(m_Camera.draw_mode);
+		setGLMode(m_Camera->GetDrawMode());
 		Brush_Draw(brush, false);
 	}
 
 	if (!renderMode) {
 		// draw normally
 		for (auto brush = pList->next; brush != pList; brush = brush->next) {
-			setGLMode(m_Camera.draw_mode);
+			setGLMode(m_Camera->GetDrawMode());
 			Brush_Draw(brush, true);
 		}
 	}
@@ -989,7 +897,7 @@ void CCamWnd::Cam_Draw() {
 
 	const idVec4 color = idVec4(g_qeglobals.d_savedinfo.colors[COLOR_SELBRUSHES], 0.25f );
 
-	setGLMode(m_Camera.draw_mode);
+	setGLMode(m_Camera->GetDrawMode());
 
 
 	glEnable(GL_BLEND);
@@ -1137,8 +1045,8 @@ void CCamWnd::OnSize(UINT nType, int cx, int cy) {
 
 	CRect	rect;
 	GetClientRect(rect);
-	m_Camera.width = rect.right;
-	m_Camera.height = rect.bottom;
+	width = rect.right;
+	height = rect.bottom;
 	InvalidateRect(NULL, false);
 }
 
@@ -1853,23 +1761,24 @@ void CCamWnd::Cam_Render() {
 	const auto oldVidWidth = glConfig.vidWidth;
 	const auto oldVidHeight = glConfig.vidHeight;
 
-	glConfig.windowWidth = m_Camera.width;
-	glConfig.windowHeight = m_Camera.height;
+	glConfig.windowWidth = width;
+	glConfig.windowHeight = height;
 
 	// render it
-	renderSystem->BeginFrame( m_Camera.width, m_Camera.height );
+	renderSystem->BeginFrame( width, height );
 
 	renderView_t refdef;
 	memset( &refdef, 0, sizeof( refdef ) );
-	refdef.vieworg = m_Camera.origin;
+	refdef.vieworg = m_Camera->GetOrigin();
 
 	// the editor uses opposite pitch convention
-	refdef.viewaxis = idAngles( -m_Camera.angles.pitch, m_Camera.angles.yaw, m_Camera.angles.roll ).ToMat3();
+	const idAngles angles = m_Camera->GetAngles();
+	refdef.viewaxis = idAngles( -angles.pitch, angles.yaw, angles.roll ).ToMat3();
 
 	refdef.width = SCREEN_WIDTH;
 	refdef.height = SCREEN_HEIGHT;
 	refdef.fov_x = 90;
-	refdef.fov_y = 2 * atan((float)m_Camera.height / m_Camera.width) * idMath::M_RAD2DEG;
+	refdef.fov_y = 2 * atan((float)height / width) * idMath::M_RAD2DEG;
 
 	// only set in animation mode to give a consistent look
 	if (animationMode) {
@@ -1913,8 +1822,8 @@ void CCamWnd::UpdateCameraView() {
 			entity_t *ent = FindEntity("target", name);
 			if (ent) {
 				if (!saveValid) {
-					saveOrg = m_Camera.origin;
-					saveAng = m_Camera.angles;
+					saveOrg = m_Camera->GetOrigin();
+					saveAng = m_Camera->GetAngles();
 					saveValid = true;
 				}
 				idVec3 v = b->owner->origin - ent->origin;
@@ -1922,16 +1831,16 @@ void CCamWnd::UpdateCameraView() {
 				idAngles ang = v.ToMat3().ToAngles();
 				ang.pitch = -ang.pitch;
 				ang.roll = 0.0f;
-                SetView( ent->origin, ang );
-				Cam_BuildMatrix();
+				m_Camera->SetAngles(ang);
+				m_Camera->SetOrigin(ent->origin);
 				Sys_UpdateWindows( W_CAMERA );
 				return;
 			}
 		}
 	}
 	if (saveValid) {
-		SetView(saveOrg, saveAng);
-		Cam_BuildMatrix();
+		m_Camera->SetAngles(saveAng);
+		m_Camera->SetOrigin(saveOrg);
 		Sys_UpdateWindows(W_CAMERA);
 		saveValid = false;
 	}

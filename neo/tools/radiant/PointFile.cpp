@@ -48,6 +48,23 @@ void Pointfile_Delete (void)
 	remove(name);
 }
 
+// move camera to the current point, looking at the next one
+static void Pointfile_MoveCamera (void)
+{
+	const idVec3 cameraOrigin = s_pointvecs[s_check_point];
+
+	g_pParentWnd->GetCamera().SetOrigin(cameraOrigin);
+	g_pParentWnd->GetXYWnd()->GetOrigin() = cameraOrigin;
+
+	const idVec3 dir = (s_pointvecs[s_check_point+1] - cameraOrigin).Normalized();
+
+	const float yaw = atan2 (dir[1], dir[0])*180/3.14159;
+	const float pitch = asin (dir[2])*180/3.14159;
+	g_pParentWnd->GetCamera().SetAngles(idAngles(pitch, yaw, 0));
+
+	Sys_UpdateWindows (W_ALL);
+}
+
 // advance camera to next point
 void Pointfile_Next (void)
 {
@@ -57,16 +74,7 @@ void Pointfile_Next (void)
 		return;
 	}
 	s_check_point++;
-  g_pParentWnd->GetCamera()->Camera().origin = s_pointvecs[s_check_point];
-  g_pParentWnd->GetXYWnd()->GetOrigin() = s_pointvecs[s_check_point];
-
-  idVec3 dir = s_pointvecs[s_check_point+1] - g_pParentWnd->GetCamera()->Camera().origin;
-	dir.Normalize();
-
-	g_pParentWnd->GetCamera()->Camera().angles[1] = atan2 (dir[1], dir[0])*180/3.14159;
-	g_pParentWnd->GetCamera()->Camera().angles[0] = asin (dir[2])*180/3.14159;
-
-	Sys_UpdateWindows (W_ALL);
+	Pointfile_MoveCamera();
 }
 
 // advance camera to previous point
@@ -78,16 +86,7 @@ void Pointfile_Prev (void)
 		return;
 	}
 	s_check_point--;
-  g_pParentWnd->GetCamera()->Camera().origin = s_pointvecs[s_check_point];
-  g_pParentWnd->GetXYWnd()->GetOrigin() = s_pointvecs[s_check_point];
-
-  idVec3 dir = s_pointvecs[s_check_point+1] - g_pParentWnd->GetCamera()->Camera().origin;
-	dir.Normalize();
-
-	g_pParentWnd->GetCamera()->Camera().angles[1] = atan2 (dir[1], dir[0])*180/3.14159;
-	g_pParentWnd->GetCamera()->Camera().angles[0] = asin (dir[2])*180/3.14159;
-
-	Sys_UpdateWindows (W_ALL);
+	Pointfile_MoveCamera();
 }
 
 void Pointfile_Check (void)

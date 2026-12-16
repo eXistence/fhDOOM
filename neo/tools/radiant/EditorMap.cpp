@@ -404,7 +404,6 @@ entity_t *EntityFromMapEntity(idMapEntity *mapent, CWaitDlg *dlg) {
  =======================================================================================================================
  */
 void Map_LoadFile(const char *filename) {
-	entity_t *ent;
 	CWaitDlg dlg;
 	idStr fileStr, status;
 	idMapFile mapfile;
@@ -456,7 +455,7 @@ void Map_LoadFile(const char *filename) {
 					world_entity = EntityFromMapEntity(mapent, &dlg);
 					world_entity->PostParse(&active_brushes);
 				} else {
-					ent = EntityFromMapEntity(mapent, &dlg);
+					entity_t *ent = EntityFromMapEntity(mapent, &dlg);
 					ent->PostParse(&active_brushes);
 					ent->Name(true);
 					// add the entity to the end of the entity list
@@ -490,20 +489,17 @@ void Map_LoadFile(const char *filename) {
 	Map_BuildBrushData();
 
 	// move the view to a start position
-	ent = AngledEntity();
+	idVec3 cameraOrigin = vec3_origin;
+	float cameraYaw = 0;
 
-	g_pParentWnd->GetCamera()->Camera().angles[PITCH] = 0;
+	if (entity_t *ent = AngledEntity()) {
+		ent->GetVectorForKey("origin", cameraOrigin);
+		cameraYaw = ent->FloatForKey("angle");
+	}
 
-	if (ent) {
-		ent->GetVectorForKey("origin", g_pParentWnd->GetCamera()->Camera().origin);
-		ent->GetVectorForKey("origin", g_pParentWnd->GetXYWnd()->GetOrigin());
-		g_pParentWnd->GetCamera()->Camera().angles[YAW] = ent->FloatForKey("angle");
-	}
-	else {
-		g_pParentWnd->GetCamera()->Camera().angles[YAW] = 0;
-		g_pParentWnd->GetCamera()->Camera().origin = vec3_origin;
-		g_pParentWnd->GetXYWnd()->GetOrigin() = vec3_origin;
-	}
+	g_pParentWnd->GetCamera().SetAngles(idAngles(0, cameraYaw, 0));
+	g_pParentWnd->GetCamera().SetOrigin(cameraOrigin);
+	g_pParentWnd->GetXYWnd()->GetOrigin() = cameraOrigin;
 
 	Map_RegionOff();
 
@@ -516,8 +512,8 @@ void Map_LoadFile(const char *filename) {
 
 	Texture_ShowInuse();
 
-	if (g_pParentWnd->GetCamera()->GetRenderMode()) {
-		g_pParentWnd->GetCamera()->BuildRendererState();
+	if (g_pParentWnd->GetCameraWindow()->GetRenderMode()) {
+		g_pParentWnd->GetCameraWindow()->BuildRendererState();
 	}
 
 	Sys_EndWait();
@@ -685,10 +681,10 @@ bool Map_SaveFile(const char *filename, bool use_region, bool autosave) {
 	if ( use_region ) {
 		idStr buf;
 		sprintf( buf, "{\n\"classname\"    \"info_player_start\"\n\"origin\"\t \"%i %i %i\"\n\"angle\"\t \"%i\"\n}\n",
-					(int)g_pParentWnd->GetCamera()->Camera().origin[0],
-					(int)g_pParentWnd->GetCamera()->Camera().origin[1],
-					(int)g_pParentWnd->GetCamera()->Camera().origin[2],
-					(int)g_pParentWnd->GetCamera()->Camera().angles[YAW] );
+					(int)g_pParentWnd->GetCamera().GetOrigin()[0],
+					(int)g_pParentWnd->GetCamera().GetOrigin()[1],
+					(int)g_pParentWnd->GetCamera().GetOrigin()[2],
+					(int)g_pParentWnd->GetCamera().GetAngles()[YAW] );
 		idLexer src( LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 		src.LoadMemory( buf, buf.Length(), "regionbuf" );
 		idMapEntity *playerstart = idMapEntity::Parse( src );
@@ -773,10 +769,8 @@ void Map_New(void) {
 	world_entity->SetKeyValue("classname", "worldspawn");
 	world_entity->eclass = Eclass_ForName("worldspawn", true);
 
-	g_pParentWnd->GetCamera()->Camera().angles[YAW] = 0;
-	g_pParentWnd->GetCamera()->Camera().angles[PITCH] = 0;
-	g_pParentWnd->GetCamera()->Camera().origin = vec3_origin;
-	g_pParentWnd->GetCamera()->Camera().origin[2] = 48;
+	g_pParentWnd->GetCamera().SetAngles(idAngles(0, 0, 0));
+	g_pParentWnd->GetCamera().SetOrigin(0, 0, 48);
 	g_pParentWnd->GetXYWnd()->GetOrigin() = vec3_origin;
 
 	Map_RestoreBetween();

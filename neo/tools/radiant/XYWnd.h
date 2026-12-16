@@ -219,6 +219,8 @@ protected:
   void DrawOrigin(const idVec3& position, float originX, float originY, const char* axisX, const char* axisY, const idVec3& color);
   void DrawDimension(const idVec3& position, float value, const char* label, const idVec3& color);
 
+	void RotateCamera(idVec3 point);
+
 	void OriginalButtonUp(UINT nFlags, CPoint point);
 	void OriginalButtonDown(UINT nFlags, CPoint point);
   void ProduceSplits(brush_t** pFront, brush_t** pBack);

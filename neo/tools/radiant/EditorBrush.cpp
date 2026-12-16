@@ -52,7 +52,7 @@ DrawRenderModel
 ================
 */
 void DrawRenderModel( idRenderModel *model, const idVec3 &origin, const idMat3 &axis, bool cameraView, const idVec3& color ) {
-  const int nDrawMode = g_pParentWnd->GetCamera()->Camera().draw_mode;
+  const CameraDrawMode nDrawMode = g_pParentWnd->GetCamera().GetDrawMode();
   const idMat4 modelView = idMat4(axis, origin).Transpose();
 
   GL_ModelViewMatrix.Push();
@@ -67,7 +67,7 @@ void DrawRenderModel( idRenderModel *model, const idVec3 &origin, const idMat3 &
 
 			int offset = vertexCache.Bind(surf->geometry->ambientCache);
 
-			if (cameraView && (nDrawMode == cd_texture) && material) {
+			if (cameraView && (nDrawMode == CameraDrawMode::Textures) && material) {
 				GL_UseProgram(defaultProgram);
 				material->GetEditorImage()->Bind(1);
 
@@ -92,7 +92,7 @@ void DrawRenderModel( idRenderModel *model, const idVec3 &origin, const idMat3 &
 		} else {
 			fhImmediateMode im;
 
-			if (cameraView && nDrawMode == cd_texture) {
+			if (cameraView && nDrawMode == CameraDrawMode::Textures) {
 				im.SetTexture(material->GetEditorImage());
 			}
 
@@ -384,7 +384,7 @@ static void Face_SetColor(const brush_t *b, face_t *f) {
 	// set shading for face
 	const float shade = ShadeForNormal( f->plane.Normal() );
 	const idVec3 shadeVec( shade, shade, shade );
-	if (g_pParentWnd->GetCamera()->Camera().draw_mode == cd_texture && (b->owner && !b->owner->eclass->fixedsize)) {
+	if (g_pParentWnd->GetCamera().GetDrawMode() == CameraDrawMode::Textures && (b->owner && !b->owner->eclass->fixedsize)) {
 		f->d_color = shadeVec;
 	} else if ( f && b && b->owner ) {
 		f->d_color = shade * b->owner->eclass->color;
@@ -682,7 +682,7 @@ void Brush_Build(brush_t *b, bool bSnap, bool bMarkMap, bool updateLights) {
 
 	if (bMarkMap) {
 		Sys_MarkMapModified();
-		g_pParentWnd->GetCamera()->MarkWorldDirty();
+		g_pParentWnd->GetCameraWindow()->MarkWorldDirty();
 	}
 }
 
@@ -2782,7 +2782,7 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 	if (!(b->owner->eclass->nShowFlags & ECLASS_LIGHT)) {
 		if (b->modelHandle) {
 			g_bScreenUpdates = false;
-			g_pParentWnd->GetCamera()->BuildEntityRenderState(b->owner, true);
+			g_pParentWnd->GetCameraWindow()->BuildEntityRenderState(b->owner, true);
 			g_bScreenUpdates = true;
 		}
 		return;
@@ -2875,7 +2875,7 @@ static void Brush_UpdateLightPoints(brush_t *b, const idVec3 &offset) {
 	}
 
 	g_bScreenUpdates = false;
-	g_pParentWnd->GetCamera()->BuildEntityRenderState(b->owner, true);
+	g_pParentWnd->GetCameraWindow()->BuildEntityRenderState(b->owner, true);
 	g_bScreenUpdates = true;
 
 }
@@ -3527,9 +3527,9 @@ Brush_DrawModel
 ================
 */
 static void Brush_DrawModel( const brush_t *b, bool camera, bool bSelected ) {
-	int nDrawMode = g_pParentWnd->GetCamera()->Camera().draw_mode;
+	const CameraDrawMode nDrawMode = g_pParentWnd->GetCamera().GetDrawMode();
 
-	if ( camera && g_PrefsDlg.m_nEntityShowState != ENTITY_WIREFRAME && nDrawMode != cd_wire ) {
+	if ( camera && g_PrefsDlg.m_nEntityShowState != ENTITY_WIREFRAME && nDrawMode != CameraDrawMode::Wireframe ) {
 		glPolygonMode( GL_FRONT_AND_BACK, GL_FILL );
 	}
 	else {
@@ -3607,7 +3607,7 @@ static void GLTransformedVertex(float x, float y, float z, idMat3 mat, idVec3 or
 	v *= mat;
 	v += origin;
 
-	idVec3 n = v - g_pParentWnd->GetCamera()->Camera().origin;
+	idVec3 n = v - g_pParentWnd->GetCamera().GetOrigin();
 	float max = n.Length() / maxDist;
 	if (color.x) {
 		color.x = max;
@@ -3680,8 +3680,9 @@ static void Brush_DrawAxis(const brush_t *b) {
 		idBounds bo;
 		bo.FromTransformedBounds(b->modelHandle->Bounds(), b->owner->origin, b->owner->rotation);
 
-		float dist = (g_pParentWnd->GetCamera()->Camera().origin - bo[0]).Length();
-		float dist2 = (g_pParentWnd->GetCamera()->Camera().origin - bo[1]).Length();
+		const idVec3 cameraOrigin = g_pParentWnd->GetCamera().GetOrigin();
+		float dist = (cameraOrigin - bo[0]).Length();
+		float dist2 = (cameraOrigin - bo[1]).Length();
 		if (dist2 > dist) {
 			dist = dist2;
 		}
@@ -3905,8 +3906,6 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 		return;
 	}
 
-	int nDrawMode = g_pParentWnd->GetCamera()->Camera().draw_mode;
-
 	if (!(g_qeglobals.d_savedinfo.exclude & EXCLUDE_ANGLES) && (b->owner->eclass->nShowFlags & ECLASS_ANGLE)) {
 		Brush_DrawFacingAngle(b, b->owner, false, idVec4(1,1,1,1));
 	}
@@ -4002,8 +4001,9 @@ void Brush_Draw(const brush_t *b, bool bSelected) {
 			glDisable(GL_BLEND);
 		}
 #else
+    const CameraDrawMode nDrawMode = g_pParentWnd->GetCamera().GetDrawMode();
     const idMaterial* material = nullptr;
-    if (nDrawMode == cd_texture && face->material) {
+    if (nDrawMode == CameraDrawMode::Textures && face->material) {
       material = face->material;
     }
 

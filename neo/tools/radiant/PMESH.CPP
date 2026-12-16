@@ -2490,7 +2490,7 @@ void DrawPatchMeshSolid(patchMesh_t *pm, const idVec4& color) {
   }
 
 /*
-  int		nDrawMode = g_pParentWnd->GetCamera()->Camera().draw_mode;
+  const CameraDrawMode nDrawMode = g_pParentWnd->GetCamera().GetDrawMode();
 
   //FIXME: finish consolidating all the patch crap
   idSurface_Patch	cp(pm->width * 6, pm->height * 6);
@@ -2558,13 +2558,13 @@ Patch_DrawCam
 */
 void Patch_DrawCam( patchMesh_t *pm, bool selected ) {
 
-	camera_draw_mode nDrawMode = g_pParentWnd->GetCamera()->Camera().draw_mode;
+	const CameraDrawMode nDrawMode = g_pParentWnd->GetCamera().GetDrawMode();
 
   idVec3 color = g_qeglobals.d_savedinfo.colors[COLOR_BRUSHES];
   if(selected)
     color = g_qeglobals.d_savedinfo.colors[COLOR_SELBRUSHES];
 
-	if ( g_bPatchWireFrame || nDrawMode == cd_wire ) {
+	if ( g_bPatchWireFrame || nDrawMode == CameraDrawMode::Wireframe ) {
 		glDisable(GL_CULL_FACE);
 		globalImages->BindNull();
 		DrawPatchMeshWireframe(pm, color);
@@ -2574,40 +2574,11 @@ void Patch_DrawCam( patchMesh_t *pm, bool selected ) {
 		glCullFace(GL_FRONT);
 
     const idMaterial* material = nullptr;
-		if ( nDrawMode == cd_texture ) {
+		if ( nDrawMode == CameraDrawMode::Textures ) {
       material = pm->material;
 		}
-    /*
-		if ( !pm->bSelected && pm->material->GetEditorAlpha() != 1.0f ) {
-			glEnable(GL_BLEND);
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		}
-		}*/
 
 		DrawPatchMeshSolid(pm, true, material);
-
-    if(selected) {
-      //glEnable(GL_BLEND);
-      //DrawPatchMeshSolid(pm, idVec4(color.x, color.y, color.z, 0.25));
-      //DrawPatchMeshSolid(pm, true, material);
-      //glDisable(GL_BLEND);
-      //DrawPatchMeshWireframe(pm, idVec3(1,1,1));
-      //DrawPatchMeshHandles(pm);
-    }
-
-    /*
-		if ( !pm->bSelected && pm->material->GetEditorAlpha() != 1.0f ) {
-			glDisable(GL_BLEND);
-		}
-
-    if(pm->bSelected) {
-      glEnable(GL_BLEND);
-      DrawPatchMeshSolid(pm, idVec4(color.x, color.y, color.z, 0.25) );
-      glDisable(GL_BLEND);
-      DrawPatchMeshWireframe(pm, true, color);
-      DrawPatchMeshHandles(pm);
-    }
-    */
 	}
 }
 
