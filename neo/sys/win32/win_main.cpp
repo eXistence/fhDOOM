@@ -208,11 +208,11 @@ void Sys_TriggerEvent( int index ) {
 #ifdef DEBUG
 
 
-static unsigned int debug_total_alloc = 0;
+static size_t debug_total_alloc = 0;
 static unsigned int debug_total_alloc_count = 0;
-static unsigned int debug_current_alloc = 0;
+static size_t debug_current_alloc = 0;
 static unsigned int debug_current_alloc_count = 0;
-static unsigned int debug_frame_alloc = 0;
+static size_t debug_frame_alloc = 0;
 static unsigned int debug_frame_alloc_count = 0;
 
 idCVar sys_showMallocs( "sys_showMallocs", "0", CVAR_SYSTEM, "" );
@@ -295,8 +295,8 @@ Sys_DebugMemory_f
 ==================
 */
 void Sys_DebugMemory_f( void ) {
-  	common->Printf( "Total allocation %8dk in %d blocks\n", debug_total_alloc / 1024, debug_total_alloc_count );
-  	common->Printf( "Current allocation %8dk in %d blocks\n", debug_current_alloc / 1024, debug_current_alloc_count );
+  	common->Printf( "Total allocation %8zuk in %d blocks\n", debug_total_alloc / 1024, debug_total_alloc_count );
+  	common->Printf( "Current allocation %8zuk in %d blocks\n", debug_current_alloc / 1024, debug_current_alloc_count );
 }
 
 /*
@@ -306,7 +306,7 @@ Sys_MemFrame
 */
 void Sys_MemFrame( void ) {
 	if( sys_showMallocs.GetInteger() ) {
-		common->Printf("Frame: %8dk in %5d blocks\n", debug_frame_alloc / 1024, debug_frame_alloc_count );
+		common->Printf("Frame: %8zuk in %5d blocks\n", debug_frame_alloc / 1024, debug_frame_alloc_count );
 	}
 
 	debug_frame_alloc = 0;

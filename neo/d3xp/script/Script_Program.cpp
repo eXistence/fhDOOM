@@ -1732,11 +1732,11 @@ called after all files are compiled to report memory usage.
 ==============
 */
 void idProgram::CompileStats( void ) {
-	int	memused;
-	int	memallocated;
-	int	numdefs;
-	int	stringspace;
-	int funcMem;
+	size_t	memused;
+	size_t	memallocated;
+	int		numdefs;
+	size_t	stringspace;
+	size_t	funcMem;
 	int	i;
 
 	gameLocal.Printf( "---------- Compile stats ----------\n" );
@@ -1770,13 +1770,13 @@ void idProgram::CompileStats( void ) {
 	memused += sizeof( variables );
 
 	gameLocal.Printf( "\nMemory usage:\n" );
-	gameLocal.Printf( "     Strings: %d, %d bytes\n", fileList.Num(), stringspace );
+	gameLocal.Printf( "     Strings: %d, %zu bytes\n", fileList.Num(), stringspace );
 	gameLocal.Printf( "  Statements: %d, %zd bytes\n", statements.Num(), statements.MemoryUsed() );
-	gameLocal.Printf( "   Functions: %d, %d bytes\n", functions.Num(), funcMem );
+	gameLocal.Printf( "   Functions: %d, %zu bytes\n", functions.Num(), funcMem );
 	gameLocal.Printf( "   Variables: %d bytes\n", numVariables );
-	gameLocal.Printf( "    Mem used: %d bytes\n", memused );
+	gameLocal.Printf( "    Mem used: %zu bytes\n", memused );
 	gameLocal.Printf( " Static data: %zd bytes\n", sizeof( idProgram ) );
-	gameLocal.Printf( "   Allocated: %d bytes\n", memallocated );
+	gameLocal.Printf( "   Allocated: %zu bytes\n", memallocated );
 	gameLocal.Printf( " Thread size: %zd bytes\n\n", sizeof( idThread ) );
 }
 
