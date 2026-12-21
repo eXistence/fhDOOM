@@ -55,3 +55,4 @@ IF(UNIX)
 ENDIF()  
 
 set_cpu_arch(curl)
+disable_warnings(curl)

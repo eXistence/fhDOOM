@@ -109,3 +109,12 @@ MACRO(set_cpu_arch target)
     ENDIF()
   ENDIF()
 ENDMACRO(set_cpu_arch)
+
+# third-party code is compiled without warnings, we don't fix them there
+MACRO(disable_warnings target)
+  IF(MSVC)
+    target_compile_options(${target} PRIVATE /W0)
+  ELSE()
+    target_compile_options(${target} PRIVATE -w)
+  ENDIF()
+ENDMACRO(disable_warnings)
