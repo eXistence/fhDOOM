@@ -135,6 +135,7 @@ static const unsigned char s_scantokey_german[256] = {
 	0,          0,      0,         0,          0,      0,           0,        0      // 7
 };
 
+// keys outside of ASCII are given as Latin-1 codes
 static const unsigned char s_scantokey_french[256] = {
 //  0            1       2          3          4       5            6         7
 //  8            9       A          B          C       D            E         F
@@ -143,7 +144,7 @@ static const unsigned char s_scantokey_french[256] = {
 	'a',        'z',    'e',       'r',        't',    'y',         'u',      'i',
 	'o',        'p',    '^',       '$',        K_ENTER,K_CTRL,      'q',      's',      // 1
 	'd',        'f',    'g',       'h',        'j',    'k',         'l',      'm',
-	'ù',        '`',    K_SHIFT,   '*',        'w',    'x',         'c',      'v',      // 2
+	0xf9,       '`',    K_SHIFT,   '*',        'w',    'x',         'c',      'v',      // 2
 	'b',        'n',    ',',       ';',        ':',    '!',         K_SHIFT,  K_KP_STAR,
 	K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 	K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -155,12 +156,12 @@ static const unsigned char s_scantokey_french[256] = {
 	0,          0,      0,         0,          0,      0,           0,        0,
 	0,          0,      0,         0,          0,      0,           0,        0,      // 7
 // shifted
-	0,           27,    '&',       'é',        '\"',    '\'',         '(',      '-',
-	'è',        '_',    'ç',       'à',        '°',    '+',         K_BACKSPACE, 9, // 0
+	0,           27,    '&',       0xe9,       '\"',    '\'',         '(',      '-',
+	0xe8,       '_',    0xe7,      0xe0,       0xb0,   '+',         K_BACKSPACE, 9, // 0
 	'a',        'z',    'e',       'r',        't',    'y',         'u',      'i',
 	'o',        'p',    '^',       '$',        K_ENTER,K_CTRL,      'q',      's',      // 1
 	'd',        'f',    'g',       'h',        'j',    'k',         'l',      'm',
-	'ù',        0,    K_SHIFT,   '*',        'w',    'x',         'c',      'v',      // 2
+	0xf9,       0,    K_SHIFT,   '*',        'w',    'x',         'c',      'v',      // 2
 	'b',        'n',    ',',       ';',        ':',    '!',         K_SHIFT,  K_KP_STAR,
 	K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 	K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -177,11 +178,11 @@ static const unsigned char s_scantokey_spanish[256] = {
 //  0            1       2          3          4       5            6         7
 //  8            9       A          B          C       D            E         F
 	0,           27,    '1',       '2',        '3',    '4',         '5',      '6',
-	'7',        '8',    '9',       '0',        '\'',   '¡',         K_BACKSPACE, 9,  // 0
+	'7',        '8',    '9',       '0',        '\'',   0xa1,        K_BACKSPACE, 9,  // 0
 	'q',        'w',    'e',       'r',        't',    'y',         'u',      'i',
 	'o',        'p',    '`',       '+',        K_ENTER,K_CTRL,      'a',      's',   // 1
-	'd',        'f',    'g',       'h',        'j',    'k',         'l',      'ñ',
-	'´',        'º',    K_SHIFT,   'ç',        'z',    'x',         'c',      'v',   // 2
+	'd',        'f',    'g',       'h',        'j',    'k',         'l',      0xf1,
+	0xb4,       0xba,   K_SHIFT,   0xe7,       'z',    'x',         'c',      'v',   // 2
 	'b',        'n',    'm',       ',',        '.',    '-',         K_SHIFT,  K_KP_STAR,
 	K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 	K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -193,12 +194,12 @@ static const unsigned char s_scantokey_spanish[256] = {
 	0,          0,      0,         0,          0,      0,           0,        0,
 	0,          0,      0,         0,          0,      0,           0,        0,      // 7
 // shifted
-	0,           27,    '!',       '\"',        '·',    '$',         '%',      '&',
-	'/',        '(',    ')',       '=',        '?',   '¿',         K_BACKSPACE, 9,  // 0
+	0,           27,    '!',       '\"',        0xb7,   '$',         '%',      '&',
+	'/',        '(',    ')',       '=',        '?',   0xbf,        K_BACKSPACE, 9,  // 0
 	'q',        'w',    'e',       'r',        't',    'y',         'u',      'i',
 	'o',        'p',    '^',       '*',        K_ENTER,K_CTRL,      'a',      's',   // 1
-	'd',        'f',    'g',       'h',        'j',    'k',         'l',      'Ñ',
-	'¨',        'ª',    K_SHIFT,   'Ç',        'z',    'x',         'c',      'v',   // 2
+	'd',        'f',    'g',       'h',        'j',    'k',         'l',      0xd1,
+	0xa8,       0xaa,   K_SHIFT,   0xc7,       'z',    'x',         'c',      'v',   // 2
 	'b',        'n',    'm',       ',',        '.',    '-',         K_SHIFT,  K_KP_STAR,
 	K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 	K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -215,11 +216,11 @@ static const unsigned char s_scantokey_italian[256] = {
 //  0            1       2          3          4       5            6         7
 //  8            9       A          B          C       D            E         F
 		0,           27,    '1',       '2',        '3',    '4',         '5',      '6',
-		'7',        '8',    '9',       '0',        '\'',   'ì',         K_BACKSPACE, 9,  // 0
+		'7',        '8',    '9',       '0',        '\'',   0xec,        K_BACKSPACE, 9,  // 0
 		'q',        'w',    'e',       'r',        't',    'y',         'u',      'i',
-		'o',        'p',    'è',       '+',        K_ENTER,K_CTRL,      'a',      's',   // 1
-		'd',        'f',    'g',       'h',        'j',    'k',         'l',      'ò',
-		'à',        '\\',    K_SHIFT,   'ù',        'z',    'x',         'c',      'v',   // 2
+		'o',        'p',    0xe8,      '+',        K_ENTER,K_CTRL,      'a',      's',   // 1
+		'd',        'f',    'g',       'h',        'j',    'k',         'l',      0xf2,
+		0xe0,       '\\',    K_SHIFT,   0xf9,       'z',    'x',         'c',      'v',   // 2
 		'b',        'n',    'm',       ',',        '.',    '-',         K_SHIFT,  K_KP_STAR,
 		K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 		K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -231,12 +232,12 @@ static const unsigned char s_scantokey_italian[256] = {
 		0,          0,      0,         0,          0,      0,           0,        0,
 		0,          0,      0,         0,          0,      0,           0,        0,      // 7
 // shifted
-		0,           27,    '!',       '\"',        '£',    '$',         '%',      '&',
+		0,           27,    '!',       '\"',        0xa3,   '$',         '%',      '&',
 		'/',        '(',    ')',       '=',        '?',   '^',         K_BACKSPACE, 9,  // 0
 		'q',        'w',    'e',       'r',        't',    'y',         'u',      'i',
-		'o',        'p',    'é',       '*',        K_ENTER,K_CTRL,      'a',      's',   // 1
-		'd',        'f',    'g',       'h',        'j',    'k',         'l',      'ç',
-		'°',        '|',    K_SHIFT,   '§',        'z',    'x',         'c',      'v',   // 2
+		'o',        'p',    0xe9,      '*',        K_ENTER,K_CTRL,      'a',      's',   // 1
+		'd',        'f',    'g',       'h',        'j',    'k',         'l',      0xe7,
+		0xb0,       '|',    K_SHIFT,   0xa7,       'z',    'x',         'c',      'v',   // 2
 		'b',        'n',    'm',       ',',        '.',    '-',         K_SHIFT,  K_KP_STAR,
 		K_ALT,      ' ',    K_CAPSLOCK,K_F1,       K_F2,   K_F3,        K_F4,     K_F5,  // 3
 		K_F6,       K_F7,   K_F8,      K_F9,       K_F10,  K_PAUSE,     K_SCROLL, K_HOME,
@@ -957,15 +958,15 @@ void Sys_QueMouseEvents( int dwElements ) {
 			Sys_QueEvent( polled_didod[i].dwTimeStamp, SE_KEY, K_MOUSE1 + ( polled_didod[i].dwOfs - DIMOFS_BUTTON0 ), value, 0, NULL );
 		} else {
 			switch (polled_didod[i].dwOfs) {
-			case DIMOFS_X:
+			case offsetof( DIMOUSESTATE, lX ):
 				value = polled_didod[i].dwData;
 				Sys_QueEvent( polled_didod[i].dwTimeStamp, SE_MOUSE, value, 0, 0, NULL );
 				break;
-			case DIMOFS_Y:
+			case offsetof( DIMOUSESTATE, lY ):
 				value = polled_didod[i].dwData;
 				Sys_QueEvent( polled_didod[i].dwTimeStamp, SE_MOUSE, 0, value, 0, NULL );
 				break;
-			case DIMOFS_Z:
+			case offsetof( DIMOUSESTATE, lZ ):
 				value = ( (int) polled_didod[i].dwData ) / WHEEL_DELTA;
 				int key = value < 0 ? K_MWHEELDOWN : K_MWHEELUP;
 				value = abs( value );
@@ -1019,15 +1020,15 @@ int Sys_ReturnMouseInputEvent( const int n, int &action, int &value ) {
 	}
 
 	switch( diaction ) {
-		case DIMOFS_X:
+		case offsetof( DIMOUSESTATE, lX ):
 			value = polled_didod[n].dwData;
 			action = M_DELTAX;
 			return 1;
-		case DIMOFS_Y:
+		case offsetof( DIMOUSESTATE, lY ):
 			value = polled_didod[n].dwData;
 			action = M_DELTAY;
 			return 1;
-		case DIMOFS_Z:
+		case offsetof( DIMOUSESTATE, lZ ):
 			// mouse wheel actions are impulses, without a specific up / down
 			value = ( (int) polled_didod[n].dwData ) / WHEEL_DELTA;
 			action = M_DELTAZ;

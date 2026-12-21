@@ -563,8 +563,10 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName, c
 
 	// if this is a pointer
 	isPointer = 0;
+	// 0xcd in every byte of a pointer, the MSVC debug heap's pattern for uninitialized memory
+	const uintptr_t uninitializedPattern = UINTPTR_MAX / 0xff * 0xcd;
 	for ( i = typeString.Length(); i > 0 && typeString[i - 1] == '*'; i -= 2 ) {
-		if ( varPtr == (void *)0xcdcdcdcd || ( varPtr != NULL && *((unsigned long *)varPtr) == 0xcdcdcdcd ) ) {
+		if ( (uintptr_t)varPtr == uninitializedPattern || ( varPtr != NULL && *((uintptr_t *)varPtr) == uninitializedPattern ) ) {
 			common->Warning( "%s%s::%s%s references uninitialized memory", prefix, scope, varName, "" );
 			return typeSize;
 		}

@@ -72,7 +72,7 @@ void CDialogPDAEditor::DoDataExchange(CDataExchange* pDX)
 	DDX_Text( pDX, IDC_EDIT_SECURITY, security );
 	DDX_Text( pDX, IDC_EDIT_IDNUM, idnum );
 
-	DDX_Control( pDX, IDC_BUTTON_SAVE, saveButton );
+	DDX_Control( pDX, IDC_BUTTON_PDA_SAVE, saveButton );
 	//}}AFX_DATA_MAP
 }
 
@@ -80,7 +80,7 @@ void CDialogPDAEditor::DoDataExchange(CDataExchange* pDX)
 BEGIN_MESSAGE_MAP(CDialogPDAEditor, CDialog)
 	//{{AFX_MSG_MAP(CDialogPDAEditor)
 	ON_LBN_SELCHANGE( IDC_LIST_PDAS, OnSelChangePDA )
-	ON_BN_CLICKED( IDC_BUTTON_SAVE, OnBtnClickedSave )
+	ON_BN_CLICKED( IDC_BUTTON_PDA_SAVE, OnBtnClickedSave )
 	ON_BN_CLICKED( IDC_BUTTON_RANDOMID, OnBtnClickedRandom )
 	ON_BN_CLICKED( IDC_BUTTON_PDA_ADD, OnBtnClickedPDAAdd )
 	ON_BN_CLICKED( IDC_BUTTON_PDA_DEL, OnBtnClickedPDADel )
@@ -324,7 +324,7 @@ class CDialogPDAAdd : public CDialog
 public:
 	CDialogPDAAdd() : CDialog(IDD_DIALOG_PDA_ADD) {}
 	CString name;
-	void OnOK() { GetDlgItemText( IDC_EDIT1, name ); CDialog::OnOK(); }
+	void OnOK() { GetDlgItemText( IDC_EDIT_PDA_NAME, name ); CDialog::OnOK(); }
 };
 
 void CDialogPDAEditor::OnBtnClickedPDAAdd()

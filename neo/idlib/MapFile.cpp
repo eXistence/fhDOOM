@@ -274,7 +274,6 @@ idMapBrush::Parse
 =================
 */
 idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newFormat, float version ) {
-	int i;
 	idVec3 planepts[3];
 	idToken token;	
 	idDict epairs;
