@@ -175,7 +175,7 @@ Net_ExtractPort
 static bool Net_ExtractPort( const char *src, char *buf, int bufsize, int *port ) {
 	char *p;
 	strncpy( buf, src, bufsize );
-	p = buf; p += Min( bufsize - 1, (int)strlen( src ) ); *p = '\0';
+	p = buf; p += Min( bufsize - 1, idStr::Length( src ) ); *p = '\0';
 	p = strchr( buf, ':' );
 	if ( !p ) {
 		return false;
@@ -404,8 +404,8 @@ void NET_OpenSocks( int port ) {
 		int		plen;
 
 		// build the request
-		ulen = strlen( net_socksUsername.GetString() );
-		plen = strlen( net_socksPassword.GetString() );
+		ulen = idStr::Length( net_socksUsername.GetString() );
+		plen = idStr::Length( net_socksPassword.GetString() );
 
 		buf[0] = 1;		// username/password authentication version
 		buf[1] = ulen;

@@ -134,7 +134,7 @@ void StripFilename (char *path)
 {
 	int             length;
 
-	length = strlen(path)-1;
+	length = idStr::Length(path)-1;
 	while (length > 0 && path[length] != PATHSEPERATOR) {
 		length--;
 	}
@@ -150,7 +150,7 @@ void StripExtension (char *path)
 {
 	int             length;
 
-	length = strlen(path)-1;
+	length = idStr::Length(path)-1;
 	while (length > 0 && path[length] != '.')
 	{
 		length--;

@@ -649,7 +649,7 @@ void fhLightEditor::LoadMaterials() {
 		const idMaterial *mat = declManager->MaterialByIndex( i, false );
 		idStr str = mat->GetName();
 		str.ToLower();
-		if (str.Icmpn( "lights/", strlen( "lights/" ) ) == 0 || str.Icmpn( "fogs/", strlen( "fogs/" ) ) == 0) {
+		if (str.Icmpn( "lights/", idStr::Length( "lights/" ) ) == 0 || str.Icmpn( "fogs/", idStr::Length( "fogs/" ) ) == 0) {
 			m_material->addItem(str.c_str());
 		}
 	}

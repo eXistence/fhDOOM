@@ -176,11 +176,11 @@ const char *Sys_DefaultBasePath(void) {
   const char* base = "/base";
   const char seperator = '/';
 #endif
-  const int base_len = strlen(base);
+  const int base_len = idStr::Length(base);
 
   strcpy(path, Sys_Cwd());
 
-  for (int i = strlen(path); i >= 0; --i) {
+  for (int i = idStr::Length(path); i >= 0; --i) {
     if (path[i] == seperator || path[i] == '\0') {
 
       strcpy(&path[i], base);

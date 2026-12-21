@@ -114,6 +114,7 @@ If you have questions concerning this license or the applicable additional terms
 #include <cmath>
 #include <stddef.h>
 #include <stdint.h>
+#include <limits.h>
 #include <algorithm>
 
 //-----------------------------------------------------

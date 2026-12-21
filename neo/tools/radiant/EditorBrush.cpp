@@ -588,10 +588,10 @@ void DrawBrushEntityName(brush_t *b, const idVec3& color) {
 
 	if (g_qeglobals.d_savedinfo.show_names && scale >= 1.0f) {
 		name = b->owner->ValueForKey("name");
-		int nameLen = strlen(name);
+		int nameLen = idStr::Length(name);
 		if ( nameLen == 0 ) {
 			name = b->owner->ValueForKey("classname");
-			nameLen = strlen(name);
+			nameLen = idStr::Length(name);
 		}
 		if ( nameLen > 0 ) {
 			idVec3 origin = b->owner->origin;

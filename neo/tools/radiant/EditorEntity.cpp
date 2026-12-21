@@ -471,7 +471,7 @@ void entity_t::UpdateCurveData() {
 idCurve<idVec3>* entity_t::MakeCurve() {
 	const idKeyValue *kv = this->epairs.MatchPrefix( CURVE_TAG );
 	if ( kv ) {
-		idStr str = kv->GetKey().Right( kv->GetKey().Length() - strlen( CURVE_TAG ) );
+		idStr str = kv->GetKey().Right( kv->GetKey().Length() - idStr::Length( CURVE_TAG ) );
 		if ( str.Icmp( "CatmullRomSpline" ) == 0 ) {
 			return new idCurve_CatmullRomSpline<idVec3>();
 		} else if ( str.Icmp( "Nurbs" ) == 0 ) {
@@ -537,7 +537,7 @@ void entity_t::PostParse(brush_t *pList) {
 		if (strlen(cp2)) {
 			char buff[1024];
 			strcpy(buff, cp2);
-			int len = strlen(buff);
+			int len = idStr::Length(buff);
 			while ((isdigit(buff[len-1]) || buff[len-1] == '_') && len > 0) {
 				buff[len-1] = '\0';
 				len--;

@@ -39,7 +39,7 @@ FindMatches
 static void FindMatches( const char *s ) {
 	int		i;
 
-	if ( idStr::Icmpn( s, globalAutoComplete.completionString, strlen( globalAutoComplete.completionString ) ) != 0 ) {
+	if ( idStr::Icmpn( s, globalAutoComplete.completionString, idStr::Length( globalAutoComplete.completionString ) ) != 0 ) {
 		return;
 	}
 	globalAutoComplete.matchCount++;
@@ -65,7 +65,7 @@ FindIndexMatch
 */
 static void FindIndexMatch( const char *s ) {
 
-	if ( idStr::Icmpn( s, globalAutoComplete.completionString, strlen( globalAutoComplete.completionString ) ) != 0 ) {
+	if ( idStr::Icmpn( s, globalAutoComplete.completionString, idStr::Length( globalAutoComplete.completionString ) ) != 0 ) {
 		return;
 	}
 
@@ -82,7 +82,7 @@ PrintMatches
 ===============
 */
 static void PrintMatches( const char *s ) {
-	if ( idStr::Icmpn( s, globalAutoComplete.currentMatch, strlen( globalAutoComplete.currentMatch ) ) == 0 ) {
+	if ( idStr::Icmpn( s, globalAutoComplete.currentMatch, idStr::Length( globalAutoComplete.currentMatch ) ) == 0 ) {
 		common->Printf( "    %s\n", s );
 	}
 }
@@ -93,7 +93,7 @@ PrintCvarMatches
 ===============
 */
 static void PrintCvarMatches( const char *s ) {
-	if ( idStr::Icmpn( s, globalAutoComplete.currentMatch, strlen( globalAutoComplete.currentMatch ) ) == 0 ) {
+	if ( idStr::Icmpn( s, globalAutoComplete.currentMatch, idStr::Length( globalAutoComplete.currentMatch ) ) == 0 ) {
 		common->Printf( "    %s" S_COLOR_WHITE " = \"%s\"\n", s, cvarSystem->GetCVarString( s ) );
 	}
 }
@@ -164,7 +164,7 @@ idEditField::ClearAutoComplete
 ===============
 */
 void idEditField::ClearAutoComplete( void ) {
-	if ( autoComplete.length > 0 && autoComplete.length <= (int) strlen( buffer ) ) {
+	if ( autoComplete.length > 0 && autoComplete.length <= idStr::Length( buffer ) ) {
 		buffer[autoComplete.length] = '\0';
 		if ( cursor > autoComplete.length ) {
 			cursor = autoComplete.length;
@@ -236,7 +236,7 @@ void idEditField::AutoComplete( void ) {
 				// no argument matches
 				idStr::Append( buffer, sizeof( buffer ), " " );
 				idStr::Append( buffer, sizeof( buffer ), completionArgString );
-				SetCursor( strlen( buffer ) );
+				SetCursor( idStr::Length( buffer ) );
 				return;
 			}
 		} else {
@@ -249,7 +249,7 @@ void idEditField::AutoComplete( void ) {
 			}
 		}
 
-		autoComplete.length = strlen( buffer );
+		autoComplete.length = idStr::Length( buffer );
 		autoComplete.valid = ( autoComplete.matchCount != 1 );
 		SetCursor( autoComplete.length );
 
@@ -283,8 +283,8 @@ void idEditField::AutoComplete( void ) {
 
 		// and print it
 		idStr::snPrintf( buffer, sizeof( buffer ), autoComplete.currentMatch );
-		if ( autoComplete.length > (int)strlen( buffer ) ) {
-			autoComplete.length = strlen( buffer );
+		if ( autoComplete.length > idStr::Length( buffer ) ) {
+			autoComplete.length = idStr::Length( buffer );
 		}
 		SetCursor( autoComplete.length );
 	}
@@ -308,7 +308,7 @@ void idEditField::CharEvent( int ch ) {
 		return;
 	}
 
-	len = strlen( buffer );
+	len = idStr::Length( buffer );
 
 	if ( ch == 'h' - 'a' + 1 || ch == K_BACKSPACE ) {	// ctrl-h is backspace
 		if ( cursor > 0 ) {
@@ -380,7 +380,7 @@ void idEditField::KeyDownEvent( int key ) {
 		return;
 	}
 
-	len = strlen( buffer );
+	len = idStr::Length( buffer );
 
 	if ( key == K_DEL ) {
 		if ( autoComplete.length ) {
@@ -495,7 +495,7 @@ void idEditField::Paste( void ) {
 	}
 
 	// send as if typed, so insert / overstrike works properly
-	pasteLen = strlen( cbd );
+	pasteLen = idStr::Length( cbd );
 	for ( i = 0; i < pasteLen; i++ ) {
 		CharEvent( cbd[i] );
 	}
@@ -518,7 +518,7 @@ idEditField::SetBuffer
 ===============
 */
 void idEditField::SetBuffer( const char *buf ) {
-	SetBuffer( buf, ::strlen( buf ) );
+	SetBuffer( buf, idStr::Length( buf ) );
 }
 
 /*
@@ -545,7 +545,7 @@ void idEditField::Draw( int x, int y, int width, bool showCursor, const idMateri
 	char	str[MAX_EDIT_LINE];
 
 	drawLen = widthInChars;
-	len = strlen( buffer ) + 1;
+	len = idStr::Length( buffer ) + 1;
 
 	// guarantee that cursor will be visible
 	if ( len <= drawLen ) {

@@ -694,7 +694,7 @@ bool fhImageProgram::ParseImageProgram_r( idLexer &src, bool toRgba, fhImageData
 bool fhImageProgram::LoadImageProgram( const char* program, fhImageData* imageData, ID_TIME_T* timestamp ) {
 
 	idLexer src;
-	src.LoadMemory( program, strlen( program ), program );
+	src.LoadMemory( program, idStr::Length( program ), program );
 	src.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 
 	if (imageData) {

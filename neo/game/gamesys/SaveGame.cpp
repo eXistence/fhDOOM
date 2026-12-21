@@ -231,7 +231,7 @@ idSaveGame::WriteString
 void idSaveGame::WriteString( const char *string ) {
 	int len;
 
-	len = strlen( string );
+	len = idStr::Length( string );
 	WriteInt( len );
     file->Write( string, len );
 }

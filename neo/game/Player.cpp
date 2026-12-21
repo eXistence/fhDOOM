@@ -784,7 +784,7 @@ bool idInventory::Give( idPlayer *owner, const idDict &spawnArgs, const char *st
 				len = end - pos;
 				end++;
 			} else {
-				len = strlen( pos );
+				len = idStr::Length( pos );
 			}
 
 			idStr weaponName( pos, 0, len );

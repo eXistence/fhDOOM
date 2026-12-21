@@ -117,7 +117,7 @@ const char *Sys_Cwd( void ) {
 	_getcwd( cwd, sizeof( cwd ) - 1 );
 	cwd[sizeof( cwd ) - 1] = 0;
 
-  int l = strlen(cwd);
+  int l = idStr::Length(cwd);
 /*
 	int i = idStr::FindText( cwd, CD_BASEDIR, false );
 	if ( i >= 0 ) {

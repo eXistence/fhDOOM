@@ -545,7 +545,7 @@ void WINAPI Select_SetTexture(const char *material_name,brushprimit_texdef_t	*br
 				Brush_SetTexture(b, material_name, brushprimit_texdef);
 				Undo_EndBrush(b);
 			} else if (b->owner->eclass->nShowFlags & ECLASS_LIGHT) {
-				if ( idStr::Cmpn(material_name, "lights/", strlen("lights/")) == 0 ) {
+				if ( idStr::Cmpn(material_name, "lights/", idStr::Length("lights/")) == 0 ) {
 					b->owner->SetKeyValue("texture", material_name);
 					g_Inspectors->UpdateEntitySel(b->owner->eclass);
 					UpdateLightInspector();
@@ -1769,7 +1769,7 @@ void Select_UpdateTextureName(const char *name) {
 				Brush_SetMaterialName(b, name);
 				Undo_EndBrush(b);
 			} else if (b->owner->eclass->nShowFlags & ECLASS_LIGHT) {
-				if ( idStr::Cmpn(name, "lights/", strlen("lights/")) == 0 ) {
+				if ( idStr::Cmpn(name, "lights/", idStr::Length("lights/")) == 0 ) {
 					b->owner->SetKeyValue("texture", name);
 					g_Inspectors->UpdateEntitySel(b->owner->eclass);
 					UpdateLightInspector();

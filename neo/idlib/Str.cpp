@@ -144,7 +144,7 @@ void idStr::operator=( const char *text ) {
 	}
 
 	// text may point into this string, Assign handles the overlap
-	Assign( text, (int)strlen( text ) );
+	Assign( text, idStr::Length( text ) );
 }
 
 /*
@@ -158,7 +158,7 @@ int idStr::FindChar( const char *str, const char c, int start, int end ) {
 	int i;
 
 	if ( end == -1 ) {
-		end = strlen( str ) - 1;
+		end = idStr::Length( str ) - 1;
 	}
 	for ( i = start; i <= end; i++ ) {
 		if ( str[i] == c ) {
@@ -179,9 +179,9 @@ int idStr::FindText( const char *str, const char *text, bool casesensitive, int 
 	int l, i, j;
 
 	if ( end == -1 ) {
-		end = strlen( str );
+		end = idStr::Length( str );
 	}
-	l = end - strlen( text );
+	l = end - idStr::Length( text );
 	for ( i = start; i <= l; i++ ) {
 		if ( casesensitive ) {
 			for ( j = 0; text[j]; j++ ) {
@@ -457,7 +457,7 @@ idStr::StripLeading
 ============
 */
 void idStr::StripLeading( const char *string ) {
-	const int l = (int)strlen( string );
+	const int l = idStr::Length( string );
 	if ( l > 0 ) {
 		while ( !Cmpn( string, l ) ) {
 			char *d = Data();
@@ -474,7 +474,7 @@ idStr::StripLeadingOnce
 ============
 */
 bool idStr::StripLeadingOnce( const char *string ) {
-	const int l = (int)strlen( string );
+	const int l = idStr::Length( string );
 	if ( ( l > 0 ) && !Cmpn( string, l ) ) {
 		char *d = Data();
 		const int curLen = Length();
@@ -509,7 +509,7 @@ idStr::StripLeading
 ============
 */
 void idStr::StripTrailing( const char *string ) {
-	const int l = (int)strlen( string );
+	const int l = idStr::Length( string );
 	if ( l > 0 ) {
 		char *d = Data();
 		int curLen = Length();
@@ -530,7 +530,7 @@ idStr::StripTrailingOnce
 ============
 */
 bool idStr::StripTrailingOnce( const char *string ) {
-	const int l = (int)strlen( string );
+	const int l = idStr::Length( string );
 	const int curLen = Length();
 
 	if ( ( l > 0 ) && ( curLen >= l ) && !Cmpn( string, c_str() + curLen - l, l ) ) {
@@ -548,8 +548,8 @@ idStr::Replace
 */
 void idStr::Replace( const char *old, const char *nw ) {
 	const idStr oldString( c_str() );
-	const int oldLen = (int)strlen( old );
-	const int newLen = (int)strlen( nw );
+	const int oldLen = idStr::Length( old );
+	const int newLen = idStr::Length( nw );
 
 	// Work out how big the new string will be
 	int count = 0;
@@ -815,7 +815,7 @@ idStr::AppendPath
 ====================
 */
 void idStr::AppendPath( const char *text ) {
-	AppendPath(text, strlen(text));
+	AppendPath(text, idStr::Length(text));
 }
 
 /*
@@ -1395,7 +1395,7 @@ idStr::Append
 void idStr::Append( char *dest, int size, const char *src ) {
 	int		l1;
 
-	l1 = strlen( dest );
+	l1 = idStr::Length( dest );
 	if ( l1 >= size ) {
 		idLib::common->Error( "idStr::Append: already overflowed" );
 	}

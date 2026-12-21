@@ -130,7 +130,7 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse)
 	sprintf( temptb, "%s.tb", theRoQ->CurrentFilename());
 
 	onf = 0;
-	len = (int)strlen(tempcb);
+	len = idStr::Length(tempcb);
 	for(x=0;x<len;x++) {
 		if (tempcb[x] == '\n') for(y=x;y<len;y++) if (tempcb[y] == '/') x = y+1;
 		cbFile[onf++] = tempcb[x];

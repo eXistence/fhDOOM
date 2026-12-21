@@ -307,13 +307,13 @@ const fhRenderProgram* R_FindGlslProgram( const char* vertexShaderName, const ch
 	assert( vertexShaderName && vertexShaderName[0] );
 	assert( fragmentShaderName && fragmentShaderName[0] );
 
-	const int vertexShaderNameLen = strlen( vertexShaderName );
-	const int fragmentShaderNameLen = strlen( fragmentShaderName );
+	const int vertexShaderNameLen = idStr::Length( vertexShaderName );
+	const int fragmentShaderNameLen = idStr::Length( fragmentShaderName );
 
 	int i;
 	for (i = 0; i < MAX_GLPROGS; ++i) {
-		const int vsLen = strlen( glslPrograms[i].vertexShader() );
-		const int fsLen = strlen( glslPrograms[i].fragmentShader() );
+		const int vsLen = idStr::Length( glslPrograms[i].vertexShader() );
+		const int fsLen = idStr::Length( glslPrograms[i].fragmentShader() );
 
 		if (!vsLen || !fsLen)
 			break;
@@ -351,8 +351,8 @@ fhRenderProgram::~fhRenderProgram() {
 }
 
 void fhRenderProgram::Load( const char* vs, const char* fs ) {
-	const int vsLen = Min( strlen( vs ), sizeof(vertexShaderName)-1 );
-	const int fsLen = Min( strlen( fs ), sizeof(fragmentShaderName)-1 );
+	const int vsLen = Min<int>( idStr::Length( vs ), sizeof(vertexShaderName)-1 );
+	const int fsLen = Min<int>( idStr::Length( fs ), sizeof(fragmentShaderName)-1 );
 	strncpy( vertexShaderName, vs, vsLen );
 	strncpy( fragmentShaderName, fs, fsLen );
 	vertexShaderName[vsLen] = '\0';

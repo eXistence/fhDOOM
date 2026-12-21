@@ -436,12 +436,12 @@ ID_INLINE idStr::idStr( const idStr &text, int start, int end ) {
 ID_INLINE idStr::idStr( const char *text ) {
 	Init();
 	if ( text ) {
-		Assign( text, (int)strlen( text ) );
+		Assign( text, idStr::Length( text ) );
 	}
 }
 
 ID_INLINE idStr::idStr( const char *text, int start, int end ) {
-	const int textLen = (int)strlen( text );
+	const int textLen = idStr::Length( text );
 
 	Init();
 	if ( end > textLen ) {
@@ -668,12 +668,13 @@ ID_INLINE int idStr::Cmp( const char *text ) const {
 
 ID_INLINE int idStr::Cmpn( const char *text, int n ) const {
 	assert( text );
+	assert( n >= 0 );
 	return idStr::Cmpn( c_str(), text, n );
 }
 
 ID_INLINE int idStr::CmpPrefix( const char *text ) const {
 	assert( text );
-	return idStr::Cmpn( c_str(), text, strlen( text ) );
+	return idStr::Cmpn( c_str(), text, idStr::Length( text ) );
 }
 
 ID_INLINE int idStr::Icmp( const char *text ) const {
@@ -688,7 +689,7 @@ ID_INLINE int idStr::Icmpn( const char *text, int n ) const {
 
 ID_INLINE int idStr::IcmpPrefix( const char *text ) const {
 	assert( text );
-	return idStr::Icmpn( c_str(), text, strlen( text ) );
+	return idStr::Icmpn( c_str(), text, idStr::Length( text ) );
 }
 
 ID_INLINE int idStr::IcmpNoColor( const char *text ) const {
@@ -708,7 +709,7 @@ ID_INLINE int idStr::IcmpnPath( const char *text, int n ) const {
 
 ID_INLINE int idStr::IcmpPrefixPath( const char *text ) const {
 	assert( text );
-	return idStr::IcmpnPath( c_str(), text, strlen( text ) );
+	return idStr::IcmpnPath( c_str(), text, idStr::Length( text ) );
 }
 
 ID_INLINE int idStr::Length( void ) const {
@@ -756,7 +757,7 @@ ID_INLINE void idStr::Append( const idStr &text ) {
 
 ID_INLINE void idStr::Append( const char *text ) {
 	if ( text ) {
-		AppendData( text, (int)strlen( text ) );
+		AppendData( text, idStr::Length( text ) );
 	}
 }
 
@@ -795,7 +796,7 @@ ID_INLINE void idStr::Insert( const char *text, int index ) {
 	}
 
 	const int l = Length();
-	const int textLen = (int)strlen( text );
+	const int textLen = idStr::Length( text );
 
 	if ( index < 0 ) {
 		index = 0;
@@ -845,7 +846,7 @@ ID_INLINE bool idStr::HasUpper( void ) const {
 
 ID_INLINE bool idStr::EndsWith(const char* suffix) const {
 	const int l = Length();
-	int suffixLen = strlen(suffix);
+	const int suffixLen = idStr::Length(suffix);
 	if (l < suffixLen) {
 		return false;
 	}
@@ -854,7 +855,7 @@ ID_INLINE bool idStr::EndsWith(const char* suffix) const {
 }
 
 ID_INLINE bool idStr::StartsWith(const char* prefix) const {
-	int prefixLen = strlen(prefix);
+	const int prefixLen = idStr::Length(prefix);
 	if (Length() < prefixLen) {
 		return false;
 	}
@@ -945,9 +946,9 @@ ID_INLINE bool idStr::CheckExtension( const char *ext ) {
 }
 
 ID_INLINE int idStr::Length( const char *s ) {
-	int i;
-	for ( i = 0; s[i]; i++ ) {}
-	return i;
+	const size_t len = strlen( s );
+	assert( len <= INT_MAX );
+	return static_cast<int>( len );
 }
 
 ID_INLINE char *idStr::ToLower( char *s ) {

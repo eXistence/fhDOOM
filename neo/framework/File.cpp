@@ -546,7 +546,7 @@ int idFile::WriteBool( const bool value ) {
 int idFile::WriteString( const char *value ) {
 	int len;
 
-	len = strlen( value );
+	len = idStr::Length( value );
 	WriteInt( len );
     return Write( value, len );
 }

@@ -59,7 +59,7 @@ namespace {
 
 	template<typename OnNewLine, typename OnChar>
 	void processEntryBuffer(const consoleEntry_t& entry, fhTimestampMode timestampMode, OnNewLine&& onNewLine, OnChar&& onChar) {
-		const int len = ::strlen(entry.buffer);
+		const int len = idStr::Length(entry.buffer);
 
 		char currentColor = idStr::ColorIndex(C_COLOR_CYAN);
 
@@ -71,7 +71,7 @@ namespace {
 
 			char timestamp[32] = { 0 };
 			::sprintf(timestamp, "%02d:%02d:%02d.%03d ", hours, minutes, seconds, milliseconds);
-			const int timeStampLen = ::strlen(timestamp);
+			const int timeStampLen = idStr::Length(timestamp);
 
 			for (int x = 0; x < timeStampLen; ++x) {
 				onChar(fhColoredChar{ timestamp[x], static_cast<char>(idStr::ColorIndex(C_COLOR_GRAY)) });
@@ -79,7 +79,7 @@ namespace {
 		} else if (timestampMode == fhTimestampMode::Milliseconds) {
 			char timestamp[32] = { 0 };
 			::sprintf(timestamp, "%7d ", entry.time);
-			const int timeStampLen = ::strlen(timestamp);
+			const int timeStampLen = idStr::Length(timestamp);
 
 			for (int x = 0; x < timeStampLen; ++x) {
 				onChar(fhColoredChar{ timestamp[x], static_cast<char>(idStr::ColorIndex(C_COLOR_GRAY)) });
@@ -123,7 +123,7 @@ namespace {
 	class fhConsoleLine : public idStaticList<fhColoredChar, 256> {
 	public:
 		void AppendText(char colorIndex, const char* text) {
-			const int len = strlen(text);
+			const int len = idStr::Length(text);
 			for (int i = 0; i < len && Num() < Max(); ++i) {
 				this->Append(fhColoredChar{text[i], colorIndex});
 			}
@@ -377,7 +377,7 @@ static float SCR_DrawFPS( int mode ) {
 			x = 565;
 		}
 
-		w = strlen( s ) * BIGCHAR_WIDTH;
+		w = idStr::Length( s ) * BIGCHAR_WIDTH;
 
 		renderSystem->DrawScaledStringExt( x, idMath::FtoiFast( y ) + 2, s, colorWhite, true, localConsole.charSetShader, 0.55f );
 	}
@@ -1096,7 +1096,7 @@ void idConsoleLocal::DrawInput(float y, float fontScale) {
 	int autoCompleteLength;
 
 	if ( consoleField.GetAutoCompleteLength() != 0 ) {
-		autoCompleteLength = strlen( consoleField.GetBuffer() ) - consoleField.GetAutoCompleteLength();
+		autoCompleteLength = idStr::Length( consoleField.GetBuffer() ) - consoleField.GetAutoCompleteLength();
 
 		if ( autoCompleteLength > 0 ) {
 			renderSystem->SetColor4( .8f, .2f, .2f, .45f );
@@ -1369,7 +1369,7 @@ void idConsoleLocal::SaveHistory(const char* fileName) {
 		auto& line = history[i];
 
 		const char* text = line.GetBuffer();
-		const int len = text ? strlen(text) : 0;
+		const int len = text ? idStr::Length(text) : 0;
 		if (len > 0) {
 			f->Write(text, len);
 			f->Write("\n", 1);

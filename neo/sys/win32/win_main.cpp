@@ -819,7 +819,7 @@ void Sys_GenerateEvents( void ) {
 		char	*b;
 		int		len;
 
-		len = strlen( s ) + 1;
+		len = idStr::Length( s ) + 1;
 		b = (char *)Mem_Alloc( len );
 		strcpy( b, s );
 		Sys_QueEvent( 0, SE_CONSOLE, 0, 0, len, b );

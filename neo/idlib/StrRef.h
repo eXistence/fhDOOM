@@ -99,7 +99,7 @@ inline fhStrRef::fhStrRef()
 
 inline fhStrRef::fhStrRef( const char* s )
 : s( s )
-, length( !s ? 0 : static_cast<int>(strlen( s )) ) {
+, length( !s ? 0 : idStr::Length( s ) ) {
 }
 
 inline fhStrRef::fhStrRef( const char* s, int size )

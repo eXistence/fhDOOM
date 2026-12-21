@@ -908,7 +908,7 @@ void CMainFrame::ShowMenuItemKeyBindings(CMenu *pMenu) {
 		MenuItemInfo.fMask = MIIM_TYPE;
 		MenuItemInfo.fType = MFT_STRING;
 		MenuItemInfo.dwTypeData = key;
-		MenuItemInfo.cch = strlen(key);
+		MenuItemInfo.cch = idStr::Length(key);
 		SetMenuItemInfo(pMenu->m_hMenu, g_Commands[i].m_nCommand, FALSE, &MenuItemInfo);
 	}
 }
@@ -1103,7 +1103,7 @@ void FindReplace(CString& strContents, const char* pTag, const char* pValue) {
 	if (strcmp(pTag, pValue) == 0)
 		return;
 	for (int nPos = strContents.Find(pTag); nPos >= 0; nPos = strContents.Find(pTag)) {
-		int nRightLen = strContents.GetLength() - strlen(pTag) - nPos;
+		int nRightLen = strContents.GetLength() - idStr::Length(pTag) - nPos;
 		CString strLeft = strContents.Left(nPos);
 		CString strRight = strContents.Right(nRightLen);
 		strLeft += pValue;

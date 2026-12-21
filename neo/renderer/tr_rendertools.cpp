@@ -1742,7 +1742,7 @@ float RB_DrawTextLength( const char *text, float scale, int len ) {
 
 	if ( text && *text ) {
 		if ( !len ) {
-			len = strlen(text);
+			len = idStr::Length(text);
 		}
 		for ( i = 0; i < len; i++ ) {
 			charIndex = text[i] - 32;
@@ -1795,7 +1795,7 @@ void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idV
 			line = 0;
 		}
 
-		len = strlen( text );
+		len = idStr::Length( text );
 		for ( i = 0; i < len; i++ ) {
 
 			if ( i == 0 || text[i] == '\n' ) {
