@@ -172,7 +172,7 @@ I suppose it does... but i don't know for sure. Feel free to test it out and sha
 
 fhDOOM added and changed a couple of cvars. This list of cvars might be interesting:
 
-  * r_mode <0..15>: set resolution and aspect ratio. Resolution can also be set via GUI.
+  * r_mode <0..16>: set resolution and aspect ratio. Resolution can also be set via GUI.
     * 0..8: (unchanged, 4:3)
     * 9: 1280x720 (16:9)
     * 10: 1366x768 (16:9)
@@ -181,6 +181,7 @@ fhDOOM added and changed a couple of cvars. This list of cvars might be interest
     * 13: 1680x1050 (16:10)
     * 14: 1920x1080 (16:9)
     * 15: 1920x1200 (16:10)
+    * 16: 2560x1440 (16:9)
   * r_shadows <0|1|2>: default shadow mode, can also be selected via GUI.
     * 0: force shadows off
     * 1: use stencil shadows

@@ -340,6 +340,7 @@ namespace {
 		{ "Mode 13: 1680x1050", 1680, 1050, AR_16_10 },
 		{ "Mode 14: 1920x1080", 1920, 1080, AR_16_9 },
 		{ "Mode 15: 1920x1200", 1920, 1200, AR_16_10 },
+		{ "Mode 16: 2560x1440", 2560, 1440, AR_16_9 },
 	};
 	const int s_numVidModes = (sizeof( r_vidModes ) / sizeof( r_vidModes[0] ));
 
