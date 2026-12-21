@@ -2044,7 +2044,7 @@ Brush_MemorySize
 ================
 */
 int Brush_MemorySize( const brush_t *brush ) {
-	int size = 0;
+	size_t size = 0;
 	if ( brush->pPatch ) {
 		size += Patch_MemorySize( brush->pPatch );
 	}
@@ -2054,7 +2054,7 @@ int Brush_MemorySize( const brush_t *brush ) {
 	}
 
 	size += sizeof( brush_t ) + brush->epairs.Size();
-	return size;
+	return fhSizeToInt( size );
 }
 
 /*

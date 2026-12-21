@@ -898,7 +898,7 @@ idScriptObject::Save
 ================
 */
 void idScriptObject::Save( idSaveGame *savefile ) const {
-	size_t size;
+	int size;
 
 	if ( type == &type_object && data == NULL ) {
 		// Write empty string for uninitialized object
@@ -947,7 +947,7 @@ Allocates an object and initializes memory.
 ============
 */
 bool idScriptObject::SetType( const char *typeName ) {
-	size_t size;
+	int size;
 	idTypeDef *newtype;
 
 	// lookup the type

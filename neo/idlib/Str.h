@@ -946,9 +946,7 @@ ID_INLINE bool idStr::CheckExtension( const char *ext ) {
 }
 
 ID_INLINE int idStr::Length( const char *s ) {
-	const size_t len = strlen( s );
-	assert( len <= INT_MAX );
-	return static_cast<int>( len );
+	return fhSizeToInt( strlen( s ) );
 }
 
 ID_INLINE char *idStr::ToLower( char *s ) {

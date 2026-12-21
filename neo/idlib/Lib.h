@@ -168,6 +168,12 @@ public:
 template<class T> ID_INLINE T	Max( T x, T y ) { return ( x > y ) ? x : y; }
 template<class T> ID_INLINE T	Min( T x, T y ) { return ( x < y ) ? x : y; }
 
+// for sizes that have to fit into an int (file formats, int based APIs)
+ID_INLINE int fhSizeToInt( size_t size ) {
+	assert( size <= INT_MAX );
+	return static_cast<int>( size );
+}
+
 /*
 ===============================================================================
 

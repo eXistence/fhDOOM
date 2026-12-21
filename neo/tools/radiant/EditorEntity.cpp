@@ -323,11 +323,11 @@ entity_t::~entity_t() {
 
 int entity_t::MemorySize() const
 {
-	int size = sizeof( entity_t ) + epairs.Size();
+	size_t size = sizeof( entity_t ) + epairs.Size();
 	for( const brush_t* b = brushes.onext; b != &brushes; b = b->onext ) {
 		size += Brush_MemorySize( b );
 	}
-	return( size );
+	return fhSizeToInt( size );
 }
 
 /*

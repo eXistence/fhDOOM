@@ -181,7 +181,7 @@ void idCmdArgs::AppendArg( const char *text ) {
 		idStr::Copynz( tokenized, text, sizeof( tokenized ) );
 	} else {
 		argv[ argc ] = argv[ argc-1 ] + strlen( argv[ argc-1 ] ) + 1;
-		idStr::Copynz( argv[ argc ], text, sizeof( tokenized ) - ( argv[ argc ] - tokenized ) );
+		idStr::Copynz( argv[ argc ], text, fhSizeToInt( sizeof( tokenized ) - ( argv[ argc ] - tokenized ) ) );
 		argc++;
 	}
 }

@@ -241,7 +241,7 @@ idList<idTypeInfo *>	idClass::typenums;
 
 bool	idClass::initialized	= false;
 int		idClass::typeNumBits	= 0;
-int		idClass::memused		= 0;
+size_t	idClass::memused		= 0;
 int		idClass::numobjects		= 0;
 
 /*
@@ -323,7 +323,7 @@ idClass::DisplayInfo_f
 ================
 */
 void idClass::DisplayInfo_f( const idCmdArgs &args ) {
-	gameLocal.Printf( "Class memory status: %i bytes allocated in %i objects\n", memused, numobjects );
+	gameLocal.Printf( "Class memory status: %zu bytes allocated in %i objects\n", memused, numobjects );
 }
 
 /*
@@ -445,47 +445,22 @@ idClass::new
 #endif
 
 void * idClass::operator new( size_t s ) {
-	int *p;
-
-	s += sizeof( int );
-	p = (int *)Mem_Alloc( s );
-	*p = s;
-	memused += s;
+	// the allocation size is stored in front of the object, a size_t keeps the object pointer aligned
+	const size_t size = s + sizeof( size_t );
+	size_t *p = (size_t *)Mem_Alloc( fhSizeToInt( size ) );
+	*p = size;
+	memused += size;
 	numobjects++;
 
 #ifdef ID_DEBUG_UNINITIALIZED_MEMORY
-	unsigned long *ptr = (unsigned long *)p;
-	int size = s;
-	assert( ( size & 3 ) == 0 );
-	size >>= 3;
-	for ( int i = 1; i < size; i++ ) {
-		ptr[i] = 0xcdcdcdcd;
-	}
+	memset( p + 1, 0xcd, s );
 #endif
 
 	return p + 1;
 }
 
 void * idClass::operator new( size_t s, int, int, char *, int ) {
-	int *p;
-
-	s += sizeof( int );
-	p = (int *)Mem_Alloc( s );
-	*p = s;
-	memused += s;
-	numobjects++;
-
-#ifdef ID_DEBUG_UNINITIALIZED_MEMORY
-	unsigned long *ptr = (unsigned long *)p;
-	int size = s;
-	assert( ( size & 3 ) == 0 );
-	size >>= 3;
-	for ( int i = 1; i < size; i++ ) {
-		ptr[i] = 0xcdcdcdcd;
-	}
-#endif
-
-	return p + 1;
+	return idClass::operator new( s );
 }
 
 #ifdef ID_DEBUG_MEMORY
@@ -498,25 +473,16 @@ idClass::delete
 ================
 */
 void idClass::operator delete( void *ptr ) {
-	int *p;
-
 	if ( ptr ) {
-		p = ( ( int * )ptr ) - 1;
+		size_t *p = ( ( size_t * )ptr ) - 1;
 		memused -= *p;
 		numobjects--;
-        Mem_Free( p );
+		Mem_Free( p );
 	}
 }
 
 void idClass::operator delete( void *ptr, int, int, char *, int ) {
-	int *p;
-
-	if ( ptr ) {
-		p = ( ( int * )ptr ) - 1;
-		memused -= *p;
-		numobjects--;
-        Mem_Free( p );
-	}
+	idClass::operator delete( ptr );
 }
 
 /*
