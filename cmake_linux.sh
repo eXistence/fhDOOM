@@ -5,11 +5,9 @@ DIRECTORY="gcc"
 BUILDTYPE="debug"
 CMAKE_BUILD_TYPE="Debug"
 CMAKE_GENERATOR="Sublime Text 2 - Unix Makefiles"
-ENFORCE32BIT=ON
-DIRSUFFIX=""
 
 if [ "$#" -lt "2" ]; then
-  echo "Usage cmake_linux.sh <gcc|clang|clang-libc++> <debug|release|reldeb> [x64]"
+  echo "Usage cmake_linux.sh <gcc|clang|clang-libc++> <debug|release|reldeb>"
   exit 1
 fi  
 
@@ -54,16 +52,9 @@ if [ "$#" -ge "2" ]; then
   fi    
 fi
 
-if [ "$#" -ge "3" ]; then
-  if [ "$3" = "x64" ]; then
-    ENFORCE32BIT=OFF
-    DIRSUFFIX="64"
-  fi
-fi
-
-BUILDDIR=build/$DIRECTORY$DIRSUFFIX/$BUILDTYPE
+BUILDDIR=build/$DIRECTORY/$BUILDTYPE
 
 mkdir -p $BUILDDIR
 cd $BUILDDIR
 
-cmake -G"$CMAKE_GENERATOR" -DCMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE -DCMAKE_CXX_FLAGS="$CMAKE_CXX_FLAGS" -DID_ENFORCE32BIT="$ENFORCE32BIT" ../../..
+cmake -G"$CMAKE_GENERATOR" -DCMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE -DCMAKE_CXX_FLAGS="$CMAKE_CXX_FLAGS" ../../..

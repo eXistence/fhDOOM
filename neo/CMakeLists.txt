@@ -13,7 +13,6 @@ IF(MSVC)
   SET_PROPERTY(TARGET glew PROPERTY FOLDER 3rdParty)
 ENDIF()
 
-set_cpu_arch(glew)
 disable_warnings(glew)
 
 ###############################################################################
@@ -85,7 +84,6 @@ SET(SOURCES
 )
 add_library(jpeg-6 STATIC ${SOURCES})
 SET_PROPERTY(TARGET jpeg-6 PROPERTY FOLDER 3rdParty)
-set_cpu_arch(jpeg-6)
 disable_warnings(jpeg-6)
 
 ###############################################################################
@@ -175,7 +173,6 @@ add_library(oggvorbis STATIC ${SOURCES})
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/sound/OggVorbis/vorbissrc")
 SET_PROPERTY(TARGET oggvorbis PROPERTY FOLDER 3rdParty)
 
-set_cpu_arch(oggvorbis)
 disable_warnings(oggvorbis)
 
 ###############################################################################
@@ -1047,8 +1044,6 @@ if(MSVC)
       COMMAND ${CMAKE_COMMAND} -E copy ${OPENAL_BIN_DIR}/OpenAL32.dll  ${CMAKE_BINARY_DIR}/bin/RelWithDebInfo/
   )
 endif()
-
-set_cpu_arch(${TARGET_NAME})
 
 IF(WIN32)
 

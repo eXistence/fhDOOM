@@ -140,4 +140,3 @@ add_msvc_precompiled_header(precompiled.h SOURCES)
 
 add_library(idlib ${SOURCES})
 SET_PROPERTY(TARGET idlib                PROPERTY FOLDER libs)
-set_cpu_arch(idlib)

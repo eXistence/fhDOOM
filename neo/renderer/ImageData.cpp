@@ -334,7 +334,7 @@ bool fhImageData::LoadDDS(fhStaticBuffer<byte>& buffer, bool toRgba) {
 
 	data = buffer.Release();
 
-	unsigned long magic = LittleLong(*(unsigned long *)data);
+	unsigned int magic = LittleLong(*(unsigned int *)data);
 	ddsFileHeader_t	*header = (ddsFileHeader_t *)(data + 4);
 
 	// ( not byte swapping dwReserved1 dwReserved2 )

@@ -863,7 +863,7 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 			auto milliseconds =
 				std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
 			
-			Printf( "Parsing %s took %d msec\n", mapName, milliseconds );
+			Printf( "Parsing %s took %d msec\n", mapName, (int)milliseconds );
 		}
 	}
 	mapFileName = mapFile->GetName();

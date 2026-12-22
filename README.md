@@ -226,7 +226,7 @@ fhDOOM added and changed a couple of cvars. This list of cvars might be interest
     Not sure if i will ever investigate this issue, i am fine with core profile.  
   * The font size of the console is scalable (via con_fontScale), but the width of each line is still fixed (will be fixed later).
   * Doom3's editor code is still a giant mess  
-  * fhDOOM is 32bit only at this point
+  * On linux fhDOOM is 64bit only, 32bit game libraries of mods must be recompiled
   * I already had a linux version up and running, but its not tested very well. I am currently focussed on windows.
   * I added support for Qt based tools purely out of curiosity. I have currently no plans to port more tools to Qt.  
   * Other stuff on my ToDo list (no particular order):
@@ -238,9 +238,8 @@ fhDOOM added and changed a couple of cvars. This list of cvars might be interest
     * Hardware/GPU skinning
     * Port deprecated MBCS MFC stuff to unicode, so you don't need that MBCS Addon für VS2013. 
     * Doom3 contains a very early and simple form of Megatexturing. Might be interesting to re-enable that for modern OpenGL and GLSL.
-    * 64bit support would simplify the build process on linux (totally irrelevant on windows, the actual game doesn't really need that much memory...)
-      * Get rid of ASM code. Rewrite with compiler intrinsics? Not sure if its worth the effort... the generic C/C++ implementation might be sufficient (needs some testing)
-      * Get rid of EAX stuff
+    * Get rid of ASM code. Rewrite with compiler intrinsics? Not sure if its worth the effort... the generic C/C++ implementation might be sufficient (needs some testing)
+    * Get rid of EAX stuff
     * Look into Doom3's texture compression and modern alternatives. Does the wulfen texture pack (and others) really need to be that big? How does it effect rendering performance? Pretty sure it could improve loading times...
     * Render everything to an offscreen buffer
       * simple super sampling

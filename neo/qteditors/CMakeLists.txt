@@ -38,5 +38,3 @@ if(MSVC)
   source_group(dialogs dialogs/.*)
   source_group(widgets widgets/.*)
 endif()
-
-set_cpu_arch(${TARGET_NAME}) 

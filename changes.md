@@ -1,3 +1,6 @@
+## 1.5.3 - unreleased
+* linux builds are now 64bit only (32bit game libraries of mods must be recompiled)
+
 ## 1.5.2 - 2017-08-16
 * fixed ambient lights (thx raynorpat for contributing some code!)
 * fixed black objects: some objects (mostly rag dolls) appeared completely black until beeing moved the first time.

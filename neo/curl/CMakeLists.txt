@@ -54,5 +54,4 @@ IF(UNIX)
   add_definitions(-DHAVE_HAVE_NETINET_IN_H)
 ENDIF()  
 
-set_cpu_arch(curl)
 disable_warnings(curl)
