@@ -154,8 +154,17 @@ ID_INLINE void idStrPool::FreeString( const idPoolStr *poolStr ) {
 		assert( i != -1 );
 		assert( pool[i] == poolStr );
 		delete pool[i];
-		pool.RemoveIndex( i );
-		poolHash.RemoveIndex( hash, i );
+		poolHash.Remove( hash, i );
+
+		// fill the gap with the last string, closing it would touch the whole pool
+		const int last = pool.Num() - 1;
+		if ( i != last ) {
+			const int lastHash = poolHash.GenerateKey( pool[last]->c_str(), caseSensitive );
+			poolHash.Remove( lastHash, last );
+			pool[i] = pool[last];
+			poolHash.Add( lastHash, i );
+		}
+		pool.SetNum( last, false );
 	}
 }
 
