@@ -10,7 +10,7 @@ include(setup.cmake)
 include_directories(neo/renderer)
 include_directories(neo/glew)
 
-# unmodified GLFW 3.5.1, without docs, examples, tests and deps
+# GLFW 3.5.1 without docs, examples, tests, deps and the update_mappings target (updates the list of gamepads)
 SET(GLFW_BUILD_DOCS OFF)
 SET(GLFW_INSTALL OFF)
 # needs additional build tools and a GLEW with EGL support
@@ -18,7 +18,7 @@ SET(GLFW_BUILD_WAYLAND OFF)
 # same static runtime as everything else, see setup.cmake
 SET(USE_MSVC_RUNTIME_LIBRARY_DLL OFF)
 add_subdirectory (neo/glfw)
-set_target_properties(glfw update_mappings PROPERTIES FOLDER 3rdParty)
+set_target_properties(glfw PROPERTIES FOLDER 3rdParty)
 disable_warnings(glfw)
 
 add_subdirectory (neo/idlib)
