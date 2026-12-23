@@ -40,7 +40,8 @@ typedef struct poll_mouse_event_s
 	int value;
 } poll_mouse_event_t;
 
-#define MAX_POLL_EVENTS 50
+// GLFW delivers all pending events at once, these can be a lot after loading a level
+#define MAX_POLL_EVENTS 256
 #define POLL_EVENTS_HEADROOM 2 // some situations require to add several events
 static poll_keyboard_event_t poll_events_keyboard[MAX_POLL_EVENTS + POLL_EVENTS_HEADROOM];
 static int poll_keyboard_event_count;
@@ -54,7 +55,7 @@ Posix_AddKeyboardPollEvent
 */
 bool Posix_AddKeyboardPollEvent(int key, bool state) {
 	if (poll_keyboard_event_count >= MAX_POLL_EVENTS + POLL_EVENTS_HEADROOM)
-		common->FatalError( "poll_keyboard_event_count exceeded MAX_POLL_EVENT + POLL_EVENTS_HEADROOM\n");
+		return false;
 	poll_events_keyboard[poll_keyboard_event_count].key = key;
 	poll_events_keyboard[poll_keyboard_event_count++].state = state;
 	if (poll_keyboard_event_count >= MAX_POLL_EVENTS) {
@@ -71,7 +72,7 @@ Posix_AddMousePollEvent
 */
 bool Posix_AddMousePollEvent(int action, int value) {
 	if (poll_mouse_event_count >= MAX_POLL_EVENTS + POLL_EVENTS_HEADROOM)
-		common->FatalError( "poll_mouse_event_count exceeded MAX_POLL_EVENT + POLL_EVENTS_HEADROOM\n");
+		return false;
 	poll_events_mouse[poll_mouse_event_count].action = action;
 	poll_events_mouse[poll_mouse_event_count++].value = value;
 	if (poll_mouse_event_count >= MAX_POLL_EVENTS) {

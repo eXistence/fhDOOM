@@ -6,4 +6,4 @@ echo "installing basic stuff..."
 sudo apt-get install git cmake g++
 
 echo "installing dev packages..."
-sudo apt-get install freeglut3-dev libalut-dev libasound2-dev libopenal-dev libxxf86vm-dev libxinerama-dev
+sudo apt-get install freeglut3-dev libalut-dev libasound2-dev libopenal-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev

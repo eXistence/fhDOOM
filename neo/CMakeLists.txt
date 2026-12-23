@@ -522,7 +522,6 @@ IF(UNIX)
     sys/linux/glimp.cpp
     sys/posix/posix_input.cpp
     sys/linux/input.cpp
-    sys/linux/libXNVCtrl/NVCtrl.c
     tools/guied/GEWindowWrapper_stub.cpp
     sys/linux/sound_alsa.cpp
     sys/linux/sound.cpp
@@ -991,10 +990,7 @@ if(UNIX)
    SET(EXTERNAL_LIBS
     pthread
     dl
-    X11
-    Xext
-    Xxf86vm
-    Xinerama
+    glfw
     ${OPENAL_LIBRARY}
     ${OPENGL_gl_LIBRARY})
 

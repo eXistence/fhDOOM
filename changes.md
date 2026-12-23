@@ -3,6 +3,12 @@
 * faster parsing of level files, scripts and guis
 * fixed wrong image size on linux with multiple monitors
 * fullscreen on linux covers a single monitor in its native resolution (the one with the mouse pointer)
+* linux uses GLFW for window and input handling
+    * raw mouse input
+    * switching to other applications works in fullscreen
+    * pasting from the clipboard works
+    * side mouse buttons, AltGr and umlauts work
+    * r_swapInterval works (vsync, off by default)
 
 ## 1.5.2 - 2017-08-16
 * fixed ambient lights (thx raynorpat for contributing some code!)

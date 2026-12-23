@@ -26,118 +26,206 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 #include "../../idlib/precompiled.h"
+#include "../../idlib/precompiled.h"
+#include "../../renderer/tr_local.h"
 #include "../posix/posix_public.h"
 #include "local.h"
-#include <X11/keysymdef.h>
-#include <pthread.h>
 
-idCVar in_mouse( "in_mouse", "1", CVAR_SYSTEM | CVAR_ARCHIVE, "" );
-idCVar in_dgamouse( "in_dgamouse", "1", CVAR_SYSTEM | CVAR_ARCHIVE, "" );
-idCVar in_nograb( "in_nograb", "0", CVAR_SYSTEM | CVAR_NOCHEAT, "" );
+idCVar in_nograb( "in_nograb", "0", CVAR_SYSTEM | CVAR_NOCHEAT, "never capture the mouse in windowed mode" );
 
-// have a working xkb extension
-static bool have_xkb = false;
+// decides if we ignore mouse movement
+static bool mouseActive = false;
+static bool windowFocused = false;
 
-// toggled by grab calls - decides if we ignore MotionNotify events
-static bool mouse_active = false;
+// the last pressed key, its character event follows directly
+static int lastKey = 0;
 
-// non-DGA pointer-warping mouse input
-static int mwx, mwy;
-static int mx = 0, my = 0;
+// movement since the last mouse event, raw motion can be fractional
+static double mouseX, mouseY;
+static double mouseDx, mouseDy;
 
-// time mouse was last reset, we ignore the first 50ms of the mouse to allow settling of events
-static int mouse_reset_time = 0;
-#define MOUSE_RESET_DELAY 50
+static bool IsLetter( int c ) {
+	return c >= 'a' && c <= 'z';
+}
 
-// backup original values for pointer grab/ungrab
-static int mouse_accel_numerator;
-static int mouse_accel_denominator;
-static int mouse_threshold;
+/*
+=================
+IN_MapKey
 
-static const struct {unsigned keysym; keyNum_t keynum;} s_keySymbolMap[] = {
-	{(unsigned)' ', K_SPACE},
-	{XK_Tab, K_TAB},
-	{XK_grave, (keyNum_t)'`'}, //console key
-	{XK_Escape, K_ESCAPE},
-	{XK_Left, K_LEFTARROW},
-	{XK_Right, K_RIGHTARROW},
-	{XK_Up, K_UPARROW},
-	{XK_Down, K_DOWNARROW},
-	{XK_BackSpace, K_BACKSPACE},
-	{XK_Return, K_ENTER},
-	{XK_Shift_L, K_SHIFT},
-	{XK_Shift_R, K_SHIFT},
-	{XK_Control_L, K_CTRL},
-	{XK_Control_R, K_CTRL},
-	{XK_Alt_L, K_ALT},
-	{XK_Alt_R, K_RIGHT_ALT},
-	{XK_Caps_Lock, K_CAPSLOCK},
-	// F1-F12
-	{XK_F1, K_F1},
-	{XK_F2, K_F2},
-	{XK_F3, K_F3},
-	{XK_F4, K_F4},
-	{XK_F5, K_F5},
-	{XK_F6, K_F6},
-	{XK_F7, K_F7},
-	{XK_F8, K_F8},
-	{XK_F9, K_F9},
-	{XK_F10, K_F10},
-	{XK_F11, K_F11},
-	{XK_F12, K_F12},
-	// keypad
-	{XK_KP_Add, K_KP_PLUS},
-	{XK_KP_Subtract, K_KP_MINUS},
-	{XK_KP_Multiply, K_KP_STAR},
-	{XK_KP_Enter, K_KP_ENTER},
-	{XK_KP_Divide, K_KP_SLASH},
-	{XK_Num_Lock, K_KP_NUMLOCK},
-	{XK_KP_1, K_KP_END},
-	{XK_KP_2, K_KP_DOWNARROW},
-	{XK_KP_3, K_KP_PGDN},
-	{XK_KP_4, K_KP_LEFTARROW},
-	{XK_KP_5, K_KP_5},
-	{XK_KP_6, K_KP_RIGHTARROW},
-	{XK_KP_7, K_KP_HOME},
-	{XK_KP_8, K_KP_UPARROW},
-	{XK_KP_9, K_KP_PGUP},
-	{XK_KP_Insert, K_KP_INS},
-	{XK_KP_Delete, K_KP_DEL},
-	//home, end, pg up/down
-	{XK_Insert, K_INS},
-	{XK_Delete, K_DEL},
-	{XK_Page_Down, K_PGDN},
-	{XK_Page_Up, K_PGUP},
-	{XK_Home, K_HOME},
-	{XK_End, K_END}
-};
-
-static byte s_scantokey[128] = {
-/*  0 */ 0, 0, 0, 0, 0, 0, 0, 0,
-/*  8 */ 0, 27, '1', '2', '3', '4', '5', '6', // 27 - ESC
-/* 10 */ '7', '8', '9', '0', '-', '=', K_BACKSPACE, 9, // 9 - TAB
-/* 18 */ 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i',
-/* 20 */ 'o', 'p', '[', ']', K_ENTER, K_CTRL, 'a', 's',
-/* 28 */ 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
-/* 30 */ '\'', '`', K_SHIFT, '\\', 'z', 'x', 'c', 'v',
-/* 38 */ 'b', 'n', 'm', ',', '.', '/', K_SHIFT, K_KP_STAR,
-/* 40 */ K_ALT, ' ', K_CAPSLOCK, K_F1, K_F2, K_F3, K_F4, K_F5,
-/* 48 */ K_F6, K_F7, K_F8, K_F9, K_F10, K_PAUSE, 0, K_HOME,
-/* 50 */ K_UPARROW, K_PGUP, K_KP_MINUS, K_LEFTARROW, K_KP_5, K_RIGHTARROW, K_KP_PLUS, K_END,
-/* 58 */ K_DOWNARROW, K_PGDN, K_INS, K_DEL, 0, 0, '\\', K_F11,
-/* 60 */ K_F12, K_HOME, K_UPARROW, K_PGUP, K_LEFTARROW, 0, K_RIGHTARROW, K_END,
-/* 68 */ K_DOWNARROW, K_PGDN, K_INS, K_DEL, K_ENTER, K_CTRL, K_PAUSE, 0,
-/* 70 */ '/', K_ALT, 0, 0, 0, 0, 0, 0,
-/* 78 */ 0, 0, 0, 0, 0, 0, 0, 0
-};
-
-
-static void UpdateScanToKey(unsigned keysym, keyNum_t keynum) {
-	auto keycode = XKeysymToKeycode( dpy, keysym );
-	if (keycode < sizeof(s_scantokey)) {
-		s_scantokey[keycode] = static_cast<byte>(keynum);
+letters follow the keyboard layout, all other keys are bound by their position on an US keyboard
+=================
+*/
+static int IN_MapKey( int key, int scancode ) {
+	if ( key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12 ) {
+		return K_F1 + ( key - GLFW_KEY_F1 );
 	}
-};
+	if ( key >= GLFW_KEY_F13 && key <= GLFW_KEY_F15 ) {
+		return K_F13 + ( key - GLFW_KEY_F13 );
+	}
+
+	switch ( key ) {
+		case GLFW_KEY_UNKNOWN:			return 0;
+		case GLFW_KEY_SPACE:			return K_SPACE;
+		case GLFW_KEY_WORLD_1:
+		case GLFW_KEY_WORLD_2:			return '\\';
+		case GLFW_KEY_ESCAPE:			return K_ESCAPE;
+		case GLFW_KEY_ENTER:			return K_ENTER;
+		case GLFW_KEY_TAB:				return K_TAB;
+		case GLFW_KEY_BACKSPACE:		return K_BACKSPACE;
+		case GLFW_KEY_INSERT:			return K_INS;
+		case GLFW_KEY_DELETE:			return K_DEL;
+		case GLFW_KEY_RIGHT:			return K_RIGHTARROW;
+		case GLFW_KEY_LEFT:				return K_LEFTARROW;
+		case GLFW_KEY_DOWN:				return K_DOWNARROW;
+		case GLFW_KEY_UP:				return K_UPARROW;
+		case GLFW_KEY_PAGE_UP:			return K_PGUP;
+		case GLFW_KEY_PAGE_DOWN:		return K_PGDN;
+		case GLFW_KEY_HOME:				return K_HOME;
+		case GLFW_KEY_END:				return K_END;
+		case GLFW_KEY_CAPS_LOCK:		return K_CAPSLOCK;
+		case GLFW_KEY_SCROLL_LOCK:		return K_SCROLL;
+		case GLFW_KEY_NUM_LOCK:			return K_KP_NUMLOCK;
+		case GLFW_KEY_PRINT_SCREEN:		return K_PRINT_SCR;
+		case GLFW_KEY_PAUSE:			return K_PAUSE;
+		case GLFW_KEY_KP_0:				return K_KP_INS;
+		case GLFW_KEY_KP_1:				return K_KP_END;
+		case GLFW_KEY_KP_2:				return K_KP_DOWNARROW;
+		case GLFW_KEY_KP_3:				return K_KP_PGDN;
+		case GLFW_KEY_KP_4:				return K_KP_LEFTARROW;
+		case GLFW_KEY_KP_5:				return K_KP_5;
+		case GLFW_KEY_KP_6:				return K_KP_RIGHTARROW;
+		case GLFW_KEY_KP_7:				return K_KP_HOME;
+		case GLFW_KEY_KP_8:				return K_KP_UPARROW;
+		case GLFW_KEY_KP_9:				return K_KP_PGUP;
+		case GLFW_KEY_KP_DECIMAL:		return K_KP_DEL;
+		case GLFW_KEY_KP_DIVIDE:		return K_KP_SLASH;
+		case GLFW_KEY_KP_MULTIPLY:		return K_KP_STAR;
+		case GLFW_KEY_KP_SUBTRACT:		return K_KP_MINUS;
+		case GLFW_KEY_KP_ADD:			return K_KP_PLUS;
+		case GLFW_KEY_KP_ENTER:			return K_KP_ENTER;
+		case GLFW_KEY_KP_EQUAL:			return K_KP_EQUALS;
+		case GLFW_KEY_LEFT_SHIFT:
+		case GLFW_KEY_RIGHT_SHIFT:		return K_SHIFT;
+		case GLFW_KEY_LEFT_CONTROL:
+		case GLFW_KEY_RIGHT_CONTROL:	return K_CTRL;
+		case GLFW_KEY_LEFT_ALT:			return K_ALT;
+		case GLFW_KEY_RIGHT_ALT:		return K_RIGHT_ALT;
+		case GLFW_KEY_LEFT_SUPER:		return K_LWIN;
+		case GLFW_KEY_RIGHT_SUPER:		return K_RWIN;
+		case GLFW_KEY_MENU:				return K_MENU;
+	}
+
+	if ( key > GLFW_KEY_GRAVE_ACCENT ) {
+		return 0;
+	}
+
+	const char *name = glfwGetKeyName( key, scancode );
+	if ( name && IsLetter( name[0] ) && !name[1] ) {
+		return name[0];
+	}
+	// all remaining GLFW keys are upper case ascii
+	return idStr::ToLower( key );
+}
+
+static void IN_KeyCallback( GLFWwindow *, int glfwKey, int scancode, int action, int mods ) {
+	const int key = IN_MapKey( glfwKey, scancode );
+	if ( !key ) {
+		return;
+	}
+
+	// GLFW reports printable characters only, but edit fields expect control characters as well
+	int controlChar = 0;
+	if ( key == K_ENTER || key == K_KP_ENTER ) {
+		controlChar = '\r';
+	} else if ( key == K_BACKSPACE ) {
+		controlChar = '\b';
+	} else if ( key == K_TAB || key == K_ESCAPE ) {
+		controlChar = key;
+	} else if ( ( mods & GLFW_MOD_CONTROL ) && IsLetter( key ) ) {
+		controlChar = key - 'a' + 1;
+	}
+
+	if ( action != GLFW_RELEASE ) {
+		lastKey = key;
+	}
+
+	if ( action != GLFW_REPEAT ) {
+		Posix_QueEvent( SE_KEY, key, action == GLFW_PRESS, 0, NULL );
+		Posix_AddKeyboardPollEvent( key, action == GLFW_PRESS );
+	} else if ( key > 127 ) {
+		// all other keys repeat as characters
+		Posix_QueEvent( SE_KEY, key, true, 0, NULL );
+	}
+
+	if ( controlChar && action != GLFW_RELEASE ) {
+		Posix_QueEvent( SE_CHAR, controlChar, 0, 0, NULL );
+	}
+}
+
+static void IN_CharCallback( GLFWwindow *, unsigned int codepoint ) {
+	// never send the console key as a character, it is not '`' on all keyboards
+	if ( lastKey == Sys_GetConsoleKey( false ) ) {
+		return;
+	}
+	// the engine uses latin-1, which matches the first 256 unicode characters
+	if ( codepoint < 256 ) {
+		Posix_QueEvent( SE_CHAR, codepoint, 0, 0, NULL );
+	}
+}
+
+static void IN_CursorPosCallback( GLFWwindow *, double x, double y ) {
+	// without focus the pointer belongs to other applications, even if it is above our window
+	if ( mouseActive && windowFocused ) {
+		mouseDx += x - mouseX;
+		mouseDy += y - mouseY;
+	}
+	mouseX = x;
+	mouseY = y;
+}
+
+/*
+=================
+IN_QueMouseMovement
+
+there can be a lot of movements per frame, combine them to not overflow the event queues
+=================
+*/
+static void IN_QueMouseMovement() {
+	const int dx = (int)mouseDx;
+	const int dy = (int)mouseDy;
+	if ( !dx && !dy ) {
+		return;
+	}
+	mouseDx -= dx;
+	mouseDy -= dy;
+
+	Posix_QueEvent( SE_MOUSE, dx, dy, 0, NULL );
+	Posix_AddMousePollEvent( M_DELTAX, dx );
+	Posix_AddMousePollEvent( M_DELTAY, dy );
+}
+
+static void IN_MouseButtonCallback( GLFWwindow *, int button, int action, int mods ) {
+	// menus need the movement first, otherwise the click hits the old cursor position
+	IN_QueMouseMovement();
+
+	Posix_QueEvent( SE_KEY, K_MOUSE1 + button, action == GLFW_PRESS, 0, NULL );
+	Posix_AddMousePollEvent( M_ACTION1 + button, action == GLFW_PRESS );
+}
+
+static void IN_ScrollCallback( GLFWwindow *, double x, double y ) {
+	if ( y == 0.0 ) {
+		return;
+	}
+	const int key = y > 0.0 ? K_MWHEELUP : K_MWHEELDOWN;
+	Posix_QueEvent( SE_KEY, key, true, 0, NULL );
+	Posix_QueEvent( SE_KEY, key, false, 0, NULL );
+	Posix_AddMousePollEvent( M_DELTAZ, y > 0.0 ? 1 : -1 );
+}
+
+static void IN_FocusCallback( GLFWwindow *, int focused ) {
+	windowFocused = focused != 0;
+	glfwGetCursorPos( window, &mouseX, &mouseY );
+}
 
 /*
 =================
@@ -153,432 +241,34 @@ void IN_Clear_f( const idCmdArgs &args ) {
 Sys_InitInput
 =================
 */
-void Sys_InitInput(void) {
-	int major_in_out, minor_in_out, opcode_rtrn, event_rtrn, error_rtrn;
-	bool ret;
-
+void Sys_InitInput( void ) {
 	common->Printf( "\n------- Input Initialization -------\n" );
-	assert( dpy );
 	cmdSystem->AddCommand( "in_clear", IN_Clear_f, CMD_FL_SYSTEM, "reset the input keys" );
-	major_in_out = XkbMajorVersion;
-	minor_in_out = XkbMinorVersion;
-	ret = XkbLibraryVersion( &major_in_out, &minor_in_out );
-	common->Printf( "XKB extension: compile time 0x%x:0x%x, runtime 0x%x:0x%x: %s\n", XkbMajorVersion, XkbMinorVersion, major_in_out, minor_in_out, ret ? "OK" : "Not compatible" );
-	if ( ret ) {
-		ret = XkbQueryExtension( dpy, &opcode_rtrn, &event_rtrn, &error_rtrn, &major_in_out, &minor_in_out );
-		if ( ret ) {
-			common->Printf( "XKB extension present on server ( 0x%x:0x%x )\n", major_in_out, minor_in_out );
-			have_xkb = true;
-		} else {
-			common->Printf( "XKB extension not present on server\n" );
-			have_xkb = false;
-		}
+
+	// read only, but the command line can still set it
+	cvarSystem->SetCVarBool( "com_asyncInput", false );
+
+	glfwSetKeyCallback( window, IN_KeyCallback );
+	glfwSetCharCallback( window, IN_CharCallback );
+	glfwSetCursorPosCallback( window, IN_CursorPosCallback );
+	glfwSetMouseButtonCallback( window, IN_MouseButtonCallback );
+	glfwSetScrollCallback( window, IN_ScrollCallback );
+	glfwSetWindowFocusCallback( window, IN_FocusCallback );
+
+	if ( glfwRawMouseMotionSupported() ) {
+		glfwSetInputMode( window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE );
+		common->Printf( "using raw mouse motion\n" );
 	} else {
-		have_xkb = false;
+		common->Printf( "raw mouse motion not supported\n" );
 	}
 
-	for (int i=0; i<sizeof(s_keySymbolMap)/sizeof(s_keySymbolMap[0]); ++i) {
-		UpdateScanToKey(s_keySymbolMap[i].keysym, s_keySymbolMap[i].keynum);
-	}
-
-	for (int i=0; i<10; ++i) {
-		UpdateScanToKey((unsigned)('1' + i), (keyNum_t)('1' + i));
-	}
-
-	for (int i=0; i<26; ++i) {
-		UpdateScanToKey((unsigned)('a' + i), (keyNum_t)('a' + i));
+	windowFocused = glfwGetWindowAttrib( window, GLFW_FOCUSED ) != 0;
+	mouseActive = false;
+	if ( glConfig.isFullscreen ) {
+		Sys_GrabMouseCursor( true );
 	}
 
 	common->Printf( "------------------------------------\n" );
-}
-
-//#define XEVT_DBG
-//#define XEVT_DBG2
-
-static Cursor Sys_XCreateNullCursor( Display *display, Window root ) {
-	Pixmap cursormask;
-	XGCValues xgc;
-	GC gc;
-	XColor dummycolour;
-	Cursor cursor;
-
-	cursormask = XCreatePixmap(display, root, 1, 1, 1/*depth*/);
-	xgc.function = GXclear;
-	gc =  XCreateGC(display, cursormask, GCFunction, &xgc);
-	XFillRectangle(display, cursormask, gc, 0, 0, 1, 1);
-	dummycolour.pixel = 0;
-	dummycolour.red = 0;
-	dummycolour.flags = 04;
-	cursor = XCreatePixmapCursor(display, cursormask, cursormask,
-								 &dummycolour,&dummycolour, 0,0);
-	XFreePixmap(display,cursormask);
-	XFreeGC(display,gc);
-	return cursor;
-}
-
-static void Sys_XInstallGrabs( void ) {
-	assert( dpy );
-
-	XWarpPointer( dpy, None, win,
-				 0, 0, 0, 0,
-				 glConfig.windowWidth / 2, glConfig.windowHeight / 2 );
-
-	XSync( dpy, False );
-
-	XDefineCursor( dpy, win, Sys_XCreateNullCursor( dpy, win ) );
-
-	XGrabPointer( dpy, win,
-				 False,
-				 MOUSE_MASK,
-				 GrabModeAsync, GrabModeAsync,
-				 win,
-				 None,
-				 CurrentTime );
-
-	XGetPointerControl( dpy, &mouse_accel_numerator, &mouse_accel_denominator,
-					   &mouse_threshold );
-
-	XChangePointerControl( dpy, True, True, 1, 1, 0 );
-
-	XSync( dpy, False );
-
-	mouse_reset_time = Sys_Milliseconds ();
-
-	if ( in_dgamouse.GetBool() && !dga_found ) {
-		common->Printf("XF86DGA not available, forcing DGA mouse off\n");
-		in_dgamouse.SetBool( false );
-	}
-
-	if ( in_dgamouse.GetBool() ) {
-#if defined( ID_ENABLE_DGA )
-		XF86DGADirectVideo( dpy, DefaultScreen( dpy ), XF86DGADirectMouse );
-		XWarpPointer( dpy, None, win, 0, 0, 0, 0, 0, 0 );
-#endif
-	} else {
-		mwx = glConfig.windowWidth / 2;
-		mwy = glConfig.windowHeight / 2;
-		mx = my = 0;
-	}
-
-	XGrabKeyboard( dpy, win,
-				  False,
-				  GrabModeAsync, GrabModeAsync,
-				  CurrentTime );
-
-	XSync( dpy, False );
-
-	mouse_active = true;
-}
-
-void Sys_XUninstallGrabs(void) {
-	assert( dpy );
-
-#if defined( ID_ENABLE_DGA )
-	if ( in_dgamouse.GetBool() ) {
-		common->DPrintf( "DGA Mouse - Disabling DGA DirectVideo\n" );
-		XF86DGADirectVideo( dpy, DefaultScreen( dpy ), 0 );
-	}
-#endif
-
-	XChangePointerControl( dpy, true, true, mouse_accel_numerator,
-						  mouse_accel_denominator, mouse_threshold );
-
-	XUngrabPointer( dpy, CurrentTime );
-	XUngrabKeyboard( dpy, CurrentTime );
-
-	XWarpPointer( dpy, None, win,
-				 0, 0, 0, 0,
-				 glConfig.windowWidth / 2, glConfig.windowHeight / 2);
-
-	XUndefineCursor( dpy, win );
-
-	mouse_active = false;
-}
-
-void Sys_GrabMouseCursor( bool grabIt ) {
-
-#if defined( ID_DEDICATED )
-	return;
-#endif
-
-	if ( !dpy ) {
-		#ifdef XEVT_DBG
-			common->DPrintf("Sys_GrabMouseCursor: !dpy\n");
-		#endif
-		return;
-	}
-
-	if ( glConfig.isFullscreen ) {
-		if ( !grabIt ) {
-			return; // never ungrab while fullscreen
-		}
-		if ( in_nograb.GetBool() ) {
-			common->DPrintf("forcing in_nograb 0 while running fullscreen\n");
-			in_nograb.SetBool( false );
-		}
-	}
-
-	if ( in_nograb.GetBool() ) {
-		if ( in_dgamouse.GetBool() ) {
-			common->DPrintf("in_nograb 1, forcing forcing DGA mouse off\n");
-			in_dgamouse.SetBool( false );
-		}
-		if (grabIt) {
-			mouse_active = true;
-		} else {
-			mouse_active = false;
-		}
-		return;
-	}
-
-	if ( grabIt && !mouse_active ) {
-		Sys_XInstallGrabs();
-	} else if ( !grabIt && mouse_active ) {
-		Sys_XUninstallGrabs();
-	}
-}
-
-/**
- * XPending() actually performs a blocking read
- *  if no events available. From Fakk2, by way of
- *  Heretic2, by way of SDL, original idea GGI project.
- * The benefit of this approach over the quite
- *  badly behaved XAutoRepeatOn/Off is that you get
- *  focus handling for free, which is a major win
- *  with debug and windowed mode. It rests on the
- *  assumption that the X server will use the
- *  same timestamp on press/release event pairs
- *  for key repeats.
- */
-static bool Sys_XPendingInput( void ) {
-	// Flush the display connection
-	//  and look to see if events are queued
-	XFlush( dpy );
-	if ( XEventsQueued( dpy, QueuedAlready) ) {
-		return true;
-	}
-
-	// More drastic measures are required -- see if X is ready to talk
-	static struct timeval zero_time;
-	int x11_fd;
-	fd_set fdset;
-
-    x11_fd = ConnectionNumber( dpy );
-    FD_ZERO( &fdset );
-    FD_SET( x11_fd, &fdset );
-    if ( select( x11_fd+1, &fdset, NULL, NULL, &zero_time ) == 1 ) {
-		return XPending( dpy );
-    }
-
-	// Oh well, nothing is ready ..
-	return false;
-}
-
-/**
- * Intercept a KeyRelease-KeyPress sequence and ignore
- */
-static bool Sys_XRepeatPress( XEvent *event ) {
-	XEvent	peekevent;
-	bool	repeated = false;
-	int		lookupRet;
-	char	buf[5];
-	KeySym	keysym;
-
-	if ( Sys_XPendingInput() ) {
-		XPeekEvent( dpy, &peekevent );
-
-		if ((peekevent.type == KeyPress) &&
-			(peekevent.xkey.keycode == event->xkey.keycode) &&
-			(peekevent.xkey.time == event->xkey.time)) {
-			repeated = true;
-			XNextEvent( dpy, &peekevent );
-			// emit an SE_CHAR for the repeat
-			lookupRet = XLookupString( (XKeyEvent*)&peekevent, buf, sizeof(buf), &keysym, NULL );
-			if (lookupRet > 0) {
-				Posix_QueEvent( SE_CHAR, buf[ 0 ], 0, 0, NULL);
-			} else {
-				// shouldn't we be doing a release/press in this order rather?
-				// ( doesn't work .. but that's what I would have expected to do though )
-				Posix_QueEvent( SE_KEY, s_scantokey[peekevent.xkey.keycode], true, 0, NULL);
-				Posix_QueEvent( SE_KEY, s_scantokey[peekevent.xkey.keycode], false, 0, NULL);
-			}
-		}
-  	}
-
-	return repeated;
-}
-
-/*
-==========================
-Posix_PollInput
-==========================
-*/
-void Posix_PollInput() {
-	static char buf[16];
-	static XEvent event;
-	static XKeyEvent *key_event = (XKeyEvent*)&event;
-  	int lookupRet;
-	int b, dx, dy;
-	KeySym keysym;
-
-	if ( !dpy ) {
-		return;
-	}
-
-	// NOTE: Sys_GetEvent only calls when there are no events left
-	// but here we pump all X events that have accumulated
-	// pump one by one? or use threaded input?
-	while ( XPending( dpy ) ) {
-		XNextEvent( dpy, &event );
-		switch (event.type) {
-			case KeyPress:
-				#ifdef XEVT_DBG
-				if (key_event->keycode > 0x7F)
-					common->DPrintf("WARNING: KeyPress keycode > 0x7F");
-				#endif
-				key_event->keycode &= 0x7F;
-				#ifdef XEVT_DBG2
-					printf("SE_KEY press code=%d (0x%X)\n", key_event->keycode, key_event->keycode);
-				#endif
-				Posix_QueEvent( SE_KEY, s_scantokey[key_event->keycode], true, 0, NULL);
-				lookupRet = XLookupString(key_event, buf, sizeof(buf), &keysym, NULL);
-				if (lookupRet > 0) {
-					char s = buf[0];
-					#ifdef XEVT_DBG
-						if (buf[1]!=0)
-							common->DPrintf("WARNING: got XLookupString buffer '%s' (%d)\n", buf, strlen(buf));
-					#endif
-					#ifdef XEVT_DBG2
-						printf("SE_CHAR %s\n", buf);
-					#endif
-					Posix_QueEvent( SE_CHAR, s, 0, 0, NULL);
-				}
-				if (!Posix_AddKeyboardPollEvent( s_scantokey[key_event->keycode], true ))
-					return;
-			break;
-
-			case KeyRelease:
-				if (Sys_XRepeatPress(&event)) {
-					#ifdef XEVT_DBG2
-						printf("RepeatPress\n");
-					#endif
-					continue;
-				}
-				#ifdef XEVT_DBG
-				if (key_event->keycode > 0x7F)
-					common->DPrintf("WARNING: KeyRelease keycode > 0x7F");
-				#endif
-				key_event->keycode &= 0x7F;
-				#ifdef XEVT_DBG2
-					printf("SE_KEY release %d (0x%X) \n", key_event->keycode, key_event->keycode);
-				#endif
-				Posix_QueEvent( SE_KEY, s_scantokey[key_event->keycode], false, 0, NULL);
-				if (!Posix_AddKeyboardPollEvent( s_scantokey[key_event->keycode], false ))
-					return;
-			break;
-
-			case ButtonPress:
-				if (event.xbutton.button == 4) {
-					Posix_QueEvent( SE_KEY, K_MWHEELUP, true, 0, NULL);
-					if (!Posix_AddMousePollEvent( M_DELTAZ, 1 ))
-						return;
-				} else if (event.xbutton.button == 5) {
-					Posix_QueEvent( SE_KEY, K_MWHEELDOWN, true, 0, NULL);
-					if (!Posix_AddMousePollEvent( M_DELTAZ, -1 ))
-						return;
-				} else {
-					b = -1;
-					if (event.xbutton.button == 1) {
-						b = 0;		// K_MOUSE1
-					} else if (event.xbutton.button == 2) {
-						b = 2;		// K_MOUSE3
-					} else if (event.xbutton.button == 3) {
-						b = 1;		// K_MOUSE2
-					} else if (event.xbutton.button == 6) {
-						b = 3;		// K_MOUSE4
-					} else if (event.xbutton.button == 7) {
-						b = 4;		// K_MOUSE5
-					}
-					if (b == -1 || b > 4) {
-						common->DPrintf("X ButtonPress %d not supported\n", event.xbutton.button);
-					} else {
-						Posix_QueEvent( SE_KEY, K_MOUSE1 + b, true, 0, NULL);
-						if (!Posix_AddMousePollEvent( M_ACTION1 + b, true ))
-							return;
-					}
-				}
-			break;
-
-			case ButtonRelease:
-				if (event.xbutton.button == 4) {
-					Posix_QueEvent( SE_KEY, K_MWHEELUP, false, 0, NULL);
-				} else if (event.xbutton.button == 5) {
-					Posix_QueEvent( SE_KEY, K_MWHEELDOWN, false, 0, NULL);
-				} else {
-					b = -1;
-					if (event.xbutton.button == 1) {
-						b = 0;
-					} else if (event.xbutton.button == 2) {
-						b = 2;
-					} else if (event.xbutton.button == 3) {
-						b = 1;
-					} else if (event.xbutton.button == 6) {
-						b = 3;		// K_MOUSE4
-					} else if (event.xbutton.button == 7) {
-						b = 4;		// K_MOUSE5
-					}
-					if (b == -1 || b > 4) {
-						common->DPrintf("X ButtonRelease %d not supported\n", event.xbutton.button);
-					} else {
-						Posix_QueEvent( SE_KEY, K_MOUSE1 + b, false, 0, NULL);
-						if (!Posix_AddMousePollEvent( M_ACTION1 + b, false ))
-							return;
-					}
-				}
-			break;
-
-			case MotionNotify:
-				if (!mouse_active)
-					break;
-				if (in_dgamouse.GetBool()) {
-					dx = event.xmotion.x_root;
-					dy = event.xmotion.y_root;
-
-					Posix_QueEvent( SE_MOUSE, dx, dy, 0, NULL);
-
-					// if we overflow here, we'll get a warning, but the delta will be completely processed anyway
-					Posix_AddMousePollEvent( M_DELTAX, dx );
-					if (!Posix_AddMousePollEvent( M_DELTAY, dy ))
-						return;
-				} else {
-					// if it's a center motion, we've just returned from our warp
-					// FIXME: we generate mouse delta on wrap return, but that lags us quite a bit from the initial event..
-					if (event.xmotion.x == glConfig.windowWidth / 2 &&
-						event.xmotion.y == glConfig.windowHeight / 2) {
-						mwx = glConfig.windowWidth / 2;
-						mwy = glConfig.windowHeight / 2;
-
-						Posix_QueEvent( SE_MOUSE, mx, my, 0, NULL);
-
-						Posix_AddMousePollEvent( M_DELTAX, mx );
-						if (!Posix_AddMousePollEvent( M_DELTAY, my ))
-							return;
-						mx = my = 0;
-						break;
-					}
-
-					dx = ((int) event.xmotion.x - mwx);
-					dy = ((int) event.xmotion.y - mwy);
-					mx += dx;
-					my += dy;
-
-					mwx = event.xmotion.x;
-					mwy = event.xmotion.y;
-				    XWarpPointer(dpy,None,win,0,0,0,0, (glConfig.windowWidth/2),(glConfig.windowHeight/2));
-				}
-			break;
-		}
-	}
 }
 
 /*
@@ -589,53 +279,96 @@ Sys_ShutdownInput
 void Sys_ShutdownInput( void ) { }
 
 /*
+=================
+Sys_GrabMouseCursor
+=================
+*/
+void Sys_GrabMouseCursor( bool grabIt ) {
+	if ( !window ) {
+		return;
+	}
+
+	if ( glConfig.isFullscreen && !grabIt ) {
+		return; // never ungrab while fullscreen
+	}
+
+	if ( grabIt == mouseActive ) {
+		return;
+	}
+
+	if ( glConfig.isFullscreen || !in_nograb.GetBool() ) {
+		glfwSetInputMode( window, GLFW_CURSOR, grabIt ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL );
+	}
+	glfwGetCursorPos( window, &mouseX, &mouseY );
+	mouseDx = mouseDy = 0.0;
+	mouseActive = grabIt;
+}
+
+/*
+==========================
+Posix_PollInput
+==========================
+*/
+void Posix_PollInput() {
+	if ( !window ) {
+		return;
+	}
+
+	glfwPollEvents();
+	IN_QueMouseMovement();
+}
+
+/*
 ===============
 Sys_MapCharForKey
+
+the character that is printed on the given key
 ===============
 */
-unsigned char Sys_MapCharForKey( int _key ) {
-	int			key;	// scan key ( != doom key )
-	XkbStateRec kbd_state;
-	XEvent		event;
-	KeySym		keysym;
-	int			lookupRet;
-	char		buf[5];
-
-	if ( !have_xkb || !dpy ) {
-		return (unsigned char)_key;
+unsigned char Sys_MapCharForKey( int key ) {
+	if ( !window || IsLetter( key ) ) {
+		return (unsigned char)key;
 	}
 
-	// query the current keyboard group, must be passed as bit 13-14 in the constructed XEvent
-	// see X Keyboard Extension library specifications
-	XkbGetState( dpy, XkbUseCoreKbd, &kbd_state );
-
-	// lookup scancode from doom key code. unique hits
-	for ( key = 0; key < 128; key++ ) {
-		if ( _key == s_scantokey[ key ] ) {
-			break;
-		}
-	}
-	if ( key == 128 ) {
-		// it happens. these, we can't convert
-		common->DPrintf( "Sys_MapCharForKey: doom key %d -> keycode failed\n", _key );
-		return (unsigned char)_key;
+	const char *name = glfwGetKeyName( key, 0 );
+	if ( !name ) {
+		return (unsigned char)key;
 	}
 
-	memset( &event, 0, sizeof( XEvent ) );
-	event.xkey.type = KeyPress;
-	event.xkey.display = dpy;
-	event.xkey.time = CurrentTime;
-	event.xkey.keycode = key;
-	event.xkey.state = kbd_state.group << 13;
+	const unsigned char *utf8 = (const unsigned char *)name;
+	if ( utf8[0] < 128 && !utf8[1] ) {
+		return utf8[0];
+	}
+	// latin-1 characters are encoded in two bytes, starting with 0xc2 or 0xc3
+	if ( ( utf8[0] == 0xc2 || utf8[0] == 0xc3 ) && !utf8[2] ) {
+		return ( utf8[0] << 6 ) | ( utf8[1] & 0x3f );
+	}
+	return (unsigned char)key;
+}
 
-	lookupRet = XLookupString( (XKeyEvent *)&event, buf, sizeof( buf ), &keysym, NULL );
-	if ( lookupRet <= 0 ) {
-		Sys_Printf( "Sys_MapCharForKey: XLookupString key 0x%x failed\n", key );
-		return (unsigned char)_key;
+/*
+================
+Sys_GetClipboardData
+
+the caller must free the result
+================
+*/
+char *Sys_GetClipboardData( void ) {
+	const char *text = window ? glfwGetClipboardString( window ) : NULL;
+	if ( !text ) {
+		return NULL;
 	}
-	if ( lookupRet > 1 ) {
-		// only ever expecting 1 char..
-		Sys_Printf( "Sys_MapCharForKey: XLookupString returned '%s'\n", buf );
+
+	// edit fields have a single line only
+	const int len = strcspn( text, "\n\r\b" );
+	char *data = (char *)Mem_Alloc( len + 1 );
+	memcpy( data, text, len );
+	data[len] = '\0';
+	return data;
+}
+
+void Sys_SetClipboardData( const char *string ) {
+	if ( window ) {
+		glfwSetClipboardString( window, string );
 	}
-	return buf[ 0 ];
 }

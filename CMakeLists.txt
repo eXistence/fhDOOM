@@ -9,6 +9,18 @@ include(setup.cmake)
 
 include_directories(neo/renderer)
 include_directories(neo/glew)
+
+# unmodified GLFW 3.5.1, without docs, examples, tests and deps
+SET(GLFW_BUILD_DOCS OFF)
+SET(GLFW_INSTALL OFF)
+# needs additional build tools and a GLEW with EGL support
+SET(GLFW_BUILD_WAYLAND OFF)
+# same static runtime as everything else, see setup.cmake
+SET(USE_MSVC_RUNTIME_LIBRARY_DLL OFF)
+add_subdirectory (neo/glfw)
+set_target_properties(glfw update_mappings PROPERTIES FOLDER 3rdParty)
+disable_warnings(glfw)
+
 add_subdirectory (neo/idlib)
 IF("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   add_subdirectory (neo/curl)
