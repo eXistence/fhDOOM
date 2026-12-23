@@ -326,8 +326,8 @@ int GLX_Init(glimpParms_t a) {
 
 	root = RootWindow( dpy, scrnum );
 
-	actualWidth = glConfig.vidWidth;
-	actualHeight = glConfig.vidHeight;
+	actualWidth = a.width;
+	actualHeight = a.height;
 
 	// Get video mode list
 	if ( !XF86VidModeQueryVersion( dpy, &vidmode_MajorVersion, &vidmode_MinorVersion ) ) {
@@ -380,13 +380,24 @@ int GLX_Init(glimpParms_t a) {
 				common->Printf( "Free86-VidModeExtension Activated at %dx%d\n", actualWidth, actualHeight );
 
 			} else {
-				a.fullScreen = false;
 				common->Printf( "Free86-VidModeExtension: No acceptable modes found\n" );
 			}
 		} else {
 			common->Printf( "XFree86-VidModeExtension: not fullscreen, ignored\n" );
 		}
 	}
+
+	// no video mode for fullscreen: fall back to a window of the render resolution. the requested size is the
+	// whole desktop here, which spans all monitors
+	if ( a.fullScreen && !vidmode_active ) {
+		a.fullScreen = false;
+		actualWidth = glConfig.vidWidth;
+		actualHeight = glConfig.vidHeight;
+	}
+	// the final image is scaled to this size
+	glConfig.windowWidth = actualWidth;
+	glConfig.windowHeight = actualHeight;
+
 	// color, depth and stencil
 	colorbits = 24;
 	depthbits = 24;
