@@ -62,6 +62,7 @@ static_assert(sizeof(void*) == 4, "need 32bit pointers");
 #define PATHSEPERATOR_CHAR				'\\'
 
 #define ID_INLINE						__forceinline
+#define ID_FORCE_INLINE					__forceinline
 #define ID_STATIC_TEMPLATE				static
 
 #define assertmem( x, y )				assert( _CrtIsValidPointer( x, y, true ) )
@@ -96,6 +97,7 @@ static_assert(sizeof(void*) == 4, "need 32bit pointers");
 #define ASSERT							assert
 
 #define ID_INLINE						inline
+#define ID_FORCE_INLINE					inline __attribute__((always_inline))
 #define ID_STATIC_TEMPLATE
 
 #define assertmem( x, y )

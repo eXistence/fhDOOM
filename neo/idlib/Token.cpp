@@ -32,18 +32,17 @@ If you have questions concerning this license or the applicable additional terms
 
 /*
 ================
-idToken::NumberValue
+fhTokenRef::NumberValue
 ================
 */
-void idToken::NumberValue( void ) {
+void fhTokenRef::NumberValue( fhStrRef text, int subtype, unsigned long &outIntvalue, double &outFloatvalue ) {
 	int i, pow, div, c;
-	const char *p;
 	double m;
 
-	assert( type == TT_NUMBER );
-	p = c_str();
-	floatvalue = 0;
-	intvalue = 0;
+	const char *p = text.Ptr();
+	const char * const end = p + text.Length();
+	double floatvalue = 0;
+	unsigned long intvalue = 0;
 	// floating point number
 	if ( subtype & TT_FLOAT ) {
 		if ( subtype & ( TT_INFINITE | TT_INDEFINITE | TT_NAN ) ) {
@@ -61,24 +60,24 @@ void idToken::NumberValue( void ) {
 			}
 		}
 		else {
-			while( *p && *p != '.' && *p != 'e' ) {
+			while( p < end && *p != '.' && *p != 'e' ) {
 				floatvalue = floatvalue * 10.0 + (double) (*p - '0');
 				p++;
 			}
-			if ( *p == '.' ) {
+			if ( p < end && *p == '.' ) {
 				p++;
-				for( m = 0.1; *p && *p != 'e'; p++ ) {
+				for( m = 0.1; p < end && *p != 'e'; p++ ) {
 					floatvalue = floatvalue + (double) (*p - '0') * m;
 					m *= 0.1;
 				}
 			}
-			if ( *p == 'e' ) {
+			if ( p < end && *p == 'e' ) {
 				p++;
-				if ( *p == '-' ) {
+				if ( p < end && *p == '-' ) {
 					div = true;
 					p++;
 				}
-				else if ( *p == '+' ) {
+				else if ( p < end && *p == '+' ) {
 					div = false;
 					p++;
 				}
@@ -86,7 +85,7 @@ void idToken::NumberValue( void ) {
 					div = false;
 				}
 				pow = 0;
-				for ( pow = 0; *p; p++ ) {
+				for ( pow = 0; p < end; p++ ) {
 					pow = pow * 10 + (int) (*p - '0');
 				}
 				for ( m = 1.0, i = 0; i < pow; i++ ) {
@@ -103,7 +102,7 @@ void idToken::NumberValue( void ) {
 		intvalue = idMath::Ftol( floatvalue );
 	}
 	else if ( subtype & TT_DECIMAL ) {
-		while( *p ) {
+		while( p < end ) {
 			intvalue = intvalue * 10 + (*p - '0');
 			p++;
 		}
@@ -111,7 +110,7 @@ void idToken::NumberValue( void ) {
 	}
 	else if ( subtype & TT_IPADDRESS ) {
 		c = 0;
-		while( *p && *p != ':' ) {
+		while( p < end && *p != ':' ) {
 			if ( *p == '.' ) {
 				while( c != 3 ) {
 					intvalue = intvalue * 10;
@@ -134,7 +133,7 @@ void idToken::NumberValue( void ) {
 	else if ( subtype & TT_OCTAL ) {
 		// step over the first zero
 		p += 1;
-		while( *p ) {
+		while( p < end ) {
 			intvalue = (intvalue << 3) + (*p - '0');
 			p++;
 		}
@@ -143,7 +142,7 @@ void idToken::NumberValue( void ) {
 	else if ( subtype & TT_HEX ) {
 		// step over the leading 0x or 0X
 		p += 2;
-		while( *p ) {
+		while( p < end ) {
 			intvalue <<= 4;
 			if (*p >= 'a' && *p <= 'f')
 				intvalue += *p - 'a' + 10;
@@ -158,12 +157,24 @@ void idToken::NumberValue( void ) {
 	else if ( subtype & TT_BINARY ) {
 		// step over the leading 0b or 0B
 		p += 2;
-		while( *p ) {
+		while( p < end ) {
 			intvalue = (intvalue << 1) + (*p - '0');
 			p++;
 		}
 		floatvalue = intvalue;
 	}
+	outIntvalue = intvalue;
+	outFloatvalue = floatvalue;
+}
+
+/*
+================
+idToken::NumberValue
+================
+*/
+void idToken::NumberValue( void ) {
+	assert( type == TT_NUMBER );
+	fhTokenRef::NumberValue( fhStrRef( c_str(), Length() ), subtype, intvalue, floatvalue );
 	subtype |= TT_VALUESVALID;
 }
 

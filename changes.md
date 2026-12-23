@@ -1,5 +1,6 @@
 ## 1.5.3 - unreleased
 * linux builds are now 64bit only (32bit game libraries of mods must be recompiled)
+* faster parsing of level files, scripts and guis
 
 ## 1.5.2 - 2017-08-16
 * fixed ambient lights (thx raynorpat for contributing some code!)

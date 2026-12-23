@@ -158,10 +158,13 @@ public:
 	int				IsLoaded( void ) { return idLexer::loaded; };
 					// read a token
 	int				ReadToken( idToken *token );
+					// read a token without copying its text, the text is only valid until the next read
+	int				ReadToken( fhTokenRef &token );
 					// expect a certain token, reads the token when available
 	int				ExpectTokenString( const char *string );
 					// expect a certain token type
 	int				ExpectTokenType( int type, int subtype, idToken *token );
+	int				ExpectTokenType( int type, int subtype, fhTokenRef &token );
 					// expect a token
 	int				ExpectAnyToken( idToken *token );
 					// returns true when the token is available
@@ -182,6 +185,7 @@ public:
 	void			UnreadToken( const idToken *token );
 					// read a token only if on the same line
 	int				ReadTokenOnLine( idToken *token );
+	int				ReadTokenOnLine( fhTokenRef &token );
 
 					//Returns the rest of the current line
 	const char*		ReadRestOfLine(idStr& out);
@@ -261,6 +265,7 @@ private:
 	int *			punctuationtable;		// ASCII table with punctuations
 	int *			nextpunctuation;		// next punctuation in chain
 	idToken			token;					// available token
+	idStr			refText;				// text of a fhTokenRef that is not contiguous in the script
 	idLexer *		next;					// next script in a chain
 	bool			hadError;				// set by idLexer::Error, even if the error is supressed
 
@@ -270,11 +275,13 @@ private:
 	void			CreatePunctuationTable( const punctuation_t *punctuations );
 	int				ReadWhiteSpace( void );
 	int				ReadEscapeCharacter( char *ch );
-	int				ReadString( idToken *token, int quote );
-	int				ReadName( idToken *token );
-	int				ReadNumber( idToken *token );
-	int				ReadPunctuation( idToken *token );
-	int				ReadPrimitive( idToken *token );
+	int				ScanToken( fhTokenRef &token );
+	int				ReadString( fhTokenRef &token, int quote );
+	int				ReadName( fhTokenRef &token );
+	int				ReadNumber( fhTokenRef &token );
+	int				ReadPunctuation( fhTokenRef &token );
+	void			StoreToken( const fhTokenRef &ref, bool wasUnread, idToken *token ) const;
+	int				ExpectType( int type, int subtype, const fhTokenRef &token );
 	int				CheckString( const char *str ) const;
 	int				NumLinesCrossed( void );
 };

@@ -285,44 +285,44 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 	auto brush = std::make_unique<idMapBrush>();
 
 	do {
-		if ( !src.ReadToken( &token ) ) {
-			src.Error( "idMapBrush::Parse: unexpected EOF" );			
-			return NULL;
-		}
-		if ( token == "}" ) {
-			break;
-		}
-
-		// here we may have to jump over brush epairs ( only used in editor )
-		do {
-			// if token is a brace
-			if ( token == "(" ) {
+		if ( !src.PeekTokenString( "(" ) ) {
+			if ( !src.ReadToken( &token ) ) {
+				src.Error( "idMapBrush::Parse: unexpected EOF" );			
+				return NULL;
+			}
+			if ( token == "}" ) {
 				break;
 			}
-			// the token should be a key string for a key/value pair
-			if ( token.type != TT_STRING ) {
-				src.Error( "idMapBrush::Parse: unexpected %s, expected ( or epair key string", token.c_str() );				
-				return NULL;
-			}
 
-			idStr key = token;
+			// here we may have to jump over brush epairs ( only used in editor )
+			do {
+				// the token should be a key string for a key/value pair
+				if ( token.type != TT_STRING ) {
+					src.Error( "idMapBrush::Parse: unexpected %s, expected ( or epair key string", token.c_str() );				
+					return NULL;
+				}
 
-			if ( !src.ReadTokenOnLine( &token ) || token.type != TT_STRING ) {
-				src.Error( "idMapBrush::Parse: expected epair value string not found" );
+				idStr key = token;
+
+				if ( !src.ReadTokenOnLine( &token ) || token.type != TT_STRING ) {
+					src.Error( "idMapBrush::Parse: expected epair value string not found" );
 				
-				return NULL;
-			}
+					return NULL;
+				}
 
-			epairs.Set( key, token );
+				epairs.Set( key, token );
 
-			// try to read the next key
-			if ( !src.ReadToken( &token ) ) {
-				src.Error( "idMapBrush::Parse: unexpected EOF" );				
-				return NULL;
-			}
-		} while (1);
+				if ( src.PeekTokenString( "(" ) ) {
+					break;
+				}
 
-		src.UnreadToken( &token );
+				// try to read the next key
+				if ( !src.ReadToken( &token ) ) {
+					src.Error( "idMapBrush::Parse: unexpected EOF" );				
+					return NULL;
+				}
+			} while (1);
+		}
 
 		auto side = brush->AddSide();
 
@@ -356,22 +356,22 @@ idMapBrush *idMapBrush::Parse( idLexer &src, const idVec3 &origin, bool newForma
 		side->origin = origin;
 
 		// read the material
-		if ( !src.ReadTokenOnLine( &token ) ) {
+		fhTokenRef ref;
+		if ( !src.ReadTokenOnLine( ref ) ) {
 			src.Error( "idMapBrush::Parse: unable to read brush side material" );
 			return NULL;
 		}
 
 		// we had an implicit 'textures/' in the old format...
 		if ( version < 2.0f ) {
-			side->material = "textures/" + token;
-		} else {
-			side->material = token;
+			side->material = "textures/";
 		}
+		side->material.Append( ref.text.Ptr(), ref.text.Length() );
 
 		// Q2 allowed override of default flags and values, but we don't any more
-		if ( src.ReadTokenOnLine( &token ) ) {
-			if ( src.ReadTokenOnLine( &token ) ) {
-				if ( src.ReadTokenOnLine( &token ) ) {
+		if ( src.ReadTokenOnLine( ref ) ) {
+			if ( src.ReadTokenOnLine( ref ) ) {
+				if ( src.ReadTokenOnLine( ref ) ) {
 				}
 			}
 		}

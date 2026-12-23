@@ -29,6 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __TOKEN_H__
 #define __TOKEN_H__
 
+#include "StrRef.h"
+
 /*
 ===============================================================================
 
@@ -162,6 +164,67 @@ ID_INLINE void idToken::AppendDirty( const char a ) {
 	char *d = EnsureAlloced( l + 2, true );
 	d[l] = a;
 	SetLength( l + 1 );
+}
+
+/*
+===============================================================================
+
+	fhTokenRef is a token read with idLexer that does not own its text, so reading it copies nothing.
+	The text is not zero terminated and only valid until the next read from the lexer.
+
+===============================================================================
+*/
+struct fhTokenRef {
+	fhStrRef		text;
+	int				type;								// token type
+	int				subtype;							// token sub type
+	int				line;								// line in script the token was on
+	int				linesCrossed;						// number of lines crossed in white space before token
+
+	bool			operator==( const char *string ) const;
+	bool			operator!=( const char *string ) const { return !( *this == string ); }
+
+	double			GetDoubleValue( void ) const;		// double value of TT_NUMBER
+	float			GetFloatValue( void ) const { return (float) GetDoubleValue(); }
+	int				GetIntValue( void ) const;			// int value of TT_NUMBER
+
+	// calculates the values of the text of a TT_NUMBER
+	static void		NumberValue( fhStrRef text, int subtype, unsigned long &intvalue, double &floatvalue );
+};
+
+// same result as strcmp, without measuring the string first
+ID_INLINE bool fhTokenRef::operator==( const char *string ) const {
+	const char *s = text.Ptr();
+	const int length = text.Length();
+	for ( int i = 0; i < length; i++ ) {
+		if ( s[i] != string[i] ) {
+			return false;
+		}
+		if ( s[i] == '\0' ) {
+			return true;
+		}
+	}
+	return string[length] == '\0';
+}
+
+ID_INLINE double fhTokenRef::GetDoubleValue( void ) const {
+	if ( type != TT_NUMBER ) {
+		return 0.0;
+	}
+	unsigned long intvalue;
+	double floatvalue;
+	NumberValue( text, subtype, intvalue, floatvalue );
+	return floatvalue;
+}
+
+ID_INLINE int fhTokenRef::GetIntValue( void ) const {
+	if ( type != TT_NUMBER ) {
+		return 0;
+	}
+	unsigned long intvalue;
+	double floatvalue;
+	NumberValue( text, subtype, intvalue, floatvalue );
+	return (int) intvalue;
 }
 
 #endif /* !__TOKEN_H__ */

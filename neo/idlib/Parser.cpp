@@ -452,11 +452,12 @@ int idParser::ReadSourceToken( idToken *token ) {
 		delete script;
 	}
 	// copy the already available token
-	*token = idParser::tokens;
+	*token = *idParser::tokens;
 	// remove the token from the source
 	t = idParser::tokens;
 	idParser::tokens = idParser::tokens->next;
-	delete t;
+	delete spareToken;
+	spareToken = t;
 	return true;
 }
 
@@ -468,7 +469,13 @@ idParser::UnreadSourceToken
 int idParser::UnreadSourceToken( idToken *token ) {
 	idToken *t;
 
-	t = new idToken(token);
+	if ( spareToken ) {
+		t = spareToken;
+		spareToken = NULL;
+		*t = *token;
+	} else {
+		t = new idToken(token);
+	}
 	t->next = idParser::tokens;
 	idParser::tokens = t;
 	return true;
@@ -3100,6 +3107,8 @@ void idParser::FreeSource( bool keepDefines ) {
 		tokens = tokens->next;
 		delete token;
 	}
+	delete spareToken;
+	spareToken = NULL;
 	// free all indents
 	while( indentstack ) {
 		indent = indentstack;
@@ -3182,6 +3191,7 @@ idParser::idParser() {
 	this->definehash = NULL;
 	this->defines = NULL;
 	this->tokens = NULL;
+	this->spareToken = NULL;
 	this->marker_p = NULL;
 }
 
@@ -3200,6 +3210,7 @@ idParser::idParser( int flags ) {
 	this->definehash = NULL;
 	this->defines = NULL;
 	this->tokens = NULL;
+	this->spareToken = NULL;
 	this->marker_p = NULL;
 }
 
@@ -3218,6 +3229,7 @@ idParser::idParser( const char *filename, int flags, bool OSPath ) {
 	this->definehash = NULL;
 	this->defines = NULL;
 	this->tokens = NULL;
+	this->spareToken = NULL;
 	this->marker_p = NULL;
 	LoadFile( filename, OSPath );
 }
@@ -3237,6 +3249,7 @@ idParser::idParser( const char *ptr, int length, const char *name, int flags ) {
 	this->definehash = NULL;
 	this->defines = NULL;
 	this->tokens = NULL;
+	this->spareToken = NULL;
 	this->marker_p = NULL;
 	LoadMemory( ptr, length, name );
 }

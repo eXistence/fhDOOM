@@ -187,6 +187,7 @@ private:
 	int				flags;						// flags used for script parsing
 	idLexer *		scriptstack;				// stack with scripts of the source
 	idToken *		tokens;						// tokens to read first
+	idToken *		spareToken;					// reused by the next unread, saves an allocation
 	define_t *		defines;					// list with macro definitions
 	define_t **		definehash;					// hash chain with defines
 	indent_t *		indentstack;				// stack with indents

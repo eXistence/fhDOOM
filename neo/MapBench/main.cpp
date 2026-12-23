@@ -30,10 +30,11 @@ If you have questions concerning this license or the applicable additional terms
 MapBench: parses the map files of the game data with idMapFile::Parse and reports
 how long it takes and how many string allocations it causes, without starting the game.
 
-	MapBench [-runs N] [-basepath dir] [filter ...]
+	MapBench [-parser] [-runs N] [-basepath dir] [filter ...]
 
 Maps come from the regular file system (pk4 files and loose files below fs_basepath).
 Only maps whose path contains one of the filters are parsed, all maps without filters.
+With -parser it tokenizes scripts and guis with idParser instead.
 */
 
 #include "../idlib/precompiled.h"
@@ -228,10 +229,45 @@ int Sys_ListFiles( const char *directory, const char *extension, idStrList &list
 
 #else
 
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+const char *Sys_Cwd( void ) {
+	static char cwd[1024];
+	return getcwd( cwd, sizeof( cwd ) ) ? cwd : "";
+}
+
 const char *	Sys_DefaultCDPath( void ) { return ""; }
-const char *	Sys_DefaultBasePath( void ) { return ""; }
-const char *	Sys_DefaultSavePath( void ) { return ""; }
-int				Sys_ListFiles( const char *directory, const char *extension, idStrList &list ) { return 0; }
+const char *	Sys_DefaultBasePath( void ) { return Sys_Cwd(); }
+const char *	Sys_DefaultSavePath( void ) { return cvarSystem->GetCVarString( "fs_basepath" ); }
+const char *	Sys_EXEPath( void ) { return ""; }
+
+int Sys_ListFiles( const char *directory, const char *extension, idStrList &list ) {
+	list.Clear();
+
+	DIR *dir = opendir( directory );
+	if ( !dir ) {
+		return -1;
+	}
+
+	// a slash as extension lists directories
+	const bool dirsOnly = extension && !idStr::Cmp( extension, "/" );
+	const idStr suffix = ( extension && !dirsOnly ) ? extension : "";
+	while ( const dirent *entry = readdir( dir ) ) {
+		struct stat st;
+		if ( stat( va( "%s/%s", directory, entry->d_name ), &st ) == -1 || ( S_ISDIR( st.st_mode ) != 0 ) != dirsOnly ) {
+			continue;
+		}
+		const idStr name = entry->d_name;
+		if ( name.Right( suffix.Length() ).Icmp( suffix ) == 0 ) {
+			list.Append( name );
+		}
+	}
+	closedir( dir );
+
+	return list.Num();
+}
 
 #endif
 
@@ -446,6 +482,68 @@ static bool BenchmarkMap( const char *mapName, int runs, mapResult_t &result ) {
 	return true;
 }
 
+// tokenizes a script or gui with idParser. 'unread' puts every token back once and reads it again
+static int ReadAllTokens( const char *text, int length, const char *fileName, bool unread ) {
+	idParser src( LEXFL_NOERRORS | LEXFL_NOWARNINGS | LEXFL_ALLOWMULTICHARLITERALS );
+	src.LoadMemory( text, length, fileName );
+	idToken token;
+	int numTokens = 0;
+	// a missing include file fails one read only, so do not stop at the first failure
+	int numFailures = 0;
+	while ( numFailures < 100 ) {
+		if ( !src.ReadToken( &token ) ) {
+			numFailures++;
+			continue;
+		}
+		numTokens++;
+		if ( unread ) {
+			src.UnreadToken( &token );
+			src.ReadToken( &token );
+		}
+	}
+	return numTokens;
+}
+
+static void BenchmarkParser( const idStrList &files, int runs ) {
+	printf( "\n%d scripts and guis read with idParser, times in ms (minimum of the runs)\n\n", files.Num() );
+	printf( "%-40s %7s %8s %8s %8s\n", "file", "KB", "tokens", "read", "unread" );
+
+	int totalBytes = 0;
+	int totalTokens = 0;
+	double totalReadMs = 0.0;
+	double totalUnreadMs = 0.0;
+	for ( int i = 0; i < files.Num(); i++ ) {
+		void *buffer = NULL;
+		const int length = fileSystem->ReadFile( files[i], &buffer );
+		if ( length <= 0 ) {
+			continue;
+		}
+		const char *text = static_cast<const char *>( buffer );
+		int numTokens = 0;
+		timing_t readTime, unreadTime;
+		for ( int run = 0; run <= runs; run++ ) {
+			const benchClock_t::time_point readStart = benchClock_t::now();
+			numTokens = ReadAllTokens( text, length, files[i], false );
+			const double readMs = MsSince( readStart );
+			const benchClock_t::time_point unreadStart = benchClock_t::now();
+			ReadAllTokens( text, length, files[i], true );
+			const double unreadMs = MsSince( unreadStart );
+			if ( run > 0 ) {
+				readTime.Add( readMs );
+				unreadTime.Add( unreadMs );
+			}
+		}
+		fileSystem->FreeFile( buffer );
+		printf( "%-40s %7d %8d %8.3f %8.3f\n", files[i].c_str(), length >> 10, numTokens, readTime.Min(), unreadTime.Min() );
+
+		totalBytes += length;
+		totalTokens += numTokens;
+		totalReadMs += readTime.Min();
+		totalUnreadMs += unreadTime.Min();
+	}
+	printf( "%-40s %7d %8d %8.3f %8.3f\n", "total", totalBytes >> 10, totalTokens, totalReadMs, totalUnreadMs );
+}
+
 static bool MatchesFilter( const char *mapName, const idStrList &filters ) {
 	if ( filters.IsEmpty() ) {
 		return true;
@@ -458,9 +556,20 @@ static bool MatchesFilter( const char *mapName, const idStrList &filters ) {
 	return false;
 }
 
+static void AppendMatchingFiles( const char *folder, const char *extension, const idStrList &filters, idStrList &out ) {
+	idFileList *files = fileSystem->ListFilesTree( folder, extension, true );
+	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+		if ( MatchesFilter( files->GetFile( i ), filters ) ) {
+			out.Append( files->GetFile( i ) );
+		}
+	}
+	fileSystem->FreeFileList( files );
+}
+
 static void PrintUsage( void ) {
-	printf( "usage: MapBench [-runs N] [-basepath dir] [filter ...]\n"
+	printf( "usage: MapBench [-parser] [-runs N] [-basepath dir] [filter ...]\n"
 			"  parses every map whose path contains one of the filters (all maps without filters)\n"
+			"  -parser        tokenize scripts and guis with idParser instead of parsing maps\n"
 			"  -runs N        timed runs per map after one untimed run (default 3)\n"
 			"  -basepath dir  game directory that contains " BASE_GAMEDIR "/ (default: searched upwards from the executable)\n" );
 }
@@ -468,12 +577,15 @@ static void PrintUsage( void ) {
 // all strings of the benchmark live in here, so they are freed before idLib::ShutDown
 static int RunBenchmark( int argc, char** argv ) {
 	int runs = 3;
+	bool parser = false;
 	idStrList filters;
 	for ( int i = 1; i < argc; i++ ) {
 		if ( idStr::Icmp( argv[i], "-runs" ) == 0 && i + 1 < argc ) {
 			runs = Max( atoi( argv[++i] ), 1 );
 		} else if ( idStr::Icmp( argv[i], "-basepath" ) == 0 && i + 1 < argc ) {
 			cvarSystem->SetCVarString( "fs_basepath", argv[++i] );
+		} else if ( idStr::Icmp( argv[i], "-parser" ) == 0 ) {
+			parser = true;
 		} else if ( argv[i][0] == '-' ) {
 			PrintUsage();
 			return 1;
@@ -484,14 +596,17 @@ static int RunBenchmark( int argc, char** argv ) {
 
 	fileSystem->Init();
 
-	idStrList maps;
-	idFileList *files = fileSystem->ListFilesTree( "maps", ".map", true );
-	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-		if ( MatchesFilter( files->GetFile( i ), filters ) ) {
-			maps.Append( files->GetFile( i ) );
-		}
+	if ( parser ) {
+		idStrList files;
+		AppendMatchingFiles( "script", ".script", filters, files );
+		AppendMatchingFiles( "guis", ".gui", filters, files );
+		BenchmarkParser( files, runs );
+		fileSystem->Shutdown( false );
+		return files.Num() ? 0 : 1;
 	}
-	fileSystem->FreeFileList( files );
+
+	idStrList maps;
+	AppendMatchingFiles( "maps", ".map", filters, maps );
 
 	if ( maps.IsEmpty() ) {
 		printf( "no maps found\n" );

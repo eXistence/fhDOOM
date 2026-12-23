@@ -282,18 +282,21 @@ Reads spaces, tabs, C-like comments etc.
 When a newline character is found the scripts line counter is increased.
 ================
 */
-int idLexer::ReadWhiteSpace( void ) {
+ID_FORCE_INLINE int idLexer::ReadWhiteSpace( void ) {
 	while(1) {
 		// skip white space
-		while(*idLexer::script_p <= ' ') {
-			if (!*idLexer::script_p) {
+		const char *p = idLexer::script_p;
+		while ( *p <= ' ' ) {
+			if ( !*p ) {
+				idLexer::script_p = p;
 				return 0;
 			}
-			if (*idLexer::script_p == '\n') {
+			if ( *p == '\n' ) {
 				idLexer::line++;
 			}
-			idLexer::script_p++;
+			p++;
 		}
+		idLexer::script_p = p;
 		// skip comments
 		if (*idLexer::script_p == '/') {
 			// comments //
@@ -431,20 +434,22 @@ idLexer::ReadString
 
 Escape characters are interpretted.
 Reads two strings with only a white space between them as one string.
+A string that is one run of plain characters refers to the script, any other string is built in refText.
 ================
 */
-int idLexer::ReadString( idToken *token, int quote ) {
+int idLexer::ReadString( fhTokenRef &token, int quote ) {
 	int tmpline;
 	const char *tmpscript_p;
 	char ch;
 
 	if ( quote == '\"' ) {
-		token->type = TT_STRING;
+		token.type = TT_STRING;
 	} else {
-		token->type = TT_LITERAL;
+		token.type = TT_LITERAL;
 	}
 
 	const bool escapeChars = !( idLexer::flags & LEXFL_NOSTRINGESCAPECHARS );
+	bool built = false;
 
 	// leading quote
 	idLexer::script_p++;
@@ -456,7 +461,13 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				return 0;
 			}
 			// Append( char ) also keeps a '\0'
-			token->Append( ch );
+			if ( !built ) {
+				refText.Empty();
+				refText.Append( token.text.Ptr(), token.text.Length() );
+				built = true;
+			}
+			refText.Append( ch );
+			token.text = fhStrRef( refText.c_str(), refText.Length() );
 		}
 		// if a trailing quote
 		else if (*idLexer::script_p == quote) {
@@ -516,21 +527,32 @@ int idLexer::ReadString( idToken *token, int quote ) {
 			} while ( *idLexer::script_p != quote && *idLexer::script_p != '\0' && *idLexer::script_p != '\n' &&
 					( *idLexer::script_p != '\\' || !escapeChars ) );
 			// the run stops at a '\0', so it can skip the check in Append
-			token->AppendData( run, (int)( idLexer::script_p - run ) );
+			const int runLength = (int)( idLexer::script_p - run );
+			if ( !built && token.text.IsEmpty() ) {
+				token.text = fhStrRef( run, runLength );
+				continue;
+			}
+			if ( !built ) {
+				refText.Empty();
+				refText.Append( token.text.Ptr(), token.text.Length() );
+				built = true;
+			}
+			refText.Append( run, runLength );
+			token.text = fhStrRef( refText.c_str(), refText.Length() );
 		}
 	}
 
-	if ( token->type == TT_LITERAL ) {
+	if ( token.type == TT_LITERAL ) {
 		if ( !(idLexer::flags & LEXFL_ALLOWMULTICHARLITERALS) ) {
-			if ( token->Length() != 1 ) {
+			if ( token.text.Length() != 1 ) {
 				idLexer::Warning( "literal is not one character long" );
 			}
 		}
-		token->subtype = (*token)[0];
+		token.subtype = token.text.IsEmpty() ? 0 : token.text[0];
 	}
 	else {
 		// the sub type is the length of the string
-		token->subtype = token->Length();
+		token.subtype = token.text.Length();
 	}
 	return 1;
 }
@@ -540,29 +562,31 @@ int idLexer::ReadString( idToken *token, int quote ) {
 idLexer::ReadName
 ================
 */
-int idLexer::ReadName( idToken *token ) {
+ID_FORCE_INLINE int idLexer::ReadName( fhTokenRef &token ) {
 	char c;
 
-	token->type = TT_NAME;
+	token.type = TT_NAME;
 
-	const char *firstChar = idLexer::script_p;	
+	const bool onlyStrings = ( idLexer::flags & LEXFL_ONLYSTRINGS ) != 0;
+	const bool pathNames = ( idLexer::flags & LEXFL_ALLOWPATHNAMES ) != 0;
+	const char *firstChar = idLexer::script_p;
+	const char *p = firstChar;
 
 	do {
-		idLexer::script_p++;
-		c = *idLexer::script_p;
+		c = *( ++p );
 	} while ((c >= 'a' && c <= 'z') ||
 				(c >= 'A' && c <= 'Z') ||
 				(c >= '0' && c <= '9') ||
 				c == '_' ||
 				// if treating all tokens as strings, don't parse '-' as a seperate token
-				((idLexer::flags & LEXFL_ONLYSTRINGS) && (c == '-')) ||
+				(onlyStrings && c == '-') ||
 				// if special path name characters are allowed
-				((idLexer::flags & LEXFL_ALLOWPATHNAMES) && (c == '/' || c == '\\' || c == ':' || c == '.')) );
+				(pathNames && (c == '/' || c == '\\' || c == ':' || c == '.')) );
 
-	token->AppendData( firstChar, (int)( idLexer::script_p - firstChar ) );
-	
+	idLexer::script_p = p;
+	token.text = fhStrRef( firstChar, (int)( p - firstChar ) );
 	//the sub type is the length of the name
-	token->subtype = token->Length();
+	token.subtype = token.text.Length();
 	return 1;
 }
 
@@ -587,15 +611,13 @@ ID_INLINE int idLexer::CheckString( const char *str ) const {
 idLexer::ReadNumber
 ================
 */
-int idLexer::ReadNumber( idToken *token ) {
+ID_FORCE_INLINE int idLexer::ReadNumber( fhTokenRef &token ) {
 	int i;
 	int dot;
 	char c, c2;
 
-	token->type = TT_NUMBER;
-	token->subtype = 0;
-	token->intvalue = 0;
-	token->floatvalue = 0;
+	token.type = TT_NUMBER;
+	token.subtype = 0;
 
 	c = *idLexer::script_p;
 	c2 = *(idLexer::script_p + 1);	
@@ -614,7 +636,7 @@ int idLexer::ReadNumber( idToken *token ) {
 				c = *(++idLexer::script_p);
 			}
 			
-			token->subtype = TT_HEX | TT_INTEGER;
+			token.subtype = TT_HEX | TT_INTEGER;
 		}
 		// check for a binary number
 		else if ( c2 == 'b' || c2 == 'B' ) {
@@ -624,7 +646,7 @@ int idLexer::ReadNumber( idToken *token ) {
 			while( c == '0' || c == '1' ) {
 				c = *(++idLexer::script_p);
 			}
-			token->subtype = TT_BINARY | TT_INTEGER;
+			token.subtype = TT_BINARY | TT_INTEGER;
 		}
 		// its an octal number
 		else {
@@ -634,12 +656,13 @@ int idLexer::ReadNumber( idToken *token ) {
 			while( c >= '0' && c <= '7' ) {				
 				c = *(++idLexer::script_p);
 			}
-			token->subtype = TT_OCTAL | TT_INTEGER;
+			token.subtype = TT_OCTAL | TT_INTEGER;
 		}
 	}
 	else {
 		// decimal integer or floating point number or ip address
 		dot = 0;
+		const char *p = idLexer::script_p;
 		while( 1 ) {
 			if ( c >= '0' && c <= '9' ) {
 			}
@@ -649,15 +672,16 @@ int idLexer::ReadNumber( idToken *token ) {
 			else {
 				break;
 			}
-			c = *(++idLexer::script_p);
+			c = *(++p);
 		}
+		idLexer::script_p = p;
 		if( c == 'e' && dot == 0) {
 			//We have scientific notation without a decimal point
 			dot++;
 		}
 		// if a floating point number
 		if ( dot == 1 ) {
-			token->subtype = TT_DECIMAL | TT_FLOAT;
+			token.subtype = TT_DECIMAL | TT_FLOAT;
 			// check for floating point exponent
 			if ( c == 'e' ) {
 				// the exponent is part of the token so that GetFloatValue works
@@ -676,23 +700,23 @@ int idLexer::ReadNumber( idToken *token ) {
 			else if ( c == '#' ) {
 				c2 = 4;
 				if ( CheckString( "INF" ) ) {
-					token->subtype |= TT_INFINITE;
+					token.subtype |= TT_INFINITE;
 				}
 				else if ( CheckString( "IND" ) ) {
-					token->subtype |= TT_INDEFINITE;
+					token.subtype |= TT_INDEFINITE;
 				}
 				else if ( CheckString( "NAN" ) ) {
-					token->subtype |= TT_NAN;
+					token.subtype |= TT_NAN;
 				}
 				else if ( CheckString( "QNAN" ) ) {
-					token->subtype |= TT_NAN;
+					token.subtype |= TT_NAN;
 					c2++;
 				}
 				else if ( CheckString( "SNAN" ) ) {
-					token->subtype |= TT_NAN;
+					token.subtype |= TT_NAN;
 					c2++;
 				}
-				// stop at the end of the script, the number is appended without checking for a '\0'
+				// stop at the end of the script
 				for ( i = 0; i < c2 && c != '\0'; i++ ) {
 					c = *(++idLexer::script_p);
 				}
@@ -713,48 +737,48 @@ int idLexer::ReadNumber( idToken *token ) {
 				idLexer::Error( "ip address should have three dots" );
 				return 0;
 			}
-			token->subtype = TT_IPADDRESS;
+			token.subtype = TT_IPADDRESS;
 		}
 		else {
-			token->subtype = TT_DECIMAL | TT_INTEGER;
+			token.subtype = TT_DECIMAL | TT_INTEGER;
 		}
 	}
 
 	// the number up to here, the precision and type suffixes below are not part of the token
-	token->AppendData( firstChar, (int)( idLexer::script_p - firstChar ) );
+	token.text = fhStrRef( firstChar, (int)( idLexer::script_p - firstChar ) );
 
-	if ( token->subtype & TT_FLOAT ) {
+	if ( token.subtype & TT_FLOAT ) {
 		if ( c > ' ' ) {
 			// single-precision: float
 			if ( c == 'f' || c == 'F' ) {
-				token->subtype |= TT_SINGLE_PRECISION;
+				token.subtype |= TT_SINGLE_PRECISION;
 				idLexer::script_p++;
 			}
 			// extended-precision: long double
 			else if ( c == 'l' || c == 'L' ) {
-				token->subtype |= TT_EXTENDED_PRECISION;
+				token.subtype |= TT_EXTENDED_PRECISION;
 				idLexer::script_p++;
 			}
 			// default is double-precision: double
 			else {
-				token->subtype |= TT_DOUBLE_PRECISION;
+				token.subtype |= TT_DOUBLE_PRECISION;
 			}
 		}
 		else {
-			token->subtype |= TT_DOUBLE_PRECISION;
+			token.subtype |= TT_DOUBLE_PRECISION;
 		}
 	}
-	else if ( token->subtype & TT_INTEGER ) {
+	else if ( token.subtype & TT_INTEGER ) {
 		if ( c > ' ' ) {
 			// default: signed long
 			for ( i = 0; i < 2; i++ ) {
 				// long integer
 				if ( c == 'l' || c == 'L' ) {
-					token->subtype |= TT_LONG;
+					token.subtype |= TT_LONG;
 				}
 				// unsigned integer
 				else if ( c == 'u' || c == 'U' ) {
-					token->subtype |= TT_UNSIGNED;
+					token.subtype |= TT_UNSIGNED;
 				}
 				else {
 					break;
@@ -763,15 +787,14 @@ int idLexer::ReadNumber( idToken *token ) {
 			}
 		}
 	}
-	else if ( token->subtype & TT_IPADDRESS ) {
+	else if ( token.subtype & TT_IPADDRESS ) {
 		if ( c == ':' ) {
 			// the colon and the port number
-			const char * const portStart = idLexer::script_p;
 			do {
 				c = *(++idLexer::script_p);
 			} while( c >= '0' && c <= '9' );
-			token->AppendData( portStart, (int)( idLexer::script_p - portStart ) );
-			token->subtype |= TT_IPPORT;
+			token.text = fhStrRef( firstChar, (int)( idLexer::script_p - firstChar ) );
+			token.subtype |= TT_IPPORT;
 		}
 	}
 	return 1;
@@ -782,8 +805,8 @@ int idLexer::ReadNumber( idToken *token ) {
 idLexer::ReadPunctuation
 ================
 */
-int idLexer::ReadPunctuation( idToken *token ) {
-	int l, n, i;
+ID_FORCE_INLINE int idLexer::ReadPunctuation( fhTokenRef &token ) {
+	int l, n;
 	const char *p;
 	const punctuation_t *punc;
 
@@ -805,17 +828,11 @@ int idLexer::ReadPunctuation( idToken *token ) {
 			}
 		}
 		if ( !p[l] ) {
-			//
-			char *data = token->EnsureAlloced( l+1, false );
-			for ( i = 0; i <= l; i++ ) {
-				data[i] = p[i];
-			}
-			token->SetLength( l );
-			//
+			token.text = fhStrRef( idLexer::script_p, l );
 			idLexer::script_p += l;
-			token->type = TT_PUNCTUATION;
+			token.type = TT_PUNCTUATION;
 			// sub type is the punctuation id
-			token->subtype = punc->n;
+			token.subtype = punc->n;
 			return 1;
 		}
 	}
@@ -824,10 +841,12 @@ int idLexer::ReadPunctuation( idToken *token ) {
 
 /*
 ================
-idLexer::ReadToken
+idLexer::ScanToken
+
+The only scanner, inlined into both versions of ReadToken because a call costs a noticeable part of a token.
 ================
 */
-int idLexer::ReadToken( idToken *token ) {
+ID_FORCE_INLINE int idLexer::ScanToken( fhTokenRef &token ) {
 	int c;
 
 	if ( !loaded ) {
@@ -838,7 +857,11 @@ int idLexer::ReadToken( idToken *token ) {
 	// if there is a token available (from unreadToken)
 	if ( tokenavailable ) {
 		tokenavailable = 0;
-		*token = idLexer::token;
+		token.text = fhStrRef( idLexer::token.c_str(), idLexer::token.Length() );
+		token.type = idLexer::token.type;
+		token.subtype = idLexer::token.subtype;
+		token.line = idLexer::token.line;
+		token.linesCrossed = idLexer::token.linesCrossed;
 		return 1;
 	}
 	// save script pointer
@@ -846,23 +869,21 @@ int idLexer::ReadToken( idToken *token ) {
 	// save line counter
 	lastline = line;
 	// clear the token stuff
-	token->Empty();
+	token.text = fhStrRef( script_p, 0 );
+	token.type = 0;
+	token.subtype = 0;
 	// start of the white space
 	whiteSpaceStart_p = script_p;
-	token->whiteSpaceStart_p = script_p;
 	// read white space before token
 	if ( !ReadWhiteSpace() ) {
 		return 0;
 	}
 	// end of the white space
 	idLexer::whiteSpaceEnd_p = script_p;
-	token->whiteSpaceEnd_p = script_p;
 	// line the token is on
-	token->line = line;
+	token.line = line;
 	// number of lines crossed before token
-	token->linesCrossed = line - lastline;
-	// clear token flags
-	token->flags = 0;
+	token.linesCrossed = line - lastline;
 
 	c = *idLexer::script_p;
 
@@ -887,9 +908,20 @@ int idLexer::ReadToken( idToken *token ) {
 		if ( idLexer::flags & LEXFL_ALLOWNUMBERNAMES ) {
 			c = *idLexer::script_p;
 			if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' ) {
+				const fhStrRef number = token.text;
 				if ( !idLexer::ReadName( token ) ) {
 					return 0;
 				}
+				if ( number.Ptr() + number.Length() == token.text.Ptr() ) {
+					token.text = fhStrRef( number.Ptr(), number.Length() + token.text.Length() );
+				} else {
+					// a skipped type suffix lies between the number and the name
+					refText.Empty();
+					refText.Append( number.Ptr(), number.Length() );
+					refText.Append( token.text.Ptr(), token.text.Length() );
+					token.text = fhStrRef( refText.c_str(), refText.Length() );
+				}
+				token.subtype = token.text.Length();
 			}
 		}
 	}
@@ -922,18 +954,79 @@ int idLexer::ReadToken( idToken *token ) {
 
 /*
 ================
+idLexer::ReadToken
+================
+*/
+int idLexer::ReadToken( fhTokenRef &token ) {
+	return ScanToken( token );
+}
+
+/*
+================
+idLexer::StoreToken
+
+Copies the token that was just read, 'wasUnread' tells that it came from UnreadToken.
+================
+*/
+void idLexer::StoreToken( const fhTokenRef &ref, bool wasUnread, idToken *token ) const {
+	if ( wasUnread ) {
+		*token = idLexer::token;
+		return;
+	}
+	if ( ref.text.Ptr() == refText.c_str() ) {
+		// may contain a '\0' from an escape character
+		*token = refText;
+	} else {
+		const int length = ref.text.Length();
+		char *data = token->EnsureAlloced( length + 1, false );
+		memcpy( data, ref.text.Ptr(), length );
+		data[length] = '\0';
+		token->SetLength( length );
+	}
+	token->type = ref.type;
+	token->subtype = ref.subtype;
+	token->line = ref.line;
+	token->linesCrossed = ref.linesCrossed;
+	token->flags = 0;
+	token->intvalue = 0;
+	token->floatvalue = 0;
+	token->whiteSpaceStart_p = whiteSpaceStart_p;
+	token->whiteSpaceEnd_p = whiteSpaceEnd_p;
+}
+
+/*
+================
+idLexer::ReadToken
+================
+*/
+int idLexer::ReadToken( idToken *token ) {
+	const bool wasUnread = ( tokenavailable != 0 );
+	fhTokenRef ref;
+
+	const int result = ScanToken( ref );
+	if ( !result && !ref.type ) {
+		token->Empty();
+		return 0;
+	}
+	// a broken string or number still leaves what was read of it in the token
+	StoreToken( ref, wasUnread, token );
+	return result;
+}
+
+/*
+================
 idLexer::ExpectTokenString
 ================
 */
 int idLexer::ExpectTokenString( const char *string ) {
-	idToken token;
+	fhTokenRef token;
 
-	if (!idLexer::ReadToken( &token )) {
+	if (!idLexer::ReadToken( token )) {
 		idLexer::Error( "couldn't find expected '%s'", string );
 		return 0;
 	}
 	if ( token != string ) {
-		idLexer::Error( "expected '%s' but found '%s'", string, token.c_str() );
+		idLexer::Error( "expected '%s' but found '%.*s'", string, token.text.Length(), token.text.Ptr() );
 		return 0;
 	}
 	return 1;
@@ -941,18 +1034,15 @@ int idLexer::ExpectTokenString( const char *string ) {
 
 /*
 ================
-idLexer::ExpectTokenType
+idLexer::ExpectType
+
+Prints an error if the token does not have the given type.
 ================
 */
-int idLexer::ExpectTokenType( int type, int subtype, idToken *token ) {
+int idLexer::ExpectType( int type, int subtype, const fhTokenRef &token ) {
 	idStr str;
 
-	if ( !idLexer::ReadToken( token ) ) {
-		idLexer::Error( "couldn't read expected token" );
-		return 0;
-	}
-
-	if ( token->type != type ) {
+	if ( token.type != type ) {
 		switch( type ) {
 			case TT_STRING: str = "string"; break;
 			case TT_LITERAL: str = "literal"; break;
@@ -961,11 +1051,11 @@ int idLexer::ExpectTokenType( int type, int subtype, idToken *token ) {
 			case TT_PUNCTUATION: str = "punctuation"; break;
 			default: str = "unknown type"; break;
 		}
-		idLexer::Error( "expected a %s but found '%s'", str.c_str(), token->c_str() );
+		idLexer::Error( "expected a %s but found '%.*s'", str.c_str(), token.text.Length(), token.text.Ptr() );
 		return 0;
 	}
-	if ( token->type == TT_NUMBER ) {
-		if ( (token->subtype & subtype) != subtype ) {
+	if ( token.type == TT_NUMBER ) {
+		if ( (token.subtype & subtype) != subtype ) {
 			str.Clear();
 			if ( subtype & TT_DECIMAL ) str = "decimal ";
 			if ( subtype & TT_HEX ) str = "hex ";
@@ -976,21 +1066,52 @@ int idLexer::ExpectTokenType( int type, int subtype, idToken *token ) {
 			if ( subtype & TT_FLOAT ) str += "float ";
 			if ( subtype & TT_INTEGER ) str += "integer ";
 			str.StripTrailing( ' ' );
-			idLexer::Error( "expected %s but found '%s'", str.c_str(), token->c_str() );
+			idLexer::Error( "expected %s but found '%.*s'", str.c_str(), token.text.Length(), token.text.Ptr() );
 			return 0;
 		}
 	}
-	else if ( token->type == TT_PUNCTUATION ) {
+	else if ( token.type == TT_PUNCTUATION ) {
 		if ( subtype < 0 ) {
 			idLexer::Error( "BUG: wrong punctuation subtype" );
 			return 0;
 		}
-		if ( token->subtype != subtype ) {
-			idLexer::Error( "expected '%s' but found '%s'", GetPunctuationFromId( subtype ), token->c_str() );
+		if ( token.subtype != subtype ) {
+			idLexer::Error( "expected '%s' but found '%.*s'", GetPunctuationFromId( subtype ), token.text.Length(), token.text.Ptr() );
 			return 0;
 		}
 	}
 	return 1;
+}
+
+/*
+================
+idLexer::ExpectTokenType
+================
+*/
+int idLexer::ExpectTokenType( int type, int subtype, idToken *token ) {
+	if ( !idLexer::ReadToken( token ) ) {
+		idLexer::Error( "couldn't read expected token" );
+		return 0;
+	}
+
+	fhTokenRef ref;
+	ref.text = fhStrRef( token->c_str(), token->Length() );
+	ref.type = token->type;
+	ref.subtype = token->subtype;
+	return ExpectType( type, subtype, ref );
+}
+
+/*
+================
+idLexer::ExpectTokenType
+================
+*/
+int idLexer::ExpectTokenType( int type, int subtype, fhTokenRef &token ) {
+	if ( !idLexer::ReadToken( token ) ) {
+		idLexer::Error( "couldn't read expected token" );
+		return 0;
+	}
+	return ExpectType( type, subtype, token );
 }
 
 /*
@@ -1014,9 +1135,9 @@ idLexer::CheckTokenString
 ================
 */
 int idLexer::CheckTokenString( const char *string ) {
-	idToken tok;
+	fhTokenRef tok;
 
-	if ( !ReadToken( &tok ) ) {
+	if ( !ReadToken( tok ) ) {
 		return 0;
 	}
 	// if the given string is available
@@ -1035,14 +1156,15 @@ idLexer::CheckTokenType
 ================
 */
 int idLexer::CheckTokenType( int type, int subtype, idToken *token ) {
-	idToken tok;
+	const bool wasUnread = ( tokenavailable != 0 );
+	fhTokenRef tok;
 
-	if ( !ReadToken( &tok ) ) {
+	if ( !ReadToken( tok ) ) {
 		return 0;
 	}
 	// if the type matches
 	if (tok.type == type && (tok.subtype & subtype) == subtype) {
-		*token = tok;
+		StoreToken( tok, wasUnread, token );
 		return 1;
 	}
 	// unread token
@@ -1057,9 +1179,9 @@ idLexer::PeekTokenString
 ================
 */
 int idLexer::PeekTokenString( const char *string ) {
-	idToken tok;
+	fhTokenRef tok;
 
-	if ( !ReadToken( &tok ) ) {
+	if ( !ReadToken( tok ) ) {
 		return 0;
 	}
 
@@ -1080,9 +1202,10 @@ idLexer::PeekTokenType
 ================
 */
 int idLexer::PeekTokenType( int type, int subtype, idToken *token ) {
-	idToken tok;
+	const bool wasUnread = ( tokenavailable != 0 );
+	fhTokenRef tok;
 
-	if ( !ReadToken( &tok ) ) {
+	if ( !ReadToken( tok ) ) {
 		return 0;
 	}
 
@@ -1092,7 +1215,7 @@ int idLexer::PeekTokenType( int type, int subtype, idToken *token ) {
 
 	// if the type matches
 	if ( tok.type == type && ( tok.subtype & subtype ) == subtype ) {
-		*token = tok;
+		StoreToken( tok, wasUnread, token );
 		return 1;
 	}
 	return 0;
@@ -1104,9 +1227,9 @@ idLexer::SkipUntilString
 ================
 */
 int idLexer::SkipUntilString( const char *string ) {
-	idToken token;
+	fhTokenRef token;
 
-	while(idLexer::ReadToken( &token )) {
+	while(idLexer::ReadToken( token )) {
 		if ( token == string ) {
 			return 1;
 		}
@@ -1120,9 +1243,9 @@ idLexer::SkipRestOfLine
 ================
 */
 int idLexer::SkipRestOfLine( void ) {
-	idToken token;
+	fhTokenRef token;
 
-	while(idLexer::ReadToken( &token )) {
+	while(idLexer::ReadToken( token )) {
 		if ( token.linesCrossed ) {
 			idLexer::script_p = lastScript_p;
 			idLexer::line = lastline;
@@ -1141,12 +1264,12 @@ Internal brace depths are properly skipped.
 =================
 */
 int idLexer::SkipBracedSection( bool parseFirstBrace ) {
-	idToken token;
+	fhTokenRef token;
 	int depth;
 
 	depth = parseFirstBrace ? 0 : 1;
 	do {
-		if ( !ReadToken( &token ) ) {
+		if ( !ReadToken( token ) ) {
 			return false;
 		}
 		if ( token.type == TT_PUNCTUATION ) {
@@ -1178,17 +1301,33 @@ void idLexer::UnreadToken( const idToken *token ) {
 idLexer::ReadTokenOnLine
 ================
 */
-int idLexer::ReadTokenOnLine( idToken *token ) {
-	idToken tok;
+int idLexer::ReadTokenOnLine( fhTokenRef &token ) {
+	if ( idLexer::ReadToken( token ) && !token.linesCrossed ) {
+		return true;
+	}
+	// restore our position
+	idLexer::script_p = lastScript_p;
+	idLexer::line = lastline;
+	return false;
+}
 
-	if (!idLexer::ReadToken( &tok )) {
+/*
+================
+idLexer::ReadTokenOnLine
+================
+*/
+int idLexer::ReadTokenOnLine( idToken *token ) {
+	const bool wasUnread = ( tokenavailable != 0 );
+	fhTokenRef tok;
+
+	if ( !idLexer::ReadToken( tok ) ) {
 		idLexer::script_p = lastScript_p;
 		idLexer::line = lastline;
 		return false;
 	}
 	// if no lines were crossed before this token
 	if ( !tok.linesCrossed ) {
-		*token = tok;
+		StoreToken( tok, wasUnread, token );
 		return true;
 	}
 	// restore our position
@@ -1234,18 +1373,18 @@ idLexer::ParseInt
 ================
 */
 int idLexer::ParseInt( void ) {
-	idToken token;
+	fhTokenRef token;
 
-	if ( !idLexer::ReadToken( &token ) ) {
+	if ( !idLexer::ReadToken( token ) ) {
 		idLexer::Error( "couldn't read expected integer" );
 		return 0;
 	}
 	if ( token.type == TT_PUNCTUATION && token == "-" ) {
-		idLexer::ExpectTokenType( TT_NUMBER, TT_INTEGER, &token );
+		idLexer::ExpectTokenType( TT_NUMBER, TT_INTEGER, token );
 		return -((signed int) token.GetIntValue());
 	}
 	else if ( token.type != TT_NUMBER || token.subtype == TT_FLOAT ) {
-		idLexer::Error( "expected integer value, found '%s'", token.c_str() );
+		idLexer::Error( "expected integer value, found '%.*s'", token.text.Length(), token.text.Ptr() );
 	}
 	return token.GetIntValue();
 }
@@ -1271,13 +1410,13 @@ idLexer::ParseFloat
 ================
 */
 float idLexer::ParseFloat( bool *errorFlag ) {
-	idToken token;
+	fhTokenRef token;
 
 	if ( errorFlag ) {
 		*errorFlag = false;
 	}
 
-	if ( !idLexer::ReadToken( &token ) ) {
+	if ( !idLexer::ReadToken( token ) ) {
 		if ( errorFlag ) {
 			idLexer::Warning( "couldn't read expected floating point number" );
 			*errorFlag = true;
@@ -1287,15 +1426,15 @@ float idLexer::ParseFloat( bool *errorFlag ) {
 		return 0;
 	}
 	if ( token.type == TT_PUNCTUATION && token == "-" ) {
-		idLexer::ExpectTokenType( TT_NUMBER, 0, &token );
+		idLexer::ExpectTokenType( TT_NUMBER, 0, token );
 		return -token.GetFloatValue();
 	}
 	else if ( token.type != TT_NUMBER ) {
 		if ( errorFlag ) {
-			idLexer::Warning( "expected float value, found '%s'", token.c_str() );
+			idLexer::Warning( "expected float value, found '%.*s'", token.text.Length(), token.text.Ptr() );
 			*errorFlag = true;
 		} else {
-			idLexer::Error( "expected float value, found '%s'", token.c_str() );
+			idLexer::Error( "expected float value, found '%.*s'", token.text.Length(), token.text.Ptr() );
 		}
 	}
 	return token.GetFloatValue();
