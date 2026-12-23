@@ -994,6 +994,7 @@ if(UNIX)
     X11
     Xext
     Xxf86vm
+    Xinerama
     ${OPENAL_LIBRARY}
     ${OPENGL_gl_LIBRARY})
 

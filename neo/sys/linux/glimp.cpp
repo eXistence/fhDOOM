@@ -33,6 +33,8 @@ If you have questions concerning this license or the applicable additional terms
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <X11/Xatom.h>
+#include <X11/extensions/Xinerama.h>
 
 extern "C" {
 #	include "libXNVCtrl/NVCtrlLib.h"
@@ -286,6 +288,58 @@ bool GLimp_OpenDisplay( void ) {
 
 /*
 ===============
+GLimp_GetMonitor
+
+the monitor that contains the mouse pointer. without Xinerama that is the whole screen
+===============
+*/
+static XineramaScreenInfo GLimp_GetMonitor() {
+	XineramaScreenInfo monitor = { 0, 0, 0, (short)DisplayWidth( dpy, scrnum ), (short)DisplayHeight( dpy, scrnum ) };
+
+	int num = 0;
+	XineramaScreenInfo *monitors = XineramaQueryScreens( dpy, &num );
+	if ( !monitors ) {
+		return monitor;
+	}
+
+	Window ignoredWindow;
+	int x = 0, y = 0, ignored;
+	unsigned int ignoredMask;
+	XQueryPointer( dpy, RootWindow( dpy, scrnum ), &ignoredWindow, &ignoredWindow, &x, &y, &ignored, &ignored, &ignoredMask );
+
+	if ( num > 0 ) {
+		monitor = monitors[0];
+	}
+	for ( int i = 0; i < num; i++ ) {
+		const XineramaScreenInfo &m = monitors[i];
+		if ( x >= m.x_org && x < m.x_org + m.width && y >= m.y_org && y < m.y_org + m.height ) {
+			monitor = m;
+			break;
+		}
+	}
+	XFree( monitors );
+
+	return monitor;
+}
+
+/*
+===============
+Sys_GetDisplayResolution
+===============
+*/
+bool Sys_GetDisplayResolution( int *width, int *height ) {
+	if ( !GLimp_OpenDisplay() ) {
+		return false;
+	}
+
+	const XineramaScreenInfo monitor = GLimp_GetMonitor();
+	*width = monitor.width;
+	*height = monitor.height;
+	return true;
+}
+
+/*
+===============
 GLX_Init
 ===============
 */
@@ -329,6 +383,10 @@ int GLX_Init(glimpParms_t a) {
 	actualWidth = a.width;
 	actualHeight = a.height;
 
+	// a window that covers the monitor is enough for its native resolution, only other resolutions need a video mode
+	const XineramaScreenInfo monitor = GLimp_GetMonitor();
+	const bool fullscreenWindow = a.fullScreen && a.width == monitor.width && a.height == monitor.height;
+
 	// Get video mode list
 	if ( !XF86VidModeQueryVersion( dpy, &vidmode_MajorVersion, &vidmode_MinorVersion ) ) {
 		vidmode_ext = false;
@@ -347,7 +405,7 @@ int GLX_Init(glimpParms_t a) {
 		XF86VidModeGetAllModeLines( dpy, scrnum, &num_vidmodes, &vidmodes );
 
 		// Are we going fullscreen?  If so, let's change video mode
-		if ( a.fullScreen ) {
+		if ( a.fullScreen && !fullscreenWindow ) {
 			best_dist = 9999999;
 			best_fit = -1;
 
@@ -383,13 +441,12 @@ int GLX_Init(glimpParms_t a) {
 				common->Printf( "Free86-VidModeExtension: No acceptable modes found\n" );
 			}
 		} else {
-			common->Printf( "XFree86-VidModeExtension: not fullscreen, ignored\n" );
+			common->Printf( "XFree86-VidModeExtension: video mode not changed\n" );
 		}
 	}
 
-	// no video mode for fullscreen: fall back to a window of the render resolution. the requested size is the
-	// whole desktop here, which spans all monitors
-	if ( a.fullScreen && !vidmode_active ) {
+	// no video mode for fullscreen: fall back to a window of the render resolution
+	if ( a.fullScreen && !fullscreenWindow && !vidmode_active ) {
 		a.fullScreen = false;
 		actualWidth = glConfig.vidWidth;
 		actualHeight = glConfig.vidHeight;
@@ -503,22 +560,42 @@ int GLX_Init(glimpParms_t a) {
 		mask = CWBackPixel | CWBorderPixel | CWColormap | CWEventMask;
 	}
 
-	win = XCreateWindow(dpy, root, 0, 0,
+	win = XCreateWindow(dpy, root, fullscreenWindow ? monitor.x_org : 0, fullscreenWindow ? monitor.y_org : 0,
 						actualWidth, actualHeight,
 						0, visinfo->depth, InputOutput,
 						visinfo->visual, mask, &attr);
 
 	XStoreName(dpy, win, GAME_NAME);
 
-	// don't let the window be resized
-	// FIXME: allow resize (win32 does)
-	sizehints.flags = PMinSize | PMaxSize;
-	sizehints.min_width = sizehints.max_width = actualWidth;
-	sizehints.min_height = sizehints.max_height = actualHeight;
+	if ( fullscreenWindow ) {
+		// window managers ignore the position of new windows without this hint and might pick another monitor
+		sizehints.flags = USPosition;
+		sizehints.x = monitor.x_org;
+		sizehints.y = monitor.y_org;
+
+		Atom fullscreen = XInternAtom( dpy, "_NET_WM_STATE_FULLSCREEN", False );
+		XChangeProperty( dpy, win, XInternAtom( dpy, "_NET_WM_STATE", False ), XA_ATOM, 32, PropModeReplace, (unsigned char *)&fullscreen, 1 );
+
+		common->Printf( "Fullscreen window: %dx%d at %d,%d\n", actualWidth, actualHeight, monitor.x_org, monitor.y_org );
+	} else {
+		// don't let the window be resized
+		// FIXME: allow resize (win32 does)
+		sizehints.flags = PMinSize | PMaxSize;
+		sizehints.min_width = sizehints.max_width = actualWidth;
+		sizehints.min_height = sizehints.max_height = actualHeight;
+	}
 
 	XSetWMNormalHints(dpy, win, &sizehints);
 
 	XMapWindow( dpy, win );
+
+	if ( fullscreenWindow ) {
+		// the window manager maps the window asynchronously, grabbing the mouse fails until then
+		XEvent event;
+		do {
+			XWindowEvent( dpy, win, StructureNotifyMask, &event );
+		} while ( event.type != MapNotify );
+	}
 
 	if ( vidmode_active ) {
 		XMoveWindow( dpy, win, 0, 0 );
